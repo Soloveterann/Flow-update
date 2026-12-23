@@ -21,7 +21,7 @@ A focused 3D speedcubing training companion with:
 
 ## Live app
 
-**https://soloveterann.github.io/Flow/**
+**https://soloveterann.github.io/Flow-update/**
 
 Open the app online once and let it finish loading so the service worker can cache its shell and assets. On iPhone, open the link in Safari and choose **Share → Add to Home Screen**. Progress and settings are saved in that browser profile; they are not shared between devices or browser profiles. Clearing website data removes the locally saved state and offline cache.
 
@@ -59,4 +59,4 @@ GitHub Actions builds and deploys `dist/` to GitHub Pages. Pushes to `main` trig
 
 ## Offline use
 
-The first launch needs an internet connection so the service worker can cache the app. After the cache is ready, the shell, app assets, icons, and bundled resources can load offline. Practice and locally saved progress work without a connection; browser features that require network access remain unavailable while disconnected. The service worker is served under `/Flow/`, matching the GitHub Pages project URL, and stays within that path's scope.
+The first launch needs an internet connection so the service worker can cache the app. After the cache is ready, the shell, app assets, icons, and bundled resources can load offline. Practice and locally saved progress work without a connection; browser features that require network access remain unavailable while disconnected. The service worker is served under `/Flow-update/`, matching the GitHub Pages project URL, and stays within that path's scope.
