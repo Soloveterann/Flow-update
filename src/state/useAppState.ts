@@ -1,0 +1,436 @@
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {makeSlotKey} from '../data/slots';
+import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} from '../data/themes';
+import {getDefaultFingerTrickPrefs} from '../domain/fingerTricks';
+import {getNewMilestones} from '../domain/milestones';
+import {playFeedbackCue} from '../domain/sound';
+import {clearAllStoredData, getDefaultState, loadInitialState, recordRecentCase, saveState} from '../domain/storage';
+import type {FingerTrickUserPrefs} from '../types/fingerTricks';
+import type {
+  AlgUserMeta,
+  AppState,
+  ColorMode,
+  CrossColor,
+  CasesTabId,
+  LearnStatus,
+  MaskingMode,
+  MilestoneDef,
+  OperatingMode,
+  PageId,
+  SlotName,
+  ThemeId,
+} from '../types';
+
+export function useAppState() {
+  const [state, setState] = useState<AppState>(() => loadInitialState());
+  const [pendingMilestone, setPendingMilestone] = useState<MilestoneDef | null>(null);
+  const [learnStatusFilter, setLearnStatusFilter] = useState<'all' | LearnStatus>('all');
+  const soundRef = useRef(state.soundFeedback);
+  const hapticRef = useRef(state.hapticFeedback);
+  soundRef.current = state.soundFeedback;
+  hapticRef.current = state.hapticFeedback;
+
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  useEffect(() => {
+    if (!state.onboardingCompleted) return;
+    const newlyUnlocked = getNewMilestones(state);
+    if (!newlyUnlocked.length) return;
+    setPendingMilestone(newlyUnlocked[0]);
+    setState(prev => ({
+      ...prev,
+      milestonesSeen: Array.from(new Set([...(prev.milestonesSeen || []), ...newlyUnlocked.map(m => m.id)])),
+    }));
+    playFeedbackCue('milestone', {sound: soundRef.current, haptic: hapticRef.current});
+  }, [state.onboardingCompleted, state.practice.mastered, state.learnStatus, state.history.length, state.milestonesSeen]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const def = getThemeDefinition(state.theme);
+    root.setAttribute('data-theme', def.id);
+    root.setAttribute('data-mode', state.colorMode);
+    const effectiveGlass = isSolidTheme(def.id) ? 0 : state.glassLevel;
+    root.setAttribute('data-glass', effectiveGlass === 0 ? 'off' : 'on');
+    if (state.colorMode === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    const vars = buildGlassCssVars(effectiveGlass);
+    Object.keys(vars).forEach(key => {
+      root.style.setProperty(key, vars[key]);
+    });
+    try {
+      let meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.setAttribute('name', 'theme-color');
+        document.head.appendChild(meta);
+      }
+      const canvasColor = def?.palettes?.[state.colorMode]?.canvas;
+      if (canvasColor) meta.setAttribute('content', canvasColor);
+    } catch {
+      // ignore DOM errors
+    }
+  }, [state.theme, state.colorMode, state.glassLevel]);
+
+  const getSectionKey = (s: AppState) =>
+    s.page === 'cases'
+      ? s.caseDetail
+        ? `case-${s.caseNo}`
+        : s.advancedDetail
+          ? `adv-case-${s.advancedCaseId}`
+          : `cases-${s.casesTab || 'library'}`
+      : s.page;
+
+  const navigate = useCallback((page: PageId) => {
+    const scrollY = typeof window !== 'undefined' ? Math.max(0, Math.round(window.scrollY)) : 0;
+    setState(prev => {
+      const prevKey = getSectionKey(prev);
+      const prevScroll = prev.viewState?.scrollBySection || {};
+      const nextScroll = {...prevScroll, [prevKey]: scrollY};
+      const baseView = {
+        scrollBySection: nextScroll,
+        casesLastView: prev.viewState?.casesLastView || ('list' as const),
+        compactLayout: Boolean(prev.viewState?.compactLayout),
+      };
+
+      const targetPage: PageId = page === 'guide' ? 'cases' : page;
+
+      if (page === 'guide') {
+        return {
+          ...prev,
+          page: 'cases',
+          caseDetail: false,
+          advancedDetail: false,
+          casesTab: 'guide',
+          viewState: {...baseView, casesLastView: 'list'},
+        };
+      }
+      if (targetPage === 'cases' && prev.page === 'cases') {
+        // Tapping Cases while already on Cases returns to the library list.
+        return {
+          ...prev,
+          page: 'cases',
+          caseDetail: false,
+          advancedDetail: false,
+          viewState: {...baseView, casesLastView: 'list'},
+        };
+      }
+      return {
+        ...prev,
+        page: targetPage,
+        viewState: baseView,
+      };
+    });
+  }, []);
+
+  const setCasesTab = useCallback((tab: CasesTabId) => {
+    setState(prev => ({
+      ...prev,
+      casesTab: tab,
+      caseDetail: false,
+      advancedDetail: false,
+      viewState: {
+        scrollBySection: prev.viewState?.scrollBySection || {},
+        casesLastView: 'list',
+        compactLayout: Boolean(prev.viewState?.compactLayout),
+      },
+    }));
+  }, []);
+
+  const setCompactLayout = useCallback((compactLayout: boolean) => {
+    setState(prev => ({
+      ...prev,
+      viewState: {
+        scrollBySection: prev.viewState?.scrollBySection || {},
+        casesLastView: prev.viewState?.casesLastView || 'list',
+        compactLayout,
+      },
+    }));
+  }, []);
+
+  const setShowAdvancedCases = useCallback((show: boolean) => {
+    setState(prev => ({
+      ...prev,
+      showAdvancedCases: show,
+      casesTab: !show && prev.casesTab === 'advanced' ? 'library' : prev.casesTab,
+      advancedDetail: show ? prev.advancedDetail : false,
+    }));
+  }, []);
+
+  const openCaseDetail = useCallback((caseNo: number, slot: SlotName = 'Front Right') => {
+    const scrollY = typeof window !== 'undefined' ? Math.max(0, Math.round(window.scrollY)) : 0;
+    const clampedNo = Math.max(1, Math.min(41, caseNo));
+    setState(prev => {
+      const prevKey = getSectionKey(prev);
+      const nextScroll = {...(prev.viewState?.scrollBySection || {}), [prevKey]: scrollY};
+      return {
+        ...prev,
+        page: 'cases',
+        casesTab: 'library',
+        caseDetail: true,
+        advancedDetail: false,
+        caseNo: clampedNo,
+        slot,
+        recentCases: recordRecentCase(prev.recentCases, {kind: 'core', id: String(clampedNo), slot}),
+        viewState: {
+          scrollBySection: nextScroll,
+          casesLastView: 'detail',
+          compactLayout: Boolean(prev.viewState?.compactLayout),
+        },
+      };
+    });
+  }, []);
+
+  const openAdvancedCaseDetail = useCallback((caseId: string, slot: SlotName = 'Front Right') => {
+    const scrollY = typeof window !== 'undefined' ? Math.max(0, Math.round(window.scrollY)) : 0;
+    setState(prev => {
+      const prevKey = getSectionKey(prev);
+      const nextScroll = {...(prev.viewState?.scrollBySection || {}), [prevKey]: scrollY};
+      return {
+        ...prev,
+        page: 'cases',
+        casesTab: 'advanced',
+        caseDetail: false,
+        advancedDetail: true,
+        advancedCaseId: caseId,
+        slot,
+        recentCases: recordRecentCase(prev.recentCases, {kind: 'advanced', id: caseId, slot}),
+        viewState: {
+          scrollBySection: nextScroll,
+          casesLastView: 'advanced-detail',
+          compactLayout: Boolean(prev.viewState?.compactLayout),
+        },
+      };
+    });
+  }, []);
+
+  const openCasesWithStatus = useCallback((status: 'all' | LearnStatus) => {
+    setLearnStatusFilter(status);
+    setState(prev => ({
+      ...prev,
+      page: 'cases',
+      casesTab: 'library',
+      caseDetail: false,
+      advancedDetail: false,
+      viewState: {
+        scrollBySection: prev.viewState?.scrollBySection || {},
+        casesLastView: 'list',
+        compactLayout: Boolean(prev.viewState?.compactLayout),
+      },
+    }));
+  }, []);
+
+  const setSlot = useCallback((slot: SlotName) => {
+    setState(prev => ({
+      ...prev,
+      slot,
+      recentCases:
+        prev.page === 'cases' && prev.caseDetail
+          ? recordRecentCase(prev.recentCases, {kind: 'core', id: String(prev.caseNo), slot})
+          : prev.page === 'cases' && prev.advancedDetail
+            ? recordRecentCase(prev.recentCases, {kind: 'advanced', id: prev.advancedCaseId, slot})
+            : prev.recentCases,
+    }));
+  }, []);
+
+  const setLearnStatus = useCallback((caseNo: number, status: LearnStatus) => {
+    setState(prev => ({...prev, learnStatus: {...prev.learnStatus, [caseNo]: status}}));
+  }, []);
+
+  const setAdvancedLearnStatus = useCallback((caseId: string, status: LearnStatus) => {
+    setState(prev => ({...prev, advancedLearnStatus: {...prev.advancedLearnStatus, [caseId]: status}}));
+  }, []);
+
+  const setSlotKeyPreferred = useCallback((key: string, alg: string) => {
+    setState(prev => ({...prev, preferred: {...prev.preferred, [key]: alg}}));
+  }, []);
+
+  const addSlotKeyCustom = useCallback((key: string, alg: string) => {
+    setState(prev => ({...prev, custom: {...prev.custom, [key]: [...(prev.custom[key] || []), alg]}}));
+  }, []);
+
+  const editSlotKeyCustom = useCallback((key: string, index: number, nextAlg: string) => {
+    setState(prev => {
+      const list = [...(prev.custom[key] || [])];
+      const oldAlg = list[index];
+      if (oldAlg === undefined) return prev;
+      list[index] = nextAlg;
+      const preferred = {...prev.preferred};
+      if (preferred[key] === oldAlg) preferred[key] = nextAlg;
+      return {...prev, custom: {...prev.custom, [key]: list}, preferred};
+    });
+  }, []);
+
+  const deleteSlotKeyCustom = useCallback((key: string, index: number) => {
+    setState(prev => {
+      const list = [...(prev.custom[key] || [])];
+      const oldAlg = list[index];
+      if (oldAlg === undefined) return prev;
+      list.splice(index, 1);
+      const preferred = {...prev.preferred};
+      if (preferred[key] === oldAlg) delete preferred[key];
+      return {...prev, custom: {...prev.custom, [key]: list}, preferred};
+    });
+  }, []);
+
+  const restoreSlotKeyOriginals = useCallback((key: string) => {
+    setState(prev => {
+      const custom = {...prev.custom};
+      const preferred = {...prev.preferred};
+      delete custom[key];
+      delete preferred[key];
+      return {...prev, custom, preferred};
+    });
+  }, []);
+
+  const setPreferredAlgorithm = useCallback(
+    (caseNo: number, slot: SlotName, alg: string) => setSlotKeyPreferred(makeSlotKey(caseNo, slot), alg),
+    [setSlotKeyPreferred],
+  );
+
+  const addCustomAlgorithm = useCallback(
+    (caseNo: number, slot: SlotName, alg: string) => addSlotKeyCustom(makeSlotKey(caseNo, slot), alg),
+    [addSlotKeyCustom],
+  );
+
+  const editCustomAlgorithm = useCallback(
+    (caseNo: number, slot: SlotName, index: number, nextAlg: string) =>
+      editSlotKeyCustom(makeSlotKey(caseNo, slot), index, nextAlg),
+    [editSlotKeyCustom],
+  );
+
+  const deleteCustomAlgorithm = useCallback(
+    (caseNo: number, slot: SlotName, index: number) => deleteSlotKeyCustom(makeSlotKey(caseNo, slot), index),
+    [deleteSlotKeyCustom],
+  );
+
+  const restoreOriginals = useCallback(
+    (caseNo: number, slot: SlotName) => restoreSlotKeyOriginals(makeSlotKey(caseNo, slot)),
+    [restoreSlotKeyOriginals],
+  );
+
+  const resetJourney = useCallback(() => {
+    clearAllStoredData();
+    const fresh = getDefaultState();
+    saveState(fresh);
+    setPendingMilestone(null);
+    setLearnStatusFilter('all');
+    setState(fresh);
+  }, []);
+
+  const setTheme = useCallback((theme: ThemeId) => setState(prev => ({...prev, theme})), []);
+  const setColorMode = useCallback((colorMode: ColorMode) => setState(prev => ({...prev, colorMode})), []);
+  const toggleColorMode = useCallback(
+    () => setState(prev => ({...prev, colorMode: prev.colorMode === 'dark' ? 'light' : 'dark'})),
+    [],
+  );
+  const setGlassLevel = useCallback(
+    (glassLevel: number) => setState(prev => ({...prev, glassLevel: clampGlassLevel(glassLevel)})),
+    [],
+  );
+  const setCrossColor = useCallback((crossColor: CrossColor) => setState(prev => ({...prev, crossColor})), []);
+  const setMaskingMode = useCallback((maskingMode: MaskingMode) => setState(prev => ({...prev, maskingMode})), []);
+  const completeOnboarding = useCallback(
+    () => setState(prev => ({...prev, onboardingCompleted: true})),
+    [],
+  );
+  const reopenOnboarding = useCallback(
+    () => setState(prev => ({...prev, onboardingCompleted: false})),
+    [],
+  );
+  const setSoundFeedback = useCallback(
+    (soundFeedback: boolean) => setState(prev => ({...prev, soundFeedback})),
+    [],
+  );
+  const setHapticFeedback = useCallback(
+    (hapticFeedback: boolean) => setState(prev => ({...prev, hapticFeedback})),
+    [],
+  );
+  const setOperatingMode = useCallback(
+    (operatingMode: OperatingMode) => setState(prev => ({...prev, operatingMode})),
+    [],
+  );
+  const setEnhancedFingerTrickRealism = useCallback(
+    (enhancedFingerTrickRealism: boolean) => setState(prev => ({...prev, enhancedFingerTrickRealism})),
+    [],
+  );
+  const updateAlgMeta = useCallback((algKey: string, patch: Partial<AlgUserMeta>) => {
+    setState(prev => {
+      const existing = prev.algMeta?.[algKey] || {};
+      const next: AlgUserMeta = {...existing, ...patch};
+      if (!next.favorite) delete next.favorite;
+      if (!next.note?.trim()) delete next.note;
+      else next.note = next.note.slice(0, 500);
+      if (!next.fingerTrick?.trim()) delete next.fingerTrick;
+      else next.fingerTrick = next.fingerTrick.slice(0, 300);
+      if (!next.comfort) delete next.comfort;
+      const nextMap = {...(prev.algMeta || {})};
+      if (Object.keys(next).length === 0) {
+        delete nextMap[algKey];
+      } else {
+        nextMap[algKey] = next;
+      }
+      return {...prev, algMeta: nextMap};
+    });
+  }, []);
+  const updateFingerTrickPrefs = useCallback(
+    (updater: (prev: FingerTrickUserPrefs) => FingerTrickUserPrefs) => {
+      setState(prev => ({
+        ...prev,
+        fingerTrickPrefs: updater(prev.fingerTrickPrefs ?? getDefaultFingerTrickPrefs()),
+      }));
+    },
+    [],
+  );
+  const importBackupState = useCallback((nextState: AppState) => setState(nextState), []);
+  const dismissMilestone = useCallback(() => setPendingMilestone(null), []);
+
+  return {
+    state,
+    setState,
+    pendingMilestone,
+    dismissMilestone,
+    navigate,
+    setCasesTab,
+    setCompactLayout,
+    setShowAdvancedCases,
+    openCaseDetail,
+    openAdvancedCaseDetail,
+    openCasesWithStatus,
+    learnStatusFilter,
+    setLearnStatusFilter,
+    setSlot,
+    setLearnStatus,
+    setAdvancedLearnStatus,
+    setPreferredAlgorithm,
+    addCustomAlgorithm,
+    editCustomAlgorithm,
+    deleteCustomAlgorithm,
+    restoreOriginals,
+    setSlotKeyPreferred,
+    addSlotKeyCustom,
+    editSlotKeyCustom,
+    deleteSlotKeyCustom,
+    restoreSlotKeyOriginals,
+    resetJourney,
+    setTheme,
+    setColorMode,
+    toggleColorMode,
+    setGlassLevel,
+    setCrossColor,
+    setMaskingMode,
+    completeOnboarding,
+    reopenOnboarding,
+    setSoundFeedback,
+    setHapticFeedback,
+    setOperatingMode,
+    setEnhancedFingerTrickRealism,
+    updateAlgMeta,
+    updateFingerTrickPrefs,
+    importBackupState,
+  };
+}

@@ -1,0 +1,301 @@
+import {useEffect, useRef, useState} from 'react';
+import {AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, RefreshCw} from 'lucide-react';
+import {makeAdvancedSlotKey} from '../data/slots';
+import {tokenizeMoves} from '../domain/cube';
+import {getTargetSolveSlotCached} from '../domain/algorithmArchive';
+import {useAlgorithmArchive} from '../hooks/useAlgorithmArchive';
+import type {
+  AlgUserMeta,
+  AppState,
+  CrossColor,
+  CubeSequence,
+  LearnStatus,
+  MaskingMode,
+  SlotName,
+  StageJumpRequest,
+  StageStepRequest,
+} from '../types';
+import {CaseDetailAlgorithms} from '../components/learn/CaseDetailAlgorithms';
+import {CaseDetailPlayer} from '../components/learn/CaseDetailPlayer';
+import {FingerTrickStudioModal} from '../components/fingerTricks/FingerTrickStudioModal';
+import {getDefaultFingerTrickPrefs} from '../domain/fingerTricks';
+import type {FingerTrickUserPrefs} from '../types/fingerTricks';
+
+export interface AdvancedCaseDetailPageProps {
+  state: AppState;
+  onBackToList: () => void;
+  onChangeCase: (caseId: string) => void;
+  onChangeSlot: (slot: SlotName) => void;
+  onChangeStatus: (caseId: string, status: LearnStatus) => void;
+  onSetPreferred: (key: string, alg: string) => void;
+  onUpdateAlgMeta?: (algKey: string, patch: Partial<AlgUserMeta>) => void;
+  onUpdateFingerTrickPrefs?: (updater: (prev: FingerTrickUserPrefs) => FingerTrickUserPrefs) => void;
+  onAddCustom: (key: string, alg: string) => void;
+  onEditCustom: (key: string, label: string, index: number) => void;
+  onDeleteCustom: (key: string, index: number) => void;
+  onRestoreOriginals: (key: string) => void;
+  onChangeMasking: (mode: MaskingMode) => void;
+  onChangeCrossColor: (color: CrossColor) => void;
+  onCopyText: (text: string) => void;
+}
+
+export function AdvancedCaseDetailPage({
+  state,
+  onBackToList,
+  onChangeCase,
+  onChangeSlot,
+  onChangeStatus,
+  onSetPreferred,
+  onUpdateAlgMeta,
+  onUpdateFingerTrickPrefs,
+  onAddCustom,
+  onEditCustom,
+  onDeleteCustom,
+  onRestoreOriginals,
+  onChangeMasking,
+  onChangeCrossColor,
+  onCopyText,
+}: AdvancedCaseDetailPageProps) {
+  const {archive, status: archiveStatus, error: archiveError, retry: retryArchive} = useAlgorithmArchive(true);
+
+  const [mode, setMode] = useState<'solve' | 'setup'>('solve');
+  const [selectedAlg, setSelectedAlg] = useState<string | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const [moveIndex, setMoveIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [toggleSignal, setToggleSignal] = useState(0);
+  const [stepRequest, setStepRequest] = useState<StageStepRequest | null>(null);
+  const [jumpRequest, setJumpRequest] = useState<StageJumpRequest | null>(null);
+  const [studioAlg, setStudioAlg] = useState<string | null>(null);
+
+  const stageCardRef = useRef<HTMLElement | null>(null);
+  const stageDockRef = useRef<HTMLDivElement | null>(null);
+  const pendingAutoPlay = useRef(false);
+
+  const allCases = archive?.advancedCases || [];
+  const currentIndex = Math.max(
+    0,
+    allCases.findIndex(c => c.id === state.advancedCaseId),
+  );
+  const caseInfo = archive?.advancedById[state.advancedCaseId] || allCases[0] || null;
+  const slotInfo = caseInfo ? caseInfo.slots[state.slot] : {algorithm: '', alternatives: [], setup: ''};
+  const slotKey = caseInfo ? makeAdvancedSlotKey(caseInfo.id, state.slot) : `adv:${state.advancedCaseId}|${state.slot}`;
+  const preferredAlg = state.preferred[slotKey] || slotInfo.algorithm;
+  const customAlgs = state.custom[slotKey] || [];
+  const allAlgs = [slotInfo.algorithm, ...slotInfo.alternatives, ...customAlgs].filter(Boolean);
+  const learnStatus: LearnStatus = caseInfo ? state.advancedLearnStatus[caseInfo.id] || 'Not Learned' : 'Not Learned';
+
+  const activeAlg = selectedAlg && allAlgs.includes(selectedAlg) ? selectedAlg : preferredAlg;
+  const focusSlots = caseInfo && slotInfo.setup ? getTargetSolveSlotCached(slotInfo.setup, state.slot, activeAlg) : [state.slot];
+  const setupText = slotInfo.setup;
+  const solveText = activeAlg;
+  const currentText = mode === 'setup' ? setupText : solveText;
+
+  const buildSequence = (id: number, autoPlay: boolean): CubeSequence =>
+    mode === 'setup'
+      ? {id, base: '', moves: tokenizeMoves(setupText), autoPlay}
+      : {id, base: setupText, moves: tokenizeMoves(solveText), autoPlay};
+
+  const [sequence, setSequence] = useState<CubeSequence>(() => buildSequence(1, false));
+
+  useEffect(() => {
+    setSelectedAlg(null);
+  }, [state.advancedCaseId, state.slot]);
+
+  useEffect(() => {
+    const autoPlay = pendingAutoPlay.current;
+    pendingAutoPlay.current = false;
+    setSequence(prev => buildSequence(prev.id + 1, autoPlay));
+  }, [caseInfo?.id, state.slot, activeAlg, slotInfo.setup, mode]);
+
+  if (archiveStatus === 'loading' || archiveStatus === 'idle') {
+    return (
+      <div className="cd-screen">
+        <div className="cd-header">
+          <button
+            type="button"
+            aria-label="Back to Advanced F2L"
+            onClick={onBackToList}
+            className="cd-icon-btn t-btn-secondary"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          </button>
+          <h1 className="cd-h1 t-canvas-title">Advanced F2L</h1>
+        </div>
+        <section className="t-card p-10 text-center flex flex-col items-center gap-3" role="status">
+          <Loader2 className="w-6 h-6 animate-spin t-accent" aria-hidden="true" />
+          <p className="text-xs t-muted">Loading case data…</p>
+        </section>
+      </div>
+    );
+  }
+
+  if (archiveStatus === 'error' || !caseInfo) {
+    return (
+      <div className="cd-screen">
+        <div className="cd-header">
+          <button
+            type="button"
+            aria-label="Back to Advanced F2L"
+            onClick={onBackToList}
+            className="cd-icon-btn t-btn-secondary"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          </button>
+          <h1 className="cd-h1 t-canvas-title">Advanced F2L</h1>
+        </div>
+        <section className="t-card p-8 text-center flex flex-col items-center gap-3" role="alert">
+          <span className="w-11 h-11 rounded-full t-well inline-flex items-center justify-center t-danger">
+            <AlertCircle className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <p className="text-xs t-muted">{archiveError || 'Case not found in the Advanced F2L archive.'}</p>
+          <button
+            type="button"
+            onClick={retryArchive}
+            className="t-btn-secondary inline-flex items-center gap-1.5 px-4 min-h-[44px] text-xs font-semibold cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            Retry
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  const requestId = () => Date.now() + Math.random();
+
+  const revealStage = () => {
+    const dock = stageDockRef.current || stageCardRef.current;
+    if (!dock) return;
+    const rect = dock.getBoundingClientRect();
+    if (rect.top < 48 || rect.bottom > window.innerHeight) {
+      dock.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    }
+  };
+
+  const previewAlg = (alg: string) => {
+    if (alg === activeAlg && mode === 'solve') {
+      setSequence(prev => buildSequence(prev.id + 1, true));
+    } else {
+      pendingAutoPlay.current = true;
+      setMode('solve');
+      setSelectedAlg(alg);
+    }
+    revealStage();
+  };
+
+  const prevCase = currentIndex > 0 ? allCases[currentIndex - 1] : null;
+  const nextCase = currentIndex < allCases.length - 1 ? allCases[currentIndex + 1] : null;
+
+  return (
+    <div className="cd-screen">
+      <div className="cd-top">
+        <div className="cd-header">
+          <button
+            type="button"
+            aria-label="Back to advanced cases"
+            title="Back to advanced cases"
+            onClick={onBackToList}
+            className="cd-icon-btn t-btn-secondary"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          </button>
+          <div className="cd-title">
+            <h1 className="cd-h1 t-canvas-title">{caseInfo.name}</h1>
+            <p className="cd-sub t-canvas-muted truncate">{caseInfo.subgroup}</p>
+          </div>
+          <div className="cd-case-nav">
+            <button
+              type="button"
+              aria-label="Previous advanced case"
+              title="Previous advanced case"
+              disabled={!prevCase}
+              onClick={() => prevCase && onChangeCase(prevCase.id)}
+              className="cd-icon-btn t-btn-secondary"
+            >
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next advanced case"
+              title="Next advanced case"
+              disabled={!nextCase}
+              onClick={() => nextCase && onChangeCase(nextCase.id)}
+              className="cd-icon-btn t-btn-secondary"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="cd-grid">
+        <CaseDetailPlayer
+          state={state}
+          learnStatus={learnStatus}
+          onChangeStatus={nextStatus => onChangeStatus(caseInfo.id, nextStatus)}
+          stageCardRef={stageCardRef}
+          stageDockRef={stageDockRef}
+          sequence={sequence}
+          moveIndex={moveIndex}
+          playing={playing}
+          speed={speed}
+          mode={mode}
+          currentText={currentText}
+          stepRequest={stepRequest}
+          jumpRequest={jumpRequest}
+          toggleSignal={toggleSignal}
+          resetCameraKey={`adv-${caseInfo.id}`}
+          focusSlots={focusSlots}
+          onChangeSlot={onChangeSlot}
+          onChangeIndex={setMoveIndex}
+          onPlayingChange={setPlaying}
+          onStep={dir => setStepRequest({id: requestId(), dir})}
+          onJumpToIndex={index => setJumpRequest({id: requestId(), index})}
+          onTogglePlay={() => setToggleSignal(value => value + 1)}
+          onReplay={() => setSequence(prev => ({...prev, id: prev.id + 1, autoPlay: true}))}
+          onChangeSpeed={setSpeed}
+          onChangeMode={setMode}
+          onCopyText={onCopyText}
+          onChangeMasking={onChangeMasking}
+          onChangeCrossColor={onChangeCrossColor}
+        />
+
+        <CaseDetailAlgorithms
+          itemKey={`adv-${caseInfo.id}`}
+          slot={state.slot}
+          slotInfo={slotInfo}
+          initialAltLimit={3}
+          preferredAlg={preferredAlg}
+          activeAlg={activeAlg}
+          mode={mode}
+          customAlgs={customAlgs}
+          algMeta={state.algMeta}
+          hasOverrides={customAlgs.length > 0 || Boolean(state.preferred[slotKey])}
+          onSetPreferred={alg => onSetPreferred(slotKey, alg)}
+          onUpdateAlgMeta={onUpdateAlgMeta}
+          onPreviewAlg={previewAlg}
+          onOpenFingerTricks={alg => setStudioAlg(alg)}
+          onAddCustom={alg => onAddCustom(slotKey, alg)}
+          onEditCustom={index => onEditCustom(slotKey, `${state.slot} · ${caseInfo.name}`, index)}
+          onDeleteCustom={index => onDeleteCustom(slotKey, index)}
+          onRestoreOriginals={() => onRestoreOriginals(slotKey)}
+        />
+      </div>
+
+      <FingerTrickStudioModal
+        open={studioAlg !== null}
+        onClose={() => setStudioAlg(null)}
+        title={caseInfo.name}
+        algorithm={studioAlg || solveText}
+        setupBase={setupText}
+        slot={state.slot}
+        crossColor={state.crossColor}
+        maskingMode={state.maskingMode}
+        prefs={state.fingerTrickPrefs ?? getDefaultFingerTrickPrefs()}
+        onUpdatePrefs={updater => onUpdateFingerTrickPrefs?.(updater)}
+        enhancedRealism={state.enhancedFingerTrickRealism !== false}
+      />
+    </div>
+  );
+}

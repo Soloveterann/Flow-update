@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+      <meta name="theme-color" content="#000000" />
+      <meta name="apple-mobile-web-app-capable" content="yes" />
+      <meta name="apple-mobile-web-app-title" content="F2L Flow" />
+      <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+      <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+      <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+      <link rel="manifest" href="/manifest.webmanifest" />
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Bangers&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@600;700;800&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Shippori+Mincho:wght@600;700;800&family=Pixelify+Sans:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800&display=swap"
+      />
+      <style>
+        html,
+        body {
+          min-height: 100%;
+          margin: 0;
+          background: var(--t-canvas, #000);
+        }
+        #root {
+          min-height: 100vh;
+          min-height: 100dvh;
+        }
+        #shell-root {
+          position: fixed;
+          inset: 0;
+          z-index: 2147483000;
+          pointer-events: none;
+        }
+      </style>
+      <title>F2L Flow</title>
+      <meta name="description" content="F2L Flow is a focused 3D speedcubing training companion with a Scramble &amp; Metronome lookahead tool, solve time tracking, back-slot drills, and all 41 F2L cases." />
+      <meta property="og:title" content="F2L Flow" />
+      <meta property="og:description" content="F2L Flow is a focused 3D speedcubing training companion with a Scramble &amp; Metronome lookahead tool, solve time tracking, back-slot drills, and all 41 F2L cases." />
+      <meta property="og:type" content="website" />
+      <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="shell-root">
+      <div id="f2l-boot-splash" class="f2l-boot-splash" role="status" aria-live="polite" aria-label="F2L Flow is loading">
+        <div class="f2l-boot-stage">
+          <div class="f2l-boot-mark">
+            <img src="/icons/icon-512.png" alt="" width="512" height="512" />
+            <span class="f2l-boot-shine" aria-hidden="true"></span>
+          </div>
+          <p class="f2l-boot-label">Loading your cube</p>
+          <div class="f2l-boot-progress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

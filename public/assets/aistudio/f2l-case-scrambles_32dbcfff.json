@@ -1,0 +1,3432 @@
+{
+  "source": "https://zktimer.app/trainer/algorithms/f2l",
+  "retrieved": "2026-12-20",
+  "description": "ZKT Timer-provided setup sequences that generate each F2L case; one primary entry per case/slot, including standard and Advanced F2L. These are case setups, not random competition scrambles.",
+  "counts": {
+    "standard": 164,
+    "advanced": 216,
+    "total": 380
+  },
+  "records": [
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "1",
+      "slot": "Front Right",
+      "name": "F2L 1 - Front Right",
+      "scramble_setup": "R U R' U'",
+      "solving_algorithm": "U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "1",
+      "slot": "Front Left",
+      "name": "F2L 1 - Front Left",
+      "scramble_setup": "L F' L' F",
+      "solving_algorithm": "F' L F L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "1",
+      "slot": "Back Right",
+      "name": "F2L 1 - Back Right",
+      "scramble_setup": "f R f' U'",
+      "solving_algorithm": "U f R' f'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "1",
+      "slot": "Back Left",
+      "name": "F2L 1 - Back Left",
+      "scramble_setup": "L U L' U'",
+      "solving_algorithm": "U L U' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "2",
+      "slot": "Front Right",
+      "name": "F2L 2 - Front Right",
+      "scramble_setup": "R' F R F'",
+      "solving_algorithm": "F R' F' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "2",
+      "slot": "Front Left",
+      "name": "F2L 2 - Front Left",
+      "scramble_setup": "L' U' L U",
+      "solving_algorithm": "U' L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "2",
+      "slot": "Back Right",
+      "name": "F2L 2 - Back Right",
+      "scramble_setup": "R' U' R U",
+      "solving_algorithm": "U' R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "2",
+      "slot": "Back Left",
+      "name": "F2L 2 - Back Left",
+      "scramble_setup": "R' U' R d",
+      "solving_algorithm": "d' R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "3",
+      "slot": "Front Right",
+      "name": "F2L 3 - Front Right",
+      "scramble_setup": "F' U F",
+      "solving_algorithm": "F' U' F"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "3",
+      "slot": "Front Left",
+      "name": "F2L 3 - Front Left",
+      "scramble_setup": "L' U L",
+      "solving_algorithm": "L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "3",
+      "slot": "Back Right",
+      "name": "F2L 3 - Back Right",
+      "scramble_setup": "R' U R",
+      "solving_algorithm": "R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "3",
+      "slot": "Back Left",
+      "name": "F2L 3 - Back Left",
+      "scramble_setup": "f' L f",
+      "solving_algorithm": "f' L' f"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "4",
+      "slot": "Front Right",
+      "name": "F2L 4 - Front Right",
+      "scramble_setup": "R U' R'",
+      "solving_algorithm": "R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "4",
+      "slot": "Front Left",
+      "name": "F2L 4 - Front Left",
+      "scramble_setup": "F U' F'",
+      "solving_algorithm": "F U F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "4",
+      "slot": "Back Right",
+      "name": "F2L 4 - Back Right",
+      "scramble_setup": "f R' f'",
+      "solving_algorithm": "f R f'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Free Pairs",
+      "case": "4",
+      "slot": "Back Left",
+      "name": "F2L 4 - Back Left",
+      "scramble_setup": "L U' L'",
+      "solving_algorithm": "L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "11",
+      "slot": "Front Right",
+      "name": "F2L 11 - Front Right",
+      "scramble_setup": "F' U F U' R U2 R' U",
+      "solving_algorithm": "U' R U2 R' U F' U' F"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "11",
+      "slot": "Front Left",
+      "name": "F2L 11 - Front Left",
+      "scramble_setup": "L' U' L U2 L' U' L U L' U' L",
+      "solving_algorithm": "L' U L U' L' U L U2 L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "11",
+      "slot": "Back Right",
+      "name": "F2L 11 - Back Right",
+      "scramble_setup": "R' U' R U2 R' U' R U R' U' R",
+      "solving_algorithm": "R' U R U' R' U R U2 R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "11",
+      "slot": "Back Left",
+      "name": "F2L 11 - Back Left",
+      "scramble_setup": "f' L f U' L U2 L' U",
+      "solving_algorithm": "U' L U2 L' U f' L' f"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "12",
+      "slot": "Front Right",
+      "name": "F2L 12 - Front Right",
+      "scramble_setup": "R U R' U2 R U R' U' R U R'",
+      "solving_algorithm": "R U' R' U R U' R' U2 R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "12",
+      "slot": "Front Left",
+      "name": "F2L 12 - Front Left",
+      "scramble_setup": "F U' F' U L' U2 L U'",
+      "solving_algorithm": "U L' U2 L U' F U F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "12",
+      "slot": "Back Right",
+      "name": "F2L 12 - Back Right",
+      "scramble_setup": "f R' f' U R' U2 R U'",
+      "solving_algorithm": "U R' U2 R U' f R f'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "12",
+      "slot": "Back Left",
+      "name": "F2L 12 - Back Left",
+      "scramble_setup": "L U L' U2 L U L' U' L U L'",
+      "solving_algorithm": "L U' L' U L U' L' U2 L U' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "13",
+      "slot": "Front Right",
+      "name": "F2L 13 - Front Right",
+      "scramble_setup": "r U R' U2 R U' R' U M",
+      "solving_algorithm": "M' U' R U R' U2 R U' r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "13",
+      "slot": "Front Left",
+      "name": "F2L 13 - Front Left",
+      "scramble_setup": "L' U L U L' U' L U'",
+      "solving_algorithm": "U L' U L U' L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "13",
+      "slot": "Back Right",
+      "name": "F2L 13 - Back Right",
+      "scramble_setup": "R' U R U R' U' R U'",
+      "solving_algorithm": "U R' U R U' R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "13",
+      "slot": "Back Left",
+      "name": "F2L 13 - Back Left",
+      "scramble_setup": "L' U L U L' U' L d'",
+      "solving_algorithm": "d L' U L U' L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "14",
+      "slot": "Front Right",
+      "name": "F2L 14 - Front Right",
+      "scramble_setup": "R U' R' U' R U R' U",
+      "solving_algorithm": "U' R U' R' U R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "14",
+      "slot": "Front Left",
+      "name": "F2L 14 - Front Left",
+      "scramble_setup": "L U' L' U' L U L' d",
+      "solving_algorithm": "d' L U' L' U L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "14",
+      "slot": "Back Right",
+      "name": "F2L 14 - Back Right",
+      "scramble_setup": "R U' R' U' R U R' d",
+      "solving_algorithm": "d' R U' R' U R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "14",
+      "slot": "Back Left",
+      "name": "F2L 14 - Back Left",
+      "scramble_setup": "L U' L' U' L U L' U",
+      "solving_algorithm": "U' L U' L' U L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "15",
+      "slot": "Front Right",
+      "name": "F2L 15 - Front Right",
+      "scramble_setup": "R U R' U' R' D' R U R' D R",
+      "solving_algorithm": "R' D' R U' R' D R U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "15",
+      "slot": "Front Left",
+      "name": "F2L 15 - Front Left",
+      "scramble_setup": "F U' F' U2 L' U' L",
+      "solving_algorithm": "L' U L U2 F U F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "15",
+      "slot": "Back Right",
+      "name": "F2L 15 - Back Right",
+      "scramble_setup": "f R' f' U2 R' U' R",
+      "solving_algorithm": "R' U R U2 f R f'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "15",
+      "slot": "Back Left",
+      "name": "F2L 15 - Back Left",
+      "scramble_setup": "L U L' U' L U L' U2 L U' L'",
+      "solving_algorithm": "L U L' U2 L U' L' U L U' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "16",
+      "slot": "Front Right",
+      "name": "F2L 16 - Front Right",
+      "scramble_setup": "F' U F U2 R U R'",
+      "solving_algorithm": "R U' R' U2 F' U' F"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "16",
+      "slot": "Front Left",
+      "name": "F2L 16 - Front Left",
+      "scramble_setup": "F U2 R U R' U F'",
+      "solving_algorithm": "F U' R U' R' U2 F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "16",
+      "slot": "Back Right",
+      "name": "F2L 16 - Back Right",
+      "scramble_setup": "R' U' R U R' U' R U2 R' U R",
+      "solving_algorithm": "R' U' R U2 R' U R U' R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "16",
+      "slot": "Back Left",
+      "name": "F2L 16 - Back Left",
+      "scramble_setup": "f' L f U2 L U L'",
+      "solving_algorithm": "L U' L' U2 f' L' f"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "17",
+      "slot": "Front Right",
+      "name": "F2L 17 - Front Right",
+      "scramble_setup": "R U' R' U R U2 R'",
+      "solving_algorithm": "R U2 R' U' R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "17",
+      "slot": "Front Left",
+      "name": "F2L 17 - Front Left",
+      "scramble_setup": "L' U' L U L' U' L F' L F L'",
+      "solving_algorithm": "L F' L' F L' U L U' L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "17",
+      "slot": "Back Right",
+      "name": "F2L 17 - Back Right",
+      "scramble_setup": "R' F U R U' R' F' U2 R",
+      "solving_algorithm": "R' U2 F R U R' U' F' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "17",
+      "slot": "Back Left",
+      "name": "F2L 17 - Back Left",
+      "scramble_setup": "L U' L' U L U2 L'",
+      "solving_algorithm": "L U2 L' U' L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "18",
+      "slot": "Front Right",
+      "name": "F2L 18 - Front Right",
+      "scramble_setup": "R U R' U' R U R' F R' F' R",
+      "solving_algorithm": "R' F R F' R U' R' U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "18",
+      "slot": "Front Left",
+      "name": "F2L 18 - Front Left",
+      "scramble_setup": "L' U L U' L' U2 L",
+      "solving_algorithm": "L' U2 L U L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "18",
+      "slot": "Back Right",
+      "name": "F2L 18 - Back Right",
+      "scramble_setup": "R' U R U' R' U2 R",
+      "solving_algorithm": "R' U2 R U R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "18",
+      "slot": "Back Left",
+      "name": "F2L 18 - Back Left",
+      "scramble_setup": "L F' U' L' U L F U2 L'",
+      "solving_algorithm": "L U2 F' L' U' L U F L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "23",
+      "slot": "Front Right",
+      "name": "F2L 23 - Front Right",
+      "scramble_setup": "R U R' U' R U R' U R U R' U'",
+      "solving_algorithm": "U R U' R' U' R U' R' U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "23",
+      "slot": "Front Left",
+      "name": "F2L 23 - Front Left",
+      "scramble_setup": "L' U' L F' L' U' L U F",
+      "solving_algorithm": "F' U' L' U L F L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "23",
+      "slot": "Back Right",
+      "name": "F2L 23 - Back Right",
+      "scramble_setup": "R' U' R U R2 F R F' R U'",
+      "solving_algorithm": "U R' F R' F' R2 U' R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "23",
+      "slot": "Back Left",
+      "name": "F2L 23 - Back Left",
+      "scramble_setup": "L U' L' U L U' L' U2 L U' L'",
+      "solving_algorithm": "L U L' U2 L U L' U' L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "24",
+      "slot": "Front Right",
+      "name": "F2L 24 - Front Right",
+      "scramble_setup": "R U R' F R U R' U' F'",
+      "solving_algorithm": "F U R U' R' F' R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "24",
+      "slot": "Front Left",
+      "name": "F2L 24 - Front Left",
+      "scramble_setup": "L' U L U r U' r' F U",
+      "solving_algorithm": "U' F' r U r' U' L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "24",
+      "slot": "Back Right",
+      "name": "F2L 24 - Back Right",
+      "scramble_setup": "R' U R U' R' U R U2 R' U R",
+      "solving_algorithm": "R' U' R U2 R' U' R U R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Connected Pairs",
+      "case": "24",
+      "slot": "Back Left",
+      "name": "F2L 24 - Back Left",
+      "scramble_setup": "L2 F' L' F2 U' F' L' U2",
+      "solving_algorithm": "U2 r U R' U R U2 B r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "25",
+      "slot": "Front Right",
+      "name": "F2L 25 - Front Right",
+      "scramble_setup": "R U' R' F R' F' R U",
+      "solving_algorithm": "U' R' F R F' R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "25",
+      "slot": "Front Left",
+      "name": "F2L 25 - Front Left",
+      "scramble_setup": "r U' r' F L' U' L U",
+      "solving_algorithm": "U' L' U L F' r U r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "25",
+      "slot": "Back Right",
+      "name": "F2L 25 - Back Right",
+      "scramble_setup": "M U' R' U M' U' R U",
+      "solving_algorithm": "U' R' U M U' R U M'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "25",
+      "slot": "Back Left",
+      "name": "F2L 25 - Back Left",
+      "scramble_setup": "L U' L' R D' R' U R D R'",
+      "solving_algorithm": "R D' R' U' R D R' L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "26",
+      "slot": "Front Right",
+      "name": "F2L 26 - Front Right",
+      "scramble_setup": "R' F R F' R U R' U'",
+      "solving_algorithm": "U R U' R' F R' F' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "26",
+      "slot": "Front Left",
+      "name": "F2L 26 - Front Left",
+      "scramble_setup": "F r' F' r U r U' r'",
+      "solving_algorithm": "r U r' U' r' F r F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "26",
+      "slot": "Back Right",
+      "name": "F2L 26 - Back Right",
+      "scramble_setup": "R' U R U R' U' R U' R' U' R",
+      "solving_algorithm": "R' U R U R' U R U' R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "26",
+      "slot": "Back Left",
+      "name": "F2L 26 - Back Left",
+      "scramble_setup": "L S L' U' L S' L'",
+      "solving_algorithm": "L S L' U L S' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "27",
+      "slot": "Front Right",
+      "name": "F2L 27 - Front Right",
+      "scramble_setup": "R U R' U' R U R'",
+      "solving_algorithm": "R U' R' U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "27",
+      "slot": "Front Left",
+      "name": "F2L 27 - Front Left",
+      "scramble_setup": "r U' r' F U' L' U L",
+      "solving_algorithm": "L' U' L U F' r U r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "27",
+      "slot": "Back Right",
+      "name": "F2L 27 - Back Right",
+      "scramble_setup": "R' F R' F' R U2 R",
+      "solving_algorithm": "R' U2 R' F R F' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "27",
+      "slot": "Back Left",
+      "name": "F2L 27 - Back Left",
+      "scramble_setup": "L U L' U' L U L'",
+      "solving_algorithm": "L U' L' U L U' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "28",
+      "slot": "Front Right",
+      "name": "F2L 28 - Front Right",
+      "scramble_setup": "R' F R F' U R U' R'",
+      "solving_algorithm": "R U R' U' F R' F' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "28",
+      "slot": "Front Left",
+      "name": "F2L 28 - Front Left",
+      "scramble_setup": "L' U' L U L' U' L",
+      "solving_algorithm": "L' U L U' L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "28",
+      "slot": "Back Right",
+      "name": "F2L 28 - Back Right",
+      "scramble_setup": "R' U' R U R' U' R",
+      "solving_algorithm": "R' U R U' R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "28",
+      "slot": "Back Left",
+      "name": "F2L 28 - Back Left",
+      "scramble_setup": "L F' L F L' U2 L'",
+      "solving_algorithm": "L U2 L F' L' F L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "29",
+      "slot": "Front Right",
+      "name": "F2L 29 - Front Right",
+      "scramble_setup": "R U R' U' F R' F' R",
+      "solving_algorithm": "R' F R F' U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "29",
+      "slot": "Front Left",
+      "name": "F2L 29 - Front Left",
+      "scramble_setup": "L' U L U' L' U L",
+      "solving_algorithm": "L' U' L U L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "29",
+      "slot": "Back Right",
+      "name": "F2L 29 - Back Right",
+      "scramble_setup": "R' U R U' R' U R",
+      "solving_algorithm": "R' U' R U R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "29",
+      "slot": "Back Left",
+      "name": "F2L 29 - Back Left",
+      "scramble_setup": "f' L f L U L' U2",
+      "solving_algorithm": "U2 L U' L' f' L' f"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "30",
+      "slot": "Front Right",
+      "name": "F2L 30 - Front Right",
+      "scramble_setup": "R U' R' U R U' R'",
+      "solving_algorithm": "R U R' U' R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "30",
+      "slot": "Front Left",
+      "name": "F2L 30 - Front Left",
+      "scramble_setup": "L' U' L U F' L F L'",
+      "solving_algorithm": "L F' L' F U' L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "30",
+      "slot": "Back Right",
+      "name": "F2L 30 - Back Right",
+      "scramble_setup": "f R' f' U f R' f'",
+      "solving_algorithm": "f R f' U' f R f'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Corner in slot",
+      "case": "30",
+      "slot": "Back Left",
+      "name": "F2L 30 - Back Left",
+      "scramble_setup": "L U' L' U L U' L'",
+      "solving_algorithm": "L U L' U' L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "31",
+      "slot": "Front Right",
+      "name": "F2L 31 - Front Right",
+      "scramble_setup": "R U R' F R' F' R U",
+      "solving_algorithm": "U' R' F R F' R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "31",
+      "slot": "Front Left",
+      "name": "F2L 31 - Front Left",
+      "scramble_setup": "L' U' L F' L F L' U'",
+      "solving_algorithm": "U L F' L' F L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "31",
+      "slot": "Back Right",
+      "name": "F2L 31 - Back Right",
+      "scramble_setup": "R' F R' F' R U' R",
+      "solving_algorithm": "R' U R' F R F' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "31",
+      "slot": "Back Left",
+      "name": "F2L 31 - Back Left",
+      "scramble_setup": "L F' L F L' U L'",
+      "solving_algorithm": "L U' L F' L' F L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "32",
+      "slot": "Front Right",
+      "name": "F2L 32 - Front Right",
+      "scramble_setup": "R U R' U' R U R' U' R U R' U'",
+      "solving_algorithm": "U R U' R' U R U' R' U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "32",
+      "slot": "Front Left",
+      "name": "F2L 32 - Front Left",
+      "scramble_setup": "L' U' L U L' U' L U L' U' L U",
+      "solving_algorithm": "U' L' U L U' L' U L U' L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "32",
+      "slot": "Back Right",
+      "name": "F2L 32 - Back Right",
+      "scramble_setup": "R' U' R U R' U' R U R' U' R U",
+      "solving_algorithm": "U' R' U R U' R' U R U' R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "32",
+      "slot": "Back Left",
+      "name": "F2L 32 - Back Left",
+      "scramble_setup": "L U' L' U L U' L' U L U' L'",
+      "solving_algorithm": "L U L' U' L U L' U' L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "33",
+      "slot": "Front Right",
+      "name": "F2L 33 - Front Right",
+      "scramble_setup": "R U R' U2 R U R' U",
+      "solving_algorithm": "U' R U' R' U2 R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "33",
+      "slot": "Front Left",
+      "name": "F2L 33 - Front Left",
+      "scramble_setup": "R' D R U R' D' R",
+      "solving_algorithm": "R' D R U' R' D' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "33",
+      "slot": "Back Right",
+      "name": "F2L 33 - Back Right",
+      "scramble_setup": "R D R' U' R D' R' U",
+      "solving_algorithm": "U' R D R' U R D' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "33",
+      "slot": "Back Left",
+      "name": "F2L 33 - Back Left",
+      "scramble_setup": "L U L' U2 L U L' U",
+      "solving_algorithm": "U' L U' L' U2 L U' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "34",
+      "slot": "Front Right",
+      "name": "F2L 34 - Front Right",
+      "scramble_setup": "R U' R' U2 R U' R' U'",
+      "solving_algorithm": "U R U R' U2 R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "34",
+      "slot": "Front Left",
+      "name": "F2L 34 - Front Left",
+      "scramble_setup": "L' U2 L U' L' U' L U'",
+      "solving_algorithm": "U L' U L U L' U2 L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "34",
+      "slot": "Back Right",
+      "name": "F2L 34 - Back Right",
+      "scramble_setup": "R' U2 R U' R' U' R U'",
+      "solving_algorithm": "U R' U R U R' U2 R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "34",
+      "slot": "Back Left",
+      "name": "F2L 34 - Back Left",
+      "scramble_setup": "L U' L' U2 L U' L' U'",
+      "solving_algorithm": "U L U L' U2 L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "35",
+      "slot": "Front Right",
+      "name": "F2L 35 - Front Right",
+      "scramble_setup": "F' U F U' R U' R' U",
+      "solving_algorithm": "U' R U R' U F' U' F"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "35",
+      "slot": "Front Left",
+      "name": "F2L 35 - Front Left",
+      "scramble_setup": "L' U L U2 F' L F L' U2",
+      "solving_algorithm": "U2 L F' L' F U2 L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "35",
+      "slot": "Back Right",
+      "name": "F2L 35 - Back Right",
+      "scramble_setup": "R' U R U' f R' f' U",
+      "solving_algorithm": "U' f R f' U R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "35",
+      "slot": "Back Left",
+      "name": "F2L 35 - Back Left",
+      "scramble_setup": "L F U' F' L' U L U' L' U2",
+      "solving_algorithm": "U2 L U L' U' L F U F' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "36",
+      "slot": "Front Right",
+      "name": "F2L 36 - Front Right",
+      "scramble_setup": "R U' R' U F' U F U'",
+      "solving_algorithm": "U F' U' F U' R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "36",
+      "slot": "Front Left",
+      "name": "F2L 36 - Front Left",
+      "scramble_setup": "F U' F' U' L' U' L U2",
+      "solving_algorithm": "U2 L' U L U F U F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "36",
+      "slot": "Back Right",
+      "name": "F2L 36 - Back Right",
+      "scramble_setup": "R' F' U F R U' R' U R U2",
+      "solving_algorithm": "U2 R' U' R U R' F' U' F R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Edge in slot",
+      "case": "36",
+      "slot": "Back Left",
+      "name": "F2L 36 - Back Left",
+      "scramble_setup": "L U' L' U f' L f U'",
+      "solving_algorithm": "U f' L' f U' L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "37",
+      "slot": "Front Right",
+      "name": "F2L 37 - Front Right",
+      "scramble_setup": "R U' R U2 F R2 F' U2 R2",
+      "solving_algorithm": "R2 U2 F R2 F' U2 R' U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "37",
+      "slot": "Front Left",
+      "name": "F2L 37 - Front Left",
+      "scramble_setup": "L' U L' U2 F' L2 F U2 L2",
+      "solving_algorithm": "L2 U2 F' L2 F U2 L U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "37",
+      "slot": "Back Right",
+      "name": "F2L 37 - Back Right",
+      "scramble_setup": "r U R2 U R2 U2 r' R' U' R",
+      "solving_algorithm": "R' U R r U2 R2 U' R2 U' r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "37",
+      "slot": "Back Left",
+      "name": "F2L 37 - Back Left",
+      "scramble_setup": "l' U' L2 U' L2 U2 l L U L'",
+      "solving_algorithm": "L U' L' l' U2 L2 U L2 U l"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "38",
+      "slot": "Front Right",
+      "name": "F2L 38 - Front Right",
+      "scramble_setup": "R U R' U2 R U' R' U R U R'",
+      "solving_algorithm": "R U' R' U' R U R' U2 R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "38",
+      "slot": "Front Left",
+      "name": "F2L 38 - Front Left",
+      "scramble_setup": "L' U' L U L' U2 L U L' U' L",
+      "solving_algorithm": "L' U L U' L' U2 L U' L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "38",
+      "slot": "Back Right",
+      "name": "F2L 38 - Back Right",
+      "scramble_setup": "R' U R U R' U' R U2 R' U R",
+      "solving_algorithm": "R' U' R U2 R' U R U' R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "38",
+      "slot": "Back Left",
+      "name": "F2L 38 - Back Left",
+      "scramble_setup": "L U' L' U L U2 L' U L U' L'",
+      "solving_algorithm": "L U L' U' L U2 L' U' L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "39",
+      "slot": "Front Right",
+      "name": "F2L 39 - Front Right",
+      "scramble_setup": "R U R' U' R U2 R' U' R U R'",
+      "solving_algorithm": "R U' R' U R U2 R' U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "39",
+      "slot": "Front Left",
+      "name": "F2L 39 - Front Left",
+      "scramble_setup": "L' U' L U2 L' U L U' L' U' L",
+      "solving_algorithm": "L' U L U L' U' L U2 L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "39",
+      "slot": "Back Right",
+      "name": "F2L 39 - Back Right",
+      "scramble_setup": "R' U R U' R' U2 R U' R' U R",
+      "solving_algorithm": "R' U' R U R' U2 R U R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "39",
+      "slot": "Back Left",
+      "name": "F2L 39 - Back Left",
+      "scramble_setup": "L U' L' U' L U L' U2 L U' L'",
+      "solving_algorithm": "L U L' U2 L U' L' U L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "40",
+      "slot": "Front Right",
+      "name": "F2L 40 - Front Right",
+      "scramble_setup": "R U' R' r U' r' U2 r U r'",
+      "solving_algorithm": "r U' r' U2 r U r' R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "40",
+      "slot": "Front Left",
+      "name": "F2L 40 - Front Left",
+      "scramble_setup": "F R U2 R' F' L' U' L",
+      "solving_algorithm": "L' U L F R U2 R' F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "40",
+      "slot": "Back Right",
+      "name": "F2L 40 - Back Right",
+      "scramble_setup": "r' U r U2 r' U' r R' U' R",
+      "solving_algorithm": "R' U R r' U r U2 r' U' r"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "40",
+      "slot": "Back Left",
+      "name": "F2L 40 - Back Left",
+      "scramble_setup": "L U' L' l U' l' U2 l U l'",
+      "solving_algorithm": "l U' l' U2 l U l' L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "41",
+      "slot": "Front Right",
+      "name": "F2L 41 - Front Right",
+      "scramble_setup": "r U' r' U2 r U r' R U R'",
+      "solving_algorithm": "R U' R' r U' r' U2 r U r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "41",
+      "slot": "Front Left",
+      "name": "F2L 41 - Front Left",
+      "scramble_setup": "L' U L l' U l U2 l' U' l",
+      "solving_algorithm": "l' U l U2 l' U' l L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "41",
+      "slot": "Back Right",
+      "name": "F2L 41 - Back Right",
+      "scramble_setup": "R' U R r' U r U2 r' U' r",
+      "solving_algorithm": "r' U r U2 r' U' r R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Both in slot",
+      "case": "41",
+      "slot": "Back Left",
+      "name": "F2L 41 - Back Left",
+      "scramble_setup": "L U' L U F U' F' L2",
+      "solving_algorithm": "L2 F U F' U' L' U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "5",
+      "slot": "Front Right",
+      "name": "F2L 5 - Front Right",
+      "scramble_setup": "R U R' U2 R U' R' U",
+      "solving_algorithm": "U' R U R' U2 R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "5",
+      "slot": "Front Left",
+      "name": "F2L 5 - Front Left",
+      "scramble_setup": "R' F r U r' F' R U'",
+      "solving_algorithm": "U R' F r U' r' F' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "5",
+      "slot": "Back Right",
+      "name": "F2L 5 - Back Right",
+      "scramble_setup": "R' F U R U' R' F' R U",
+      "solving_algorithm": "U' R' F R U R' U' F' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "5",
+      "slot": "Back Left",
+      "name": "F2L 5 - Back Left",
+      "scramble_setup": "L U L' U2 L U' L' U",
+      "solving_algorithm": "U' L U L' U2 L U' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "6",
+      "slot": "Front Right",
+      "name": "F2L 6 - Front Right",
+      "scramble_setup": "r U' R' U' R U r' U",
+      "solving_algorithm": "U' r U' R' U R U r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "6",
+      "slot": "Front Left",
+      "name": "F2L 6 - Front Left",
+      "scramble_setup": "F2 U R U' R' F2",
+      "solving_algorithm": "F2 R U R' U' F2"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "6",
+      "slot": "Back Right",
+      "name": "F2L 6 - Back Right",
+      "scramble_setup": "R' U' R U2 R' U R U'",
+      "solving_algorithm": "U R' U' R U2 R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "6",
+      "slot": "Back Left",
+      "name": "F2L 6 - Back Left",
+      "scramble_setup": "L F' U' L' U r U r' U'",
+      "solving_algorithm": "U r U' r' U' L U F L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "7",
+      "slot": "Front Right",
+      "name": "F2L 7 - Front Right",
+      "scramble_setup": "R U2 R' U R U2 R' U",
+      "solving_algorithm": "U' R U2 R' U' R U2 R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "7",
+      "slot": "Front Left",
+      "name": "F2L 7 - Front Left",
+      "scramble_setup": "F U' R U2 R' U' F'",
+      "solving_algorithm": "F U R U2 R' U F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "7",
+      "slot": "Back Right",
+      "name": "F2L 7 - Back Right",
+      "scramble_setup": "r U R2 U R2 U2 r'",
+      "solving_algorithm": "r U2 R2 U' R2 U' r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "7",
+      "slot": "Back Left",
+      "name": "F2L 7 - Back Left",
+      "scramble_setup": "L U L' U2 L U2 L' U",
+      "solving_algorithm": "U' L U2 L' U2 L U' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "8",
+      "slot": "Front Right",
+      "name": "F2L 8 - Front Right",
+      "scramble_setup": "R' U2 R U' R' U2 R d'",
+      "solving_algorithm": "d R' U2 R U R' U2 R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "8",
+      "slot": "Front Left",
+      "name": "F2L 8 - Front Left",
+      "scramble_setup": "L' U2 L U' L' U2 L U'",
+      "solving_algorithm": "U L' U2 L U L' U2 L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "8",
+      "slot": "Back Right",
+      "name": "F2L 8 - Back Right",
+      "scramble_setup": "R' U2 R U' R' U2 R U'",
+      "solving_algorithm": "U R' U2 R U R' U2 R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "8",
+      "slot": "Back Left",
+      "name": "F2L 8 - Back Left",
+      "scramble_setup": "l' U' L2 U' L2 U2 l",
+      "solving_algorithm": "l' U2 L2 U L2 U l"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "9",
+      "slot": "Front Right",
+      "name": "F2L 9 - Front Right",
+      "scramble_setup": "F' U F U' R U R' U",
+      "solving_algorithm": "U' R U' R' U F' U' F"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "9",
+      "slot": "Front Left",
+      "name": "F2L 9 - Front Left",
+      "scramble_setup": "L' U L U L' U L U'",
+      "solving_algorithm": "U L' U' L U' L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "9",
+      "slot": "Back Right",
+      "name": "F2L 9 - Back Right",
+      "scramble_setup": "R' U R U R' U R U'",
+      "solving_algorithm": "U R' U' R U' R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "9",
+      "slot": "Back Left",
+      "name": "F2L 9 - Back Left",
+      "scramble_setup": "L' U L U L' U L d'",
+      "solving_algorithm": "d L' U' L U' L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "10",
+      "slot": "Front Right",
+      "name": "F2L 10 - Front Right",
+      "scramble_setup": "R U' R' U' R U' R' U",
+      "solving_algorithm": "U' R U R' U R U R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "10",
+      "slot": "Front Left",
+      "name": "F2L 10 - Front Left",
+      "scramble_setup": "F U2 R U' R' U F'",
+      "solving_algorithm": "F U' R U R' U2 F'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "10",
+      "slot": "Back Right",
+      "name": "F2L 10 - Back Right",
+      "scramble_setup": "R2 F' U' F U R2",
+      "solving_algorithm": "R2 U' F' U F R2"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "10",
+      "slot": "Back Left",
+      "name": "F2L 10 - Back Left",
+      "scramble_setup": "L U' L' U' L U' L' U",
+      "solving_algorithm": "U' L U L' U L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "19",
+      "slot": "Front Right",
+      "name": "F2L 19 - Front Right",
+      "scramble_setup": "R U R' U' R U2 R' U'",
+      "solving_algorithm": "U R U2 R' U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "19",
+      "slot": "Front Left",
+      "name": "F2L 19 - Front Left",
+      "scramble_setup": "L' U' L F' L F L2 U' L U'",
+      "solving_algorithm": "U L' U L2 F' L' F L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "19",
+      "slot": "Back Right",
+      "name": "F2L 19 - Back Right",
+      "scramble_setup": "R' U R U' R' F' U2 F R U'",
+      "solving_algorithm": "U R' F' U2 F R U R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "19",
+      "slot": "Back Left",
+      "name": "F2L 19 - Back Left",
+      "scramble_setup": "L U L' U' L U2 L' U'",
+      "solving_algorithm": "U L U2 L' U L U' L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "20",
+      "slot": "Front Right",
+      "name": "F2L 20 - Front Right",
+      "scramble_setup": "R U R' F R' F' R2 U R' U",
+      "solving_algorithm": "U' R U' R2 F R F' R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "20",
+      "slot": "Front Left",
+      "name": "F2L 20 - Front Left",
+      "scramble_setup": "L' U' L U L' U2 L U",
+      "solving_algorithm": "U' L' U2 L U' L' U L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "20",
+      "slot": "Back Right",
+      "name": "F2L 20 - Back Right",
+      "scramble_setup": "R' U' R U R' U2 R U",
+      "solving_algorithm": "U' R' U2 R U' R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "20",
+      "slot": "Back Left",
+      "name": "F2L 20 - Back Left",
+      "scramble_setup": "R' U' R U R' U2 R d",
+      "solving_algorithm": "d' R' U2 R U' R' U R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "21",
+      "slot": "Front Right",
+      "name": "F2L 21 - Front Right",
+      "scramble_setup": "R U R' U' R U' R' U2",
+      "solving_algorithm": "U2 R U R' U R U' R'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "21",
+      "slot": "Front Left",
+      "name": "F2L 21 - Front Left",
+      "scramble_setup": "l' U l U2 l' U' l",
+      "solving_algorithm": "l' U l U2 l' U' l"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "21",
+      "slot": "Back Right",
+      "name": "F2L 21 - Back Right",
+      "scramble_setup": "r' U r U2 r' U' r",
+      "solving_algorithm": "r' U r U2 r' U' r"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "21",
+      "slot": "Back Left",
+      "name": "F2L 21 - Back Left",
+      "scramble_setup": "L U' L' U2 L U L'",
+      "solving_algorithm": "L U' L' U2 L U L'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "22",
+      "slot": "Front Right",
+      "name": "F2L 22 - Front Right",
+      "scramble_setup": "r U' r' U2 r U r'",
+      "solving_algorithm": "r U' r' U2 r U r'"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "22",
+      "slot": "Front Left",
+      "name": "F2L 22 - Front Left",
+      "scramble_setup": "L' U L U2 L' U' L",
+      "solving_algorithm": "L' U L U2 L' U' L"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "22",
+      "slot": "Back Right",
+      "name": "F2L 22 - Back Right",
+      "scramble_setup": "R' U R U2 R' U' R",
+      "solving_algorithm": "R' U R U2 R' U' R"
+    },
+    {
+      "category": "F2L",
+      "subgroup": "Split Pairs",
+      "case": "22",
+      "slot": "Back Left",
+      "name": "F2L 22 - Back Left",
+      "scramble_setup": "l U' l' U2 l U l'",
+      "solving_algorithm": "l U' l' U2 l U l'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "1",
+      "slot": "Front Right",
+      "name": "AF2L 1 - Front Right",
+      "scramble_setup": "S R S'",
+      "solving_algorithm": "S R' S'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "1",
+      "slot": "Front Left",
+      "name": "AF2L 1 - Front Left",
+      "scramble_setup": "R U R' U' L' U L",
+      "solving_algorithm": "L' U' L U R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "1",
+      "slot": "Back Left",
+      "name": "AF2L 1 - Back Left",
+      "scramble_setup": "S' L S",
+      "solving_algorithm": "S' L' S"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "1",
+      "slot": "Back Right",
+      "name": "AF2L 1 - Back Right",
+      "scramble_setup": "L U L' U' R' U R",
+      "solving_algorithm": "R' U' R U L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "2",
+      "slot": "Front Right",
+      "name": "AF2L 2 - Front Right",
+      "scramble_setup": "L U2' L' R U R'",
+      "solving_algorithm": "L F' U2 F L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "2",
+      "slot": "Front Left",
+      "name": "AF2L 2 - Front Left",
+      "scramble_setup": "L U2 L' R U R' y",
+      "solving_algorithm": "y' R U' R' L U2 L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "2",
+      "slot": "Back Left",
+      "name": "AF2L 2 - Back Left",
+      "scramble_setup": "l U' F2 U l'",
+      "solving_algorithm": "l U' F2 U l'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "2",
+      "slot": "Back Right",
+      "name": "AF2L 2 - Back Right",
+      "scramble_setup": "F R' U2 R F'",
+      "solving_algorithm": "F R' U2 R F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "3",
+      "slot": "Front Right",
+      "name": "AF2L 3 - Front Right",
+      "scramble_setup": "L F' L' F U' R U R'",
+      "solving_algorithm": "R U' R' U F' r U r'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "3",
+      "slot": "Front Left",
+      "name": "AF2L 3 - Front Left",
+      "scramble_setup": "L U2 L2 U L",
+      "solving_algorithm": "L' U' L2 U2 L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "3",
+      "slot": "Back Left",
+      "name": "AF2L 3 - Back Left",
+      "scramble_setup": "R U R' U R' U R y'",
+      "solving_algorithm": "y R' U' R U' R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "3",
+      "slot": "Back Right",
+      "name": "AF2L 3 - Back Right",
+      "scramble_setup": "R U2 R2 U R",
+      "solving_algorithm": "R' U' R2 U2 R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "4",
+      "slot": "Front Right",
+      "name": "AF2L 4 - Front Right",
+      "scramble_setup": "f R' f' U2' R U' R'",
+      "solving_algorithm": "F R' F' R U R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "4",
+      "slot": "Front Left",
+      "name": "AF2L 4 - Front Left",
+      "scramble_setup": "R U' R' U L' U' L U2",
+      "solving_algorithm": "U2 L' U L U' R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "4",
+      "slot": "Back Left",
+      "name": "AF2L 4 - Back Left",
+      "scramble_setup": "L U' L' U2 y' L U' L'",
+      "solving_algorithm": "L U L' y U2 L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "4",
+      "slot": "Back Right",
+      "name": "AF2L 4 - Back Right",
+      "scramble_setup": "L U' L' U R' U' R U2",
+      "solving_algorithm": "U2 R' U R U' L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "5",
+      "slot": "Front Right",
+      "name": "AF2L 5 - Front Right",
+      "scramble_setup": "L U' L' U' R U' R'",
+      "solving_algorithm": "R U R' U L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "5",
+      "slot": "Front Left",
+      "name": "AF2L 5 - Front Left",
+      "scramble_setup": "R' U2 R F' r U r'",
+      "solving_algorithm": "r U' r' F R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "5",
+      "slot": "Back Left",
+      "name": "AF2L 5 - Back Left",
+      "scramble_setup": "R U' R' U' L U' L'",
+      "solving_algorithm": "L U L' U R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "5",
+      "slot": "Back Right",
+      "name": "AF2L 5 - Back Right",
+      "scramble_setup": "F U' F' U2 R' U' R U2",
+      "solving_algorithm": "U2 R' U R U2 F U F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "6",
+      "slot": "Front Right",
+      "name": "AF2L 6 - Front Right",
+      "scramble_setup": "F U' F' R U' R'",
+      "solving_algorithm": "R U R' F U F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "6",
+      "slot": "Front Left",
+      "name": "AF2L 6 - Front Left",
+      "scramble_setup": "L U' L' U' L' U' L U2",
+      "solving_algorithm": "U2 L' U L U L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "6",
+      "slot": "Back Left",
+      "name": "AF2L 6 - Back Left",
+      "scramble_setup": "R U' R' U' R' U' R U2 y'",
+      "solving_algorithm": "y U2 R' U R U R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "6",
+      "slot": "Back Right",
+      "name": "AF2L 6 - Back Right",
+      "scramble_setup": "R U' R' U' R' U' R U2",
+      "solving_algorithm": "U2 R' U R U R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "7",
+      "slot": "Front Right",
+      "name": "AF2L 7 - Front Right",
+      "scramble_setup": "f R' f' U F R' F' R U",
+      "solving_algorithm": "U' F' U' f R S'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "7",
+      "slot": "Front Left",
+      "name": "AF2L 7 - Front Left",
+      "scramble_setup": "R U R' L' U' L U",
+      "solving_algorithm": "U' L' U L R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "7",
+      "slot": "Back Left",
+      "name": "AF2L 7 - Back Left",
+      "scramble_setup": "R U R' L' U' L U y",
+      "solving_algorithm": "y' U' L' U L R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "7",
+      "slot": "Back Right",
+      "name": "AF2L 7 - Back Right",
+      "scramble_setup": "L U L' R' U' R U",
+      "solving_algorithm": "U' R' U R L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "8",
+      "slot": "Front Right",
+      "name": "AF2L 8 - Front Right",
+      "scramble_setup": "L U' L' U2' F R' F' R U",
+      "solving_algorithm": "U' F' U2 L U L' F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "8",
+      "slot": "Front Left",
+      "name": "AF2L 8 - Front Left",
+      "scramble_setup": "f R' f' L' U2 L U'",
+      "solving_algorithm": "U L' U2 L f R f'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "8",
+      "slot": "Back Left",
+      "name": "AF2L 8 - Back Left",
+      "scramble_setup": "R D' U' R' U' R D R'",
+      "solving_algorithm": "R D' R' U R U D R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "8",
+      "slot": "Back Right",
+      "name": "AF2L 8 - Back Right",
+      "scramble_setup": "L U L' d R' U' R U",
+      "solving_algorithm": "U' R' U R d' L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "9",
+      "slot": "Front Right",
+      "name": "AF2L 9 - Front Right",
+      "scramble_setup": "F U' F' U' F R' F' R U",
+      "solving_algorithm": "y' U R' U2 R U' R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "9",
+      "slot": "Front Left",
+      "name": "AF2L 9 - Front Left",
+      "scramble_setup": "L U' L' U L' U2 L U'",
+      "solving_algorithm": "U L' U2 L U' L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "9",
+      "slot": "Back Left",
+      "name": "AF2L 9 - Back Left",
+      "scramble_setup": "L' B' L B L' B L U'",
+      "solving_algorithm": "U L' B' L B' L' B L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "9",
+      "slot": "Back Right",
+      "name": "AF2L 9 - Back Right",
+      "scramble_setup": "R U' R' U R' U2 R U'",
+      "solving_algorithm": "U R' U2 R U' R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "1a",
+      "slot": "Front Right",
+      "name": "AF2L 1a - Front Right",
+      "scramble_setup": "f R S' R' F' R",
+      "solving_algorithm": "U2 R U' R' U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "1a",
+      "slot": "Front Left",
+      "name": "AF2L 1a - Front Left",
+      "scramble_setup": "R' U R y L' U L",
+      "solving_algorithm": "L' U' L y' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "1a",
+      "slot": "Back Left",
+      "name": "AF2L 1a - Back Left",
+      "scramble_setup": "R' U R y' R' U R y'",
+      "solving_algorithm": "y R' U' R y R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "1a",
+      "slot": "Back Right",
+      "name": "AF2L 1a - Back Right",
+      "scramble_setup": "R' U R y' R' U R",
+      "solving_algorithm": "R' U' R y R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "2a",
+      "slot": "Front Right",
+      "name": "AF2L 2a - Front Right",
+      "scramble_setup": "L U2' L' F R' F' R",
+      "solving_algorithm": "R' F R F' L U2 L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "2a",
+      "slot": "Front Left",
+      "name": "AF2L 2a - Front Left",
+      "scramble_setup": "R' U R U L' U L",
+      "solving_algorithm": "L' U' L U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "2a",
+      "slot": "Back Left",
+      "name": "AF2L 2a - Back Left",
+      "scramble_setup": "R U2 R' B L' B' L",
+      "solving_algorithm": "L' B L B' R U2 R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "2a",
+      "slot": "Back Right",
+      "name": "AF2L 2a - Back Right",
+      "scramble_setup": "L' U L U R' U R",
+      "solving_algorithm": "R' U' R U' L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "3a",
+      "slot": "Front Right",
+      "name": "AF2L 3a - Front Right",
+      "scramble_setup": "r U' r' F U' F R' F' R",
+      "solving_algorithm": "R' F R2 U' R' U F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "3a",
+      "slot": "Front Left",
+      "name": "AF2L 3a - Front Left",
+      "scramble_setup": "L U L' U2 L F' L' F",
+      "solving_algorithm": "F' L F L' U2 L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "3a",
+      "slot": "Back Left",
+      "name": "AF2L 3a - Back Left",
+      "scramble_setup": "R' U R U2 f' L f",
+      "solving_algorithm": "f' L' f U2 R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "3a",
+      "slot": "Back Right",
+      "name": "AF2L 3a - Back Right",
+      "scramble_setup": "R U R' U2 R B' R' B",
+      "solving_algorithm": "B' R B R' U2 R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "4a",
+      "slot": "Front Right",
+      "name": "AF2L 4a - Front Right",
+      "scramble_setup": "R' U2' R2' U' R' U'",
+      "solving_algorithm": "U R U R2 U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "4a",
+      "slot": "Front Left",
+      "name": "AF2L 4a - Front Left",
+      "scramble_setup": "R' U' R U2 y L' U' L U'",
+      "solving_algorithm": "U L' U L y' U2 R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "4a",
+      "slot": "Back Left",
+      "name": "AF2L 4a - Back Left",
+      "scramble_setup": "L' U2 L2 U' L' U'",
+      "solving_algorithm": "U L U L2 U2 L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "4a",
+      "slot": "Back Right",
+      "name": "AF2L 4a - Back Right",
+      "scramble_setup": "R' U2 R U' y' R' U' R U'",
+      "solving_algorithm": "U R' U R y U R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "5a",
+      "slot": "Front Right",
+      "name": "AF2L 5a - Front Right",
+      "scramble_setup": "f' L' f R U' R' U'",
+      "solving_algorithm": "U R U R' f' L f"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "5a",
+      "slot": "Front Left",
+      "name": "AF2L 5a - Front Left",
+      "scramble_setup": "R' U2 R L' U' L U'",
+      "solving_algorithm": "U L' U L R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "5a",
+      "slot": "Back Left",
+      "name": "AF2L 5a - Back Left",
+      "scramble_setup": "R' U2 R L' U' L U' y",
+      "solving_algorithm": "y' U L' U L R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "5a",
+      "slot": "Back Right",
+      "name": "AF2L 5a - Back Right",
+      "scramble_setup": "L' U2 L R' U' R U'",
+      "solving_algorithm": "U R' U R L' U2 L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "6a",
+      "slot": "Front Right",
+      "name": "AF2L 6a - Front Right",
+      "scramble_setup": "L' U' L U R U' R' U'",
+      "solving_algorithm": "U R L' U L R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "6a",
+      "slot": "Front Left",
+      "name": "AF2L 6a - Front Left",
+      "scramble_setup": "S' L' S U'",
+      "solving_algorithm": "U S' L S"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "6a",
+      "slot": "Back Left",
+      "name": "AF2L 6a - Back Left",
+      "scramble_setup": "L R' U' R L' U'",
+      "solving_algorithm": "U L R' U R L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "6a",
+      "slot": "Back Right",
+      "name": "AF2L 6a - Back Right",
+      "scramble_setup": "S R' S' U'",
+      "solving_algorithm": "U S R S'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "7a",
+      "slot": "Front Right",
+      "name": "AF2L 7a - Front Right",
+      "scramble_setup": "R' U' R U2' R U R' U2'",
+      "solving_algorithm": "U2 R U' R' U2 R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "7a",
+      "slot": "Front Left",
+      "name": "AF2L 7a - Front Left",
+      "scramble_setup": "R' U' R U2 R U R' U2 y",
+      "solving_algorithm": "y' U2 R U' R' U2 R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "7a",
+      "slot": "Back Left",
+      "name": "AF2L 7a - Back Left",
+      "scramble_setup": "L' U' L U2 L U L' U2",
+      "solving_algorithm": "U2 L U' L' U2 L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "7a",
+      "slot": "Back Right",
+      "name": "AF2L 7a - Back Right",
+      "scramble_setup": "R' U' R U2 R U R' U2 y'",
+      "solving_algorithm": "y U2 R U' R' U2 R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "8a",
+      "slot": "Front Right",
+      "name": "AF2L 8a - Front Right",
+      "scramble_setup": "f' L' f U' R U R' U2'",
+      "solving_algorithm": "U2 R U' R' d L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "8a",
+      "slot": "Front Left",
+      "name": "AF2L 8a - Front Left",
+      "scramble_setup": "R' U R U2 F' L F L' U2",
+      "solving_algorithm": "U2 L F' L' F U2 R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "8a",
+      "slot": "Back Left",
+      "name": "AF2L 8a - Back Left",
+      "scramble_setup": "L' U2 L y' L U L' U2",
+      "solving_algorithm": "U2 L U' L' y L' U2 L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "8a",
+      "slot": "Back Right",
+      "name": "AF2L 8a - Back Right",
+      "scramble_setup": "L' D U L U L' D' L U'",
+      "solving_algorithm": "U L' D L U' L' U' D' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "9a",
+      "slot": "Front Right",
+      "name": "AF2L 9a - Front Right",
+      "scramble_setup": "L' U' L R U R' U2'",
+      "solving_algorithm": "U2 R U' R' L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "9a",
+      "slot": "Front Left",
+      "name": "AF2L 9a - Front Left",
+      "scramble_setup": "R' U' R L U L' U2 y'",
+      "solving_algorithm": "y U2 L U' L' R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "9a",
+      "slot": "Back Left",
+      "name": "AF2L 9a - Back Left",
+      "scramble_setup": "R' U' R L U L' U2",
+      "solving_algorithm": "U2 L U' L' R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Corner",
+      "case": "9a",
+      "slot": "Back Right",
+      "name": "AF2L 9a - Back Right",
+      "scramble_setup": "L' U' L R U R' U2 y'",
+      "solving_algorithm": "y U2 R U' R' L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "10",
+      "slot": "Front Right",
+      "name": "AF2L 10 - Front Right",
+      "scramble_setup": "R' U R2' U' R' U",
+      "solving_algorithm": "U' R U R2 U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "10",
+      "slot": "Front Left",
+      "name": "AF2L 10 - Front Left",
+      "scramble_setup": "F' U F2 U' F' U",
+      "solving_algorithm": "U' F U F2 U' F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "10",
+      "slot": "Back Left",
+      "name": "AF2L 10 - Back Left",
+      "scramble_setup": "L' U L2 U' L' U",
+      "solving_algorithm": "U' L U L2 U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "10",
+      "slot": "Back Right",
+      "name": "AF2L 10 - Back Right",
+      "scramble_setup": "L U' L' U' L U L' R' U' R",
+      "solving_algorithm": "R' U R L U' L' U L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "11",
+      "slot": "Front Right",
+      "name": "AF2L 11 - Front Right",
+      "scramble_setup": "L U L' R U R' U",
+      "solving_algorithm": "U' R U' R' L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "11",
+      "slot": "Front Left",
+      "name": "AF2L 11 - Front Left",
+      "scramble_setup": "R' U R L' U L U",
+      "solving_algorithm": "U' L' U' L R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "11",
+      "slot": "Back Left",
+      "name": "AF2L 11 - Back Left",
+      "scramble_setup": "R U R' L U L' U",
+      "solving_algorithm": "U' L U' L' R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "11",
+      "slot": "Back Right",
+      "name": "AF2L 11 - Back Right",
+      "scramble_setup": "L' U L R' U R U",
+      "solving_algorithm": "U' R' U' R L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "12",
+      "slot": "Front Right",
+      "name": "AF2L 12 - Front Right",
+      "scramble_setup": "L' U L U2' R U' R' U",
+      "solving_algorithm": "U2 R U R' L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "12",
+      "slot": "Front Left",
+      "name": "AF2L 12 - Front Left",
+      "scramble_setup": "L U' L2 U L2 U' L' U",
+      "solving_algorithm": "U' L U L2 U' L2 U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "12",
+      "slot": "Back Left",
+      "name": "AF2L 12 - Back Left",
+      "scramble_setup": "R' U R L U L' U2",
+      "solving_algorithm": "U2 L U' L' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "12",
+      "slot": "Back Right",
+      "name": "AF2L 12 - Back Right",
+      "scramble_setup": "R U' R2 U R2 U2 R' U2",
+      "solving_algorithm": "U2 R U2 R2 U' R2 U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "13",
+      "slot": "Front Right",
+      "name": "AF2L 13 - Front Right",
+      "scramble_setup": "R' U R F R' F' R U'",
+      "solving_algorithm": "U R' F R F' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "13",
+      "slot": "Front Left",
+      "name": "AF2L 13 - Front Left",
+      "scramble_setup": "F' U2 L' U' L2 F L' U",
+      "solving_algorithm": "U' L F' L2 U L U2 F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "13",
+      "slot": "Back Left",
+      "name": "AF2L 13 - Back Left",
+      "scramble_setup": "R U' R' U2 F' L F L' U y",
+      "solving_algorithm": "y' U' L F' L' F U2 R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "13",
+      "slot": "Back Right",
+      "name": "AF2L 13 - Back Right",
+      "scramble_setup": "R' U R F R' F' R U' y'",
+      "solving_algorithm": "y U R' F R F' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "14",
+      "slot": "Front Right",
+      "name": "AF2L 14 - Front Right",
+      "scramble_setup": "f' L f U F R' F' R U'",
+      "solving_algorithm": "U' F R' F' R U L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "14",
+      "slot": "Front Left",
+      "name": "AF2L 14 - Front Left",
+      "scramble_setup": "R2 D' F2 D R2 U2",
+      "solving_algorithm": "U2 R2 D' F2 D R2"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "14",
+      "slot": "Back Left",
+      "name": "AF2L 14 - Back Left",
+      "scramble_setup": "R U' R' U' L U' L' U L U' L'",
+      "solving_algorithm": "L U L' U' L U L' U R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "14",
+      "slot": "Back Right",
+      "name": "AF2L 14 - Back Right",
+      "scramble_setup": "L' U L U R' U R U' R' U R",
+      "solving_algorithm": "R' U' R U R' U' R U' L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "15",
+      "slot": "Front Right",
+      "name": "AF2L 15 - Front Right",
+      "scramble_setup": "L' U L U2' F R' F' R U'",
+      "solving_algorithm": "U R' F R2 U' R' U2 F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "15",
+      "slot": "Front Left",
+      "name": "AF2L 15 - Front Left",
+      "scramble_setup": "L U' L' F' L F L' U",
+      "solving_algorithm": "U' L F' L' F L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "15",
+      "slot": "Back Left",
+      "name": "AF2L 15 - Back Left",
+      "scramble_setup": "L U' L' F' L F L' U y",
+      "solving_algorithm": "y' U' L F' L' F L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "15",
+      "slot": "Back Right",
+      "name": "AF2L 15 - Back Right",
+      "scramble_setup": "S R' S' U R' U' R U",
+      "solving_algorithm": "U' R' U R U' S R S'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "16",
+      "slot": "Front Right",
+      "name": "AF2L 16 - Front Right",
+      "scramble_setup": "F' R' U R F U",
+      "solving_algorithm": "U' F' R' U' R F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "16",
+      "slot": "Front Left",
+      "name": "AF2L 16 - Front Left",
+      "scramble_setup": "R' D' F D R U",
+      "solving_algorithm": "U' R' D' F' D R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "16",
+      "slot": "Back Left",
+      "name": "AF2L 16 - Back Left",
+      "scramble_setup": "L F' L' F L U L' U",
+      "solving_algorithm": "U' L U' L' F' L F L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "16",
+      "slot": "Back Right",
+      "name": "AF2L 16 - Back Right",
+      "scramble_setup": "R' U R U' y' R' U R U",
+      "solving_algorithm": "U' R' U' R y U R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "17",
+      "slot": "Front Right",
+      "name": "AF2L 17 - Front Right",
+      "scramble_setup": "f' L f U R U' R' U",
+      "solving_algorithm": "U2 R B' U' B R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "17",
+      "slot": "Front Left",
+      "name": "AF2L 17 - Front Left",
+      "scramble_setup": "F R' U R F' U2",
+      "solving_algorithm": "U2 F R' U' R F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "17",
+      "slot": "Back Left",
+      "name": "AF2L 17 - Back Left",
+      "scramble_setup": "F R' U' R d R' U2",
+      "solving_algorithm": "U2 R d' R' U R F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "17",
+      "slot": "Back Right",
+      "name": "AF2L 17 - Back Right",
+      "scramble_setup": "L' U L U' f R f' U2",
+      "solving_algorithm": "U2 f R' f' U L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "18",
+      "slot": "Front Right",
+      "name": "AF2L 18 - Front Right",
+      "scramble_setup": "L' U L U F' U F U",
+      "solving_algorithm": "U F' U2 F L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "18",
+      "slot": "Front Left",
+      "name": "AF2L 18 - Front Left",
+      "scramble_setup": "R' U R d L' U L U",
+      "solving_algorithm": "U' L' U' L d' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "18",
+      "slot": "Back Left",
+      "name": "AF2L 18 - Back Left",
+      "scramble_setup": "R U R' d L U L' U",
+      "solving_algorithm": "U' L U' L' d' R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "18",
+      "slot": "Back Right",
+      "name": "AF2L 18 - Back Right",
+      "scramble_setup": "F' U F R' U2 R U'",
+      "solving_algorithm": "U R' U2 R F' U' F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "19",
+      "slot": "Front Right",
+      "name": "AF2L 19 - Front Right",
+      "scramble_setup": "f R' f' U' R U' R' U'",
+      "solving_algorithm": "U' R U2 R' f R f'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "19",
+      "slot": "Front Left",
+      "name": "AF2L 19 - Front Left",
+      "scramble_setup": "R U' R' F U2 F' U",
+      "solving_algorithm": "U' F U2 F' R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "19",
+      "slot": "Back Left",
+      "name": "AF2L 19 - Back Left",
+      "scramble_setup": "F U' F' L U2 L' U",
+      "solving_algorithm": "U' L U2 L' F U F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "19",
+      "slot": "Back Right",
+      "name": "AF2L 19 - Back Right",
+      "scramble_setup": "L' U' L d' R' U' R U'",
+      "solving_algorithm": "U R' U R d L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "20",
+      "slot": "Front Right",
+      "name": "AF2L 20 - Front Right",
+      "scramble_setup": "L U' L' R U' R' U'",
+      "solving_algorithm": "U R U R' L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "20",
+      "slot": "Front Left",
+      "name": "AF2L 20 - Front Left",
+      "scramble_setup": "R' U' R L' U' L U'",
+      "solving_algorithm": "U L' U L R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "20",
+      "slot": "Back Left",
+      "name": "AF2L 20 - Back Left",
+      "scramble_setup": "R U' R' L U' L' U'",
+      "solving_algorithm": "U L U L' R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "20",
+      "slot": "Back Right",
+      "name": "AF2L 20 - Back Right",
+      "scramble_setup": "L' U' L R' U' R U'",
+      "solving_algorithm": "U R' U R L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "21",
+      "slot": "Front Right",
+      "name": "AF2L 21 - Front Right",
+      "scramble_setup": "R F U' F' R' U'",
+      "solving_algorithm": "U R F U F' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "21",
+      "slot": "Front Left",
+      "name": "AF2L 21 - Front Left",
+      "scramble_setup": "F L U' L' F' U'",
+      "solving_algorithm": "U F L U L' F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "21",
+      "slot": "Back Left",
+      "name": "AF2L 21 - Back Left",
+      "scramble_setup": "f R' f' U L U' L' U'",
+      "solving_algorithm": "U L U L' U' f R f'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "21",
+      "slot": "Back Right",
+      "name": "AF2L 21 - Back Right",
+      "scramble_setup": "F D R' D' F' U'",
+      "solving_algorithm": "U F D R D' F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "22",
+      "slot": "Front Right",
+      "name": "AF2L 22 - Front Right",
+      "scramble_setup": "R' U' R2' U R'",
+      "solving_algorithm": "R U' R2 U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "22",
+      "slot": "Front Left",
+      "name": "AF2L 22 - Front Left",
+      "scramble_setup": "R L' U2 L R'",
+      "solving_algorithm": "R L' U2 L R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "22",
+      "slot": "Back Left",
+      "name": "AF2L 22 - Back Left",
+      "scramble_setup": "L' U' L2 U L'",
+      "solving_algorithm": "L U' L2 U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "22",
+      "slot": "Back Right",
+      "name": "AF2L 22 - Back Right",
+      "scramble_setup": "L R' U2 R L'",
+      "solving_algorithm": "L R' U2 R L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "23",
+      "slot": "Front Right",
+      "name": "AF2L 23 - Front Right",
+      "scramble_setup": "L F' U' F L'",
+      "solving_algorithm": "L F' U F L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "23",
+      "slot": "Front Left",
+      "name": "AF2L 23 - Front Left",
+      "scramble_setup": "R' F U F' R",
+      "solving_algorithm": "R' F U' F' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "23",
+      "slot": "Back Left",
+      "name": "AF2L 23 - Back Left",
+      "scramble_setup": "F' L U L' F",
+      "solving_algorithm": "F' L U' L' F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "23",
+      "slot": "Back Right",
+      "name": "AF2L 23 - Back Right",
+      "scramble_setup": "F R' U' R F'",
+      "solving_algorithm": "F R' U R F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "24",
+      "slot": "Front Right",
+      "name": "AF2L 24 - Front Right",
+      "scramble_setup": "L' R U2' R' L",
+      "solving_algorithm": "R U' R' U2 L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "24",
+      "slot": "Front Left",
+      "name": "AF2L 24 - Front Left",
+      "scramble_setup": "L U L2 U' L",
+      "solving_algorithm": "L' U L2 U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "24",
+      "slot": "Back Left",
+      "name": "AF2L 24 - Back Left",
+      "scramble_setup": "R' L U2 L' R",
+      "solving_algorithm": "R' L U2 L' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "24",
+      "slot": "Back Right",
+      "name": "AF2L 24 - Back Right",
+      "scramble_setup": "R U R2 U' R",
+      "solving_algorithm": "R' U R2 U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "10a",
+      "slot": "Front Right",
+      "name": "AF2L 10a - Front Right",
+      "scramble_setup": "F' R' U R F U",
+      "solving_algorithm": "U' R U' R' U f R' f'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "10a",
+      "slot": "Front Left",
+      "name": "AF2L 10a - Front Left",
+      "scramble_setup": "F' R' U R F U y",
+      "solving_algorithm": "y' U' F' R' U' R F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "10a",
+      "slot": "Back Left",
+      "name": "AF2L 10a - Back Left",
+      "scramble_setup": "F' D' L D F U",
+      "solving_algorithm": "U' F' D' L' D F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "10a",
+      "slot": "Back Right",
+      "name": "AF2L 10a - Back Right",
+      "scramble_setup": "F' R' U R F U y'",
+      "solving_algorithm": "y U' F' R' U' R F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "11a",
+      "slot": "Front Right",
+      "name": "AF2L 11a - Front Right",
+      "scramble_setup": "L F' U' F U L' U2'",
+      "solving_algorithm": "U' R U R' y' U' L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "11a",
+      "slot": "Front Left",
+      "name": "AF2L 11a - Front Left",
+      "scramble_setup": "R' U R U F U' F' U",
+      "solving_algorithm": "U' F U F' U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "11a",
+      "slot": "Back Left",
+      "name": "AF2L 11a - Back Left",
+      "scramble_setup": "F' U F U L U' L' U",
+      "solving_algorithm": "U' L U L' U' F' U' F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "11a",
+      "slot": "Back Right",
+      "name": "AF2L 11a - Back Right",
+      "scramble_setup": "L' U L U f R' f' U",
+      "solving_algorithm": "U' f R f' U' L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "12a",
+      "slot": "Front Right",
+      "name": "AF2L 12a - Front Right",
+      "scramble_setup": "F U2' F' R U R' U",
+      "solving_algorithm": "U' R U' R' U2 F' r U r'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "12a",
+      "slot": "Front Left",
+      "name": "AF2L 12a - Front Left",
+      "scramble_setup": "L' U L y L' U2 L U'",
+      "solving_algorithm": "U L' U2 L y' L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "12a",
+      "slot": "Back Left",
+      "name": "AF2L 12a - Back Left",
+      "scramble_setup": "L U2 L' y L U L' U",
+      "solving_algorithm": "U' L U' L' y' L U2 L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Trapped Edge",
+      "case": "12a",
+      "slot": "Back Right",
+      "name": "AF2L 12a - Back Right",
+      "scramble_setup": "R' U R y R' U2 R U'",
+      "solving_algorithm": "U R' U2 R y' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "25",
+      "slot": "Front Right",
+      "name": "AF2L 25 - Front Right",
+      "scramble_setup": "f R' f' U R U R'",
+      "solving_algorithm": "R' F R F' U R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "25",
+      "slot": "Front Left",
+      "name": "AF2L 25 - Front Left",
+      "scramble_setup": "R' F R2 U R2 F' R",
+      "solving_algorithm": "R' F R2 U' R2 F' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "25",
+      "slot": "Back Left",
+      "name": "AF2L 25 - Back Left",
+      "scramble_setup": "R U R' U y L U' L'",
+      "solving_algorithm": "L U L' y' U' R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "25",
+      "slot": "Back Right",
+      "name": "AF2L 25 - Back Right",
+      "scramble_setup": "f R' f' U R U R' y'",
+      "solving_algorithm": "y R U' R' U' f R f'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "26",
+      "slot": "Front Right",
+      "name": "AF2L 26 - Front Right",
+      "scramble_setup": "R L U2' L' R'",
+      "solving_algorithm": "L R U2 R' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "26",
+      "slot": "Front Left",
+      "name": "AF2L 26 - Front Left",
+      "scramble_setup": "R' U2 R U' L' U L",
+      "solving_algorithm": "L' U' L U R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "26",
+      "slot": "Back Left",
+      "name": "AF2L 26 - Back Left",
+      "scramble_setup": "R U2 R' U L U' L'",
+      "solving_algorithm": "L U L' U' R U2 R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "26",
+      "slot": "Back Right",
+      "name": "AF2L 26 - Back Right",
+      "scramble_setup": "L' U' L U2 R' U R",
+      "solving_algorithm": "R' U' R U2 L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "27",
+      "slot": "Front Right",
+      "name": "AF2L 27 - Front Right",
+      "scramble_setup": "r U' r' F R U' R'",
+      "solving_algorithm": "R' F R2 U R' F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "27",
+      "slot": "Front Left",
+      "name": "AF2L 27 - Front Left",
+      "scramble_setup": "f' L f U' L' U' L",
+      "solving_algorithm": "L' U L U f' L' f"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "27",
+      "slot": "Back Left",
+      "name": "AF2L 27 - Back Left",
+      "scramble_setup": "R U R' y' U' L U' L'",
+      "solving_algorithm": "L U L' U y R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "27",
+      "slot": "Back Right",
+      "name": "AF2L 27 - Back Right",
+      "scramble_setup": "F' U R' U2 R F",
+      "solving_algorithm": "F' R' U2 R U' F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "28",
+      "slot": "Front Right",
+      "name": "AF2L 28 - Front Right",
+      "scramble_setup": "R' U R2 U' R' D U' R' U R D'",
+      "solving_algorithm": "R U' R2 U' R U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "28",
+      "slot": "Front Left",
+      "name": "AF2L 28 - Front Left",
+      "scramble_setup": "R U R' U' R U' R' U' L' U' L",
+      "solving_algorithm": "L' U L U R U R' U R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "28",
+      "slot": "Back Left",
+      "name": "AF2L 28 - Back Left",
+      "scramble_setup": "L' U L U L' U L2 U L'",
+      "solving_algorithm": "L U' L2 U' L U' L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "28",
+      "slot": "Back Right",
+      "name": "AF2L 28 - Back Right",
+      "scramble_setup": "L U L' U' L U' L' U' R' U' R",
+      "solving_algorithm": "R' U R U L U L' U L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "29",
+      "slot": "Front Right",
+      "name": "AF2L 29 - Front Right",
+      "scramble_setup": "f' L f U R U R' U R U R'",
+      "solving_algorithm": "F' U L' U L U' L U L' F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "29",
+      "slot": "Front Left",
+      "name": "AF2L 29 - Front Left",
+      "scramble_setup": "B2 L' B' L B' L' U' L",
+      "solving_algorithm": "L' U L B L' B L B2"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "29",
+      "slot": "Back Left",
+      "name": "AF2L 29 - Back Left",
+      "scramble_setup": "F R' F' R2 U' R' f' L' f",
+      "solving_algorithm": "f' L f R U R2 F R F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "29",
+      "slot": "Back Right",
+      "name": "AF2L 29 - Back Right",
+      "scramble_setup": "F2 R' F' R F' R' U' R",
+      "solving_algorithm": "R' U R F R' F R F2"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "30",
+      "slot": "Front Right",
+      "name": "AF2L 30 - Front Right",
+      "scramble_setup": "L' U L U2' R U R' U R U R'",
+      "solving_algorithm": "R U' R' U' L' U L U L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "30",
+      "slot": "Front Left",
+      "name": "AF2L 30 - Front Left",
+      "scramble_setup": "L U L' U' L U' L' U L' U' L",
+      "solving_algorithm": "L' U L U' L U L' U L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "30",
+      "slot": "Back Left",
+      "name": "AF2L 30 - Back Left",
+      "scramble_setup": "R' U R U' R' U' R U L U L'",
+      "solving_algorithm": "L U' L' U' R' U R U R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "30",
+      "slot": "Back Right",
+      "name": "AF2L 30 - Back Right",
+      "scramble_setup": "R U R' U' R U' R' U R' U' R",
+      "solving_algorithm": "R' U R U' R U R' U R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "31",
+      "slot": "Front Right",
+      "name": "AF2L 31 - Front Right",
+      "scramble_setup": "R' U' R U R' U R U' R U R'",
+      "solving_algorithm": "R U R' U' R U' R' U R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "31",
+      "slot": "Front Left",
+      "name": "AF2L 31 - Front Left",
+      "scramble_setup": "R U' R' U' R U' R2 F R U R' F' R",
+      "solving_algorithm": "R' F R U' R' F' R2 U R' U R U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "31",
+      "slot": "Back Left",
+      "name": "AF2L 31 - Back Left",
+      "scramble_setup": "L' U' L U L' U L U' L U L'",
+      "solving_algorithm": "L U' L' U L' U' L U' L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "31",
+      "slot": "Back Right",
+      "name": "AF2L 31 - Back Right",
+      "scramble_setup": "L U' L' U L U L' U' R' U' R",
+      "solving_algorithm": "R' U R U L U' L' U' L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "32",
+      "slot": "Front Right",
+      "name": "AF2L 32 - Front Right",
+      "scramble_setup": "f' L f U2' L U L' U' R U' R'",
+      "solving_algorithm": "R U R' U' R U' R' f' L' f"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "32",
+      "slot": "Front Left",
+      "name": "AF2L 32 - Front Left",
+      "scramble_setup": "F R' U R U' R U R' U F'",
+      "solving_algorithm": "F U' R U' R' U R' U' R F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "32",
+      "slot": "Back Left",
+      "name": "AF2L 32 - Back Left",
+      "scramble_setup": "L' U' L U L' U L y' L U L'",
+      "solving_algorithm": "L U' L' y L' U' L U' L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "32",
+      "slot": "Back Right",
+      "name": "AF2L 32 - Back Right",
+      "scramble_setup": "L U' L' d L' U' L U R' U' R",
+      "solving_algorithm": "R' U R U' L' U L d' L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "33",
+      "slot": "Front Right",
+      "name": "AF2L 33 - Front Right",
+      "scramble_setup": "L' U L U R U R' U R U' R'",
+      "solving_algorithm": "R U' R' U' L' U' L U' L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "33",
+      "slot": "Front Left",
+      "name": "AF2L 33 - Front Left",
+      "scramble_setup": "L U' L' U' L U' L2 U' L",
+      "solving_algorithm": "L' U L2 U L' U L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "33",
+      "slot": "Back Left",
+      "name": "AF2L 33 - Back Left",
+      "scramble_setup": "R' U' R U R' U R U L U L'",
+      "solving_algorithm": "L U' L' U' R' U' R U' R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "33",
+      "slot": "Back Right",
+      "name": "AF2L 33 - Back Right",
+      "scramble_setup": "R U' R2 U' R U' R' U' R",
+      "solving_algorithm": "R' U R U R' U R2 U R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "34",
+      "slot": "Front Right",
+      "name": "AF2L 34 - Front Right",
+      "scramble_setup": "F' R' U R U R' U' R F",
+      "solving_algorithm": "F' R' U R U' R' U' R F"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "34",
+      "slot": "Front Left",
+      "name": "AF2L 34 - Front Left",
+      "scramble_setup": "R' U R U R' U' R y U' L' U L",
+      "solving_algorithm": "L' U' L U y' R' U R U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "34",
+      "slot": "Back Left",
+      "name": "AF2L 34 - Back Left",
+      "scramble_setup": "L U' L' U L U2 L' U2 y' L U' L'",
+      "solving_algorithm": "L U L' y U2 L U2 L' U' L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "34",
+      "slot": "Back Right",
+      "name": "AF2L 34 - Back Right",
+      "scramble_setup": "R' U R U R' U' R U' y' R' U R",
+      "solving_algorithm": "R' U' R y U R' U R U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "35",
+      "slot": "Front Right",
+      "name": "AF2L 35 - Front Right",
+      "scramble_setup": "L U' L' U L U2' L' R U2' R'",
+      "solving_algorithm": "R U' R' U' R U R' L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "35",
+      "slot": "Front Left",
+      "name": "AF2L 35 - Front Left",
+      "scramble_setup": "R' U R U R' U' R L' U L",
+      "solving_algorithm": "L' U' L R' U R U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "35",
+      "slot": "Back Left",
+      "name": "AF2L 35 - Back Left",
+      "scramble_setup": "R U R' L U' L' U L U L'",
+      "solving_algorithm": "L U' L' U' L U L' R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "35",
+      "slot": "Back Right",
+      "name": "AF2L 35 - Back Right",
+      "scramble_setup": "L' U' L U L' U2 L U' R' U' R",
+      "solving_algorithm": "R' U R U L' U2 L U' L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "36",
+      "slot": "Front Right",
+      "name": "AF2L 36 - Front Right",
+      "scramble_setup": "F U' F' U F U2' F' R U' R'",
+      "solving_algorithm": "R' F R2 U' R' U' R U R' U2 F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "36",
+      "slot": "Front Left",
+      "name": "AF2L 36 - Front Left",
+      "scramble_setup": "R' U R U R' U' R d L' U L",
+      "solving_algorithm": "L' U' L d' R' U R U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "36",
+      "slot": "Back Left",
+      "name": "AF2L 36 - Back Left",
+      "scramble_setup": "L U2 L' y L U' L' U L U L'",
+      "solving_algorithm": "L U' L' U' L U L' y' L U2 L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "36",
+      "slot": "Back Right",
+      "name": "AF2L 36 - Back Right",
+      "scramble_setup": "R' U R U R' U' R y R' U2 R",
+      "solving_algorithm": "R' U2 R y' R' U R U' R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "37",
+      "slot": "Front Right",
+      "name": "AF2L 37 - Front Right",
+      "scramble_setup": "f R' f' R U R' U2' R U' R'",
+      "solving_algorithm": "R U R' U2 R U' R' f R f'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "37",
+      "slot": "Front Left",
+      "name": "AF2L 37 - Front Left",
+      "scramble_setup": "R' U R U' R' U2 R y L' U L",
+      "solving_algorithm": "L' U' L y' R' U2 R U R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "37",
+      "slot": "Back Left",
+      "name": "AF2L 37 - Back Left",
+      "scramble_setup": "L U L' U' L U2 L' y' L U L'",
+      "solving_algorithm": "L U' L' y L U2 L' U L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "37",
+      "slot": "Back Right",
+      "name": "AF2L 37 - Back Right",
+      "scramble_setup": "R' U2 R y' R' U R U' R' U' R",
+      "solving_algorithm": "R' U R U R' U' R y R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "38",
+      "slot": "Front Right",
+      "name": "AF2L 38 - Front Right",
+      "scramble_setup": "L U' L' U' L U L' R U' R'",
+      "solving_algorithm": "R U' R' U R U2 R' L U2 L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "38",
+      "slot": "Front Left",
+      "name": "AF2L 38 - Front Left",
+      "scramble_setup": "R' U' R L' U L U' L' U' L",
+      "solving_algorithm": "L' U L U L' U' L R' U R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "38",
+      "slot": "Back Left",
+      "name": "AF2L 38 - Back Left",
+      "scramble_setup": "R U R' U' R U2 R' U L U L'",
+      "solving_algorithm": "L U' L' U' R U2 R' U R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "38",
+      "slot": "Back Right",
+      "name": "AF2L 38 - Back Right",
+      "scramble_setup": "L' U L U' L' U2 L U R' U R",
+      "solving_algorithm": "R' U' R U' L' U2 L U L' U' L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "39",
+      "slot": "Front Right",
+      "name": "AF2L 39 - Front Right",
+      "scramble_setup": "F U' F' U' F U F' U R U' R'",
+      "solving_algorithm": "R U R' d' L U' L' U L U L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "39",
+      "slot": "Front Left",
+      "name": "AF2L 39 - Front Left",
+      "scramble_setup": "F L U' L' U' L U L' F'",
+      "solving_algorithm": "F L U' L' U L U L' F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "39",
+      "slot": "Back Left",
+      "name": "AF2L 39 - Back Left",
+      "scramble_setup": "L U L' U' L U2 L' U2 y L U L'",
+      "solving_algorithm": "L U' L' y' U2 L U2 L' U L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "39",
+      "slot": "Back Right",
+      "name": "AF2L 39 - Back Right",
+      "scramble_setup": "R' U R U' R' U2 R U2 y R' U R",
+      "solving_algorithm": "R' U' R y' U2 R' U2 R U R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "40",
+      "slot": "Front Right",
+      "name": "AF2L 40 - Front Right",
+      "scramble_setup": "R' U R2' U2' R' U' R U2' R'",
+      "solving_algorithm": "R U' R2 U2 R U R' U2 R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "40",
+      "slot": "Front Left",
+      "name": "AF2L 40 - Front Left",
+      "scramble_setup": "R' D' R U R' D F2 R F2",
+      "solving_algorithm": "F2 R' F2 D' R U' R' D R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "40",
+      "slot": "Back Left",
+      "name": "AF2L 40 - Back Left",
+      "scramble_setup": "L' U' L U2 L' U2 L2 U L'",
+      "solving_algorithm": "L U' L2 U2 L U2 L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "40",
+      "slot": "Back Right",
+      "name": "AF2L 40 - Back Right",
+      "scramble_setup": "L U L' U2 L U2 L' U2 R' U' R",
+      "solving_algorithm": "R' U R U2 L U2 L' U2 L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "41",
+      "slot": "Front Right",
+      "name": "AF2L 41 - Front Right",
+      "scramble_setup": "f' L f U R U2' R' U' R U2' R'",
+      "solving_algorithm": "R U' R' d R' U2 R L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "41",
+      "slot": "Front Left",
+      "name": "AF2L 41 - Front Left",
+      "scramble_setup": "F R' U R2 U2 R' U2 F'",
+      "solving_algorithm": "F U2 R U2 R2 U' R F'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "41",
+      "slot": "Back Left",
+      "name": "AF2L 41 - Back Left",
+      "scramble_setup": "R' U R U' y R U2 R' L U' L'",
+      "solving_algorithm": "L U L' R U2 R' y' U R' U' R"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "41",
+      "slot": "Back Right",
+      "name": "AF2L 41 - Back Right",
+      "scramble_setup": "R U R' U2 R U2 R' U' y R' U' R",
+      "solving_algorithm": "R' U R y' U R U2 R' U2 R U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "42",
+      "slot": "Front Right",
+      "name": "AF2L 42 - Front Right",
+      "scramble_setup": "L U L2' U L2' U2' L' U R U2' R'",
+      "solving_algorithm": "R U' R' U2 L' U2 L U2 L' U L"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "42",
+      "slot": "Front Left",
+      "name": "AF2L 42 - Front Left",
+      "scramble_setup": "L U L' U2 L U2 L2 U' L",
+      "solving_algorithm": "L' U L2 U2 L' U2 L U' L'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "42",
+      "slot": "Back Left",
+      "name": "AF2L 42 - Back Left",
+      "scramble_setup": "R U R2 U R2 U2 R' L U' L'",
+      "solving_algorithm": "L U L' R U2 R2 U' R2 U' R'"
+    },
+    {
+      "category": "Advanced F2L",
+      "subgroup": "Both Pieces Trapped",
+      "case": "42",
+      "slot": "Back Right",
+      "name": "AF2L 42 - Back Right",
+      "scramble_setup": "F R' F' R U' R U2 R2 U' R",
+      "solving_algorithm": "R' U R2 U2 R' U R' F R F'"
+    }
+  ]
+}
