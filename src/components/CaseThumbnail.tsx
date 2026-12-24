@@ -13,15 +13,53 @@ interface SharedThumbnailRig {
 }
 
 const THUMB_CACHE_MAX = 240;
+const THUMB_SIZE = 160;
+const MAX_RETRY_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 180;
 const thumbCache = new Map<string, string>();
 let sharedRig: SharedThumbnailRig | null = null;
-let webglDisabled = false;
-const renderQueue: Array<() => void> = [];
+let lastInitFailureTs = 0;
+let renderQueue: Array<() => void> = [];
 let queueScheduled = false;
 
+function disposeSharedRig(): void {
+  if (!sharedRig) return;
+  const rig = sharedRig;
+  sharedRig = null;
+  try {
+    rig.model.dispose();
+  } catch {
+    // ignore disposal error on lost context
+  }
+  try {
+    rig.cleanupEnv();
+  } catch {
+    // ignore disposal error on lost context
+  }
+  try {
+    rig.renderer.dispose();
+  } catch {
+    // ignore disposal error on lost context
+  }
+}
+
 function getSharedRig(): SharedThumbnailRig | null {
-  if (webglDisabled) return null;
-  if (sharedRig) return sharedRig;
+  if (sharedRig) {
+    try {
+      const gl = sharedRig.renderer.getContext();
+      if (!gl || gl.isContextLost()) {
+        disposeSharedRig();
+      } else {
+        return sharedRig;
+      }
+    } catch {
+      disposeSharedRig();
+    }
+  }
+
+  // Brief cooldown after an init error so navigation transitions can release old contexts
+  if (Date.now() - lastInitFailureTs < 120) return null;
+
   try {
     const soft = isSoftwareGl();
     const renderer = new THREE.WebGLRenderer({
@@ -30,10 +68,19 @@ function getSharedRig(): SharedThumbnailRig | null {
       preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
-    renderer.setSize(160, 160, false);
+    renderer.setSize(THUMB_SIZE, THUMB_SIZE, false);
     renderer.setPixelRatio(soft ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
+
+    renderer.domElement.addEventListener(
+      'webglcontextlost',
+      ev => {
+        ev.preventDefault();
+        disposeSharedRig();
+      },
+      false,
+    );
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
@@ -44,8 +91,25 @@ function getSharedRig(): SharedThumbnailRig | null {
     sharedRig = {renderer, scene, camera, model, cleanupEnv};
     return sharedRig;
   } catch {
-    webglDisabled = true;
+    lastInitFailureTs = Date.now();
     return null;
+  }
+}
+
+function hasVisiblePixels(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
+  try {
+    const w = gl.drawingBufferWidth;
+    const h = gl.drawingBufferHeight;
+    if (w < 16 || h < 16) return false;
+    const patch = 16;
+    const buf = new Uint8Array(patch * patch * 4);
+    gl.readPixels(Math.floor((w - patch) / 2), Math.floor((h - patch) / 2), patch, patch, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    for (let i = 3; i < buf.length; i += 4) {
+      if (buf[i] > 8) return true;
+    }
+    return false;
+  } catch {
+    return false;
   }
 }
 
@@ -76,25 +140,44 @@ function renderThumbSync(
   const rig = getSharedRig();
   if (!rig) return null;
 
-  const state = applyMoves(createSolvedCube(), tokenizeMoves(setup));
-  rig.model.resetCubieTransforms();
-  rig.model.syncState(state, slot, crossColor, maskingMode, focusSlots);
-  const {theta, phi} = getDefaultOrbit(slot);
-  const dist = 9.8;
-  rig.camera.position.set(
-    dist * Math.sin(phi) * Math.sin(theta),
-    dist * Math.cos(phi),
-    dist * Math.sin(phi) * Math.cos(theta),
-  );
-  rig.camera.lookAt(0, 0, 0);
-  rig.renderer.render(rig.scene, rig.camera);
-  const url = rig.renderer.domElement.toDataURL('image/png');
-  if (thumbCache.size >= THUMB_CACHE_MAX) {
-    const oldest = thumbCache.keys().next().value;
-    if (oldest !== undefined) thumbCache.delete(oldest);
+  try {
+    const gl = rig.renderer.getContext();
+    if (!gl || gl.isContextLost()) {
+      disposeSharedRig();
+      return null;
+    }
+
+    const state = applyMoves(createSolvedCube(), tokenizeMoves(setup));
+    rig.model.resetCubieTransforms();
+    rig.model.syncState(state, slot, crossColor, maskingMode, focusSlots);
+    const {theta, phi} = getDefaultOrbit(slot);
+    const dist = 9.8;
+    rig.camera.position.set(
+      dist * Math.sin(phi) * Math.sin(theta),
+      dist * Math.cos(phi),
+      dist * Math.sin(phi) * Math.cos(theta),
+    );
+    rig.camera.lookAt(0, 0, 0);
+    rig.renderer.render(rig.scene, rig.camera);
+
+    if (gl.isContextLost() || !hasVisiblePixels(gl)) {
+      if (gl.isContextLost()) disposeSharedRig();
+      return null;
+    }
+
+    const url = rig.renderer.domElement.toDataURL('image/png');
+    if (!url || !url.startsWith('data:image/png;base64,')) return null;
+
+    if (thumbCache.size >= THUMB_CACHE_MAX) {
+      const oldest = thumbCache.keys().next().value;
+      if (oldest !== undefined) thumbCache.delete(oldest);
+    }
+    thumbCache.set(key, url);
+    return url;
+  } catch {
+    disposeSharedRig();
+    return null;
   }
-  thumbCache.set(key, url);
-  return url;
 }
 
 function enqueueThumbTask(task: () => void): void {
@@ -102,7 +185,7 @@ function enqueueThumbTask(task: () => void): void {
   if (queueScheduled) return;
   queueScheduled = true;
   const step = () => {
-    for (let i = 0; i < 5 && renderQueue.length > 0; i++) {
+    for (let i = 0; i < 8 && renderQueue.length > 0; i++) {
       renderQueue.shift()?.();
     }
     if (renderQueue.length > 0) {
@@ -140,29 +223,43 @@ export function CaseThumbnail({
 
   useEffect(() => {
     let active = true;
+    let retryTimer: number | null = null;
     const hit = thumbCache.get(key);
     if (hit) {
       setSrc(hit);
       return;
     }
-    enqueueThumbTask(() => {
-      if (!active) return;
-      const generated = renderThumbSync(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
-      if (active && generated) setSrc(generated);
-    });
+    setSrc(null);
+
+    const attempt = (triesLeft: number) => {
+      enqueueThumbTask(() => {
+        if (!active) return;
+        const generated = renderThumbSync(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
+        if (!active) return;
+        if (generated) {
+          setSrc(generated);
+        } else if (triesLeft > 0) {
+          retryTimer = window.setTimeout(() => {
+            if (active) attempt(triesLeft - 1);
+          }, RETRY_DELAY_MS);
+        }
+      });
+    };
+
+    attempt(MAX_RETRY_ATTEMPTS);
+
     return () => {
       active = false;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
     };
   }, [key, caseNo, setup, slot, crossColor, maskingMode]);
 
   if (!src) {
     return (
       <div
-        className={`${className} t-well flex items-center justify-center text-[10px] font-mono t-muted`}
+        className={`${className} t-well rounded-lg`}
         aria-hidden="true"
-      >
-        3D
-      </div>
+      />
     );
   }
 

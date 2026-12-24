@@ -53,7 +53,6 @@ export function PlaybackDeck({
 }: PlaybackDeckProps) {
   const chunks = showTriggerChunks ? chunkMoveTriggers(moves) : [];
   const moveCount = countMoves(moves);
-  const triggerCount = chunks.filter(c => c.kind !== 'move').length;
 
   return (
     <div className="space-y-3">
@@ -235,14 +234,6 @@ export function PlaybackDeck({
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums t-muted">
             <span>{moveCount} {moveCount === 1 ? 'move' : 'moves'}</span>
-            {triggerCount > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-sans">
-                  {triggerCount} fingertrick {triggerCount === 1 ? 'trigger' : 'triggers'} detected
-                </span>
-              </>
-            )}
           </div>
         </div>
       ) : !hideMoveNotation && moves.length > 0 ? (

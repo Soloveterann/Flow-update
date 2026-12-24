@@ -10,7 +10,6 @@ import type {
   ThemeId,
   ToastState,
 } from '../types';
-import type {HandDominance} from '../types/fingerTricks';
 import {PwaSettingsInstallCard} from '../components/PwaOverlays';
 import {AppearanceSettingsCard} from '../components/settings/AppearanceSettingsCard';
 import {BackupAboutSection} from '../components/settings/BackupAboutSection';
@@ -26,8 +25,6 @@ export interface SettingsPageProps {
   onToggleSound: (enabled: boolean) => void;
   onToggleHaptic: (enabled: boolean) => void;
   onChangeOperatingMode?: (mode: OperatingMode) => void;
-  onToggleEnhancedFingerTrickRealism?: (enabled: boolean) => void;
-  onChangeDominantHand?: (hand: HandDominance) => void;
   onImportBackup: (nextState: AppState) => void;
   onOpenShortcuts: () => void;
   onReopenOnboarding: () => void;
@@ -46,8 +43,6 @@ export function SettingsPage({
   onToggleSound,
   onToggleHaptic,
   onChangeOperatingMode,
-  onToggleEnhancedFingerTrickRealism,
-  onChangeDominantHand,
   onImportBackup,
   onOpenShortcuts,
   onReopenOnboarding,
@@ -171,7 +166,7 @@ export function SettingsPage({
       </section>
 
       <section className="t-card p-5 sm:p-6 space-y-4">
-        <h2 className="text-sm font-semibold t-text">Finger Tricks &amp; Feedback</h2>
+        <h2 className="text-sm font-semibold t-text">Feedback</h2>
 
         <div className="space-y-1">
           <button
@@ -207,63 +202,6 @@ export function SettingsPage({
               <span className="sf-switch-thumb" />
             </span>
           </button>
-
-          <div className="border-t t-divider" />
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={state.enhancedFingerTrickRealism !== false}
-            onClick={() => onToggleEnhancedFingerTrickRealism?.(!(state.enhancedFingerTrickRealism !== false))}
-            className="sf-switch-row"
-          >
-            <div>
-              <div className="text-sm font-medium t-text">Enhanced finger-trick realism</div>
-              <div className="text-xs t-muted">
-                Synchronises finger movements with the cube and enables more realistic hand animations.
-              </div>
-            </div>
-            <span
-              className={`sf-switch-track ${state.enhancedFingerTrickRealism !== false ? 'is-on' : ''}`}
-              aria-hidden="true"
-            >
-              <span className="sf-switch-thumb" />
-            </span>
-          </button>
-
-          <div className="border-t t-divider" />
-
-          <div className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-            <div>
-              <div className="text-sm font-medium t-text">Dominant Hand</div>
-              <div className="text-xs t-muted">
-                Mirrors hand overlays and labels without changing cube orientation or move notation.
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5" role="group" aria-label="Dominant Hand">
-              {(
-                [
-                  ['right', 'Right-handed'],
-                  ['left', 'Left-handed'],
-                ] as const
-              ).map(([hand, label]) => {
-                const active = (state.fingerTrickPrefs?.dominantHand ?? 'right') === hand;
-                return (
-                  <button
-                    key={hand}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onChangeDominantHand?.(hand)}
-                    className={`px-3 min-h-[40px] text-xs font-medium cursor-pointer transition-colors ${
-                      active ? 't-btn-accent-soft font-semibold' : 't-btn-secondary'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
       </section>
 
@@ -278,7 +216,7 @@ export function SettingsPage({
         <div className="space-y-1">
           <h2 className="text-sm font-semibold t-text">Reset saved data</h2>
           <p className="text-xs t-muted leading-relaxed">
-            Resets every single thing back to defaults — learned cases, favourites, notes, custom algorithms, finger-trick preferences, theme, and the welcome setup screen.
+            Resets every single thing back to defaults — learned cases, favourites, notes, custom algorithms, theme, and the welcome setup screen.
           </p>
         </div>
         <button

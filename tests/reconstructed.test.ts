@@ -61,7 +61,10 @@ describe('reconstructed F2L Flow data and domain logic', () => {
       expect(theme.palettes.light).toBeTruthy();
       expect(theme.palettes.dark).toBeTruthy();
     }
-    expect(NOTATION_GROUPS).toHaveLength(6);
+    expect(NOTATION_GROUPS).toHaveLength(4);
+    const allMoves = NOTATION_GROUPS.flatMap(g => g.moves);
+    expect(allMoves).toHaveLength(36);
+    expect(allMoves.some(m => m.includes('2'))).toBe(false);
   });
 
   it('verifies all 164 canonical setup + algorithm pairs solve the first two layers', () => {

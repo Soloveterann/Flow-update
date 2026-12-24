@@ -188,11 +188,6 @@ export function AlgorithmCompareModal({
                     {item.meta?.comfort ? `${item.meta.comfort}/5` : 'Not rated'}
                   </span>
                 </div>
-                {item.meta?.fingerTrick && (
-                  <div className="t-muted">
-                    Finger trick: <span className="t-text">{item.meta.fingerTrick}</span>
-                  </div>
-                )}
                 {item.meta?.note && (
                   <div className="t-muted">
                     Note: <span className="t-text">{item.meta.note}</span>

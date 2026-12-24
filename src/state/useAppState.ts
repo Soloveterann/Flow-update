@@ -1,11 +1,9 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {makeSlotKey} from '../data/slots';
 import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} from '../data/themes';
-import {getDefaultFingerTrickPrefs} from '../domain/fingerTricks';
 import {getNewMilestones} from '../domain/milestones';
 import {playFeedbackCue} from '../domain/sound';
 import {clearAllStoredData, getDefaultState, loadInitialState, recordRecentCase, saveState} from '../domain/storage';
-import type {FingerTrickUserPrefs} from '../types/fingerTricks';
 import type {
   AlgUserMeta,
   AppState,
@@ -354,10 +352,6 @@ export function useAppState() {
     (operatingMode: OperatingMode) => setState(prev => ({...prev, operatingMode})),
     [],
   );
-  const setEnhancedFingerTrickRealism = useCallback(
-    (enhancedFingerTrickRealism: boolean) => setState(prev => ({...prev, enhancedFingerTrickRealism})),
-    [],
-  );
   const updateAlgMeta = useCallback((algKey: string, patch: Partial<AlgUserMeta>) => {
     setState(prev => {
       const existing = prev.algMeta?.[algKey] || {};
@@ -365,8 +359,6 @@ export function useAppState() {
       if (!next.favorite) delete next.favorite;
       if (!next.note?.trim()) delete next.note;
       else next.note = next.note.slice(0, 500);
-      if (!next.fingerTrick?.trim()) delete next.fingerTrick;
-      else next.fingerTrick = next.fingerTrick.slice(0, 300);
       if (!next.comfort) delete next.comfort;
       const nextMap = {...(prev.algMeta || {})};
       if (Object.keys(next).length === 0) {
@@ -377,15 +369,6 @@ export function useAppState() {
       return {...prev, algMeta: nextMap};
     });
   }, []);
-  const updateFingerTrickPrefs = useCallback(
-    (updater: (prev: FingerTrickUserPrefs) => FingerTrickUserPrefs) => {
-      setState(prev => ({
-        ...prev,
-        fingerTrickPrefs: updater(prev.fingerTrickPrefs ?? getDefaultFingerTrickPrefs()),
-      }));
-    },
-    [],
-  );
   const importBackupState = useCallback((nextState: AppState) => setState(nextState), []);
   const dismissMilestone = useCallback(() => setPendingMilestone(null), []);
 
@@ -428,9 +411,7 @@ export function useAppState() {
     setSoundFeedback,
     setHapticFeedback,
     setOperatingMode,
-    setEnhancedFingerTrickRealism,
     updateAlgMeta,
-    updateFingerTrickPrefs,
     importBackupState,
   };
 }

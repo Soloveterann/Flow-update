@@ -142,12 +142,9 @@ export function LearnListPage({
         <div className="ll-header-row">
           <div className="ll-title-group">
             <h1 className="ll-h1 t-canvas-title">F2L Cases</h1>
-            <span className="ll-summary t-canvas-muted">
-              {learnedTotal}/{groupCases.length} learned · {pct}%
-            </span>
           </div>
-          <div className="flex items-center gap-3">
-            {statusFilter !== 'all' && !filtersOpen && (
+          {statusFilter !== 'all' && !filtersOpen && (
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => onChangeStatusFilter('all')}
@@ -155,9 +152,8 @@ export function LearnListPage({
               >
                 Clear {statusFilter}
               </button>
-            )}
-            <span className="ll-shown t-canvas-muted">{filtered.length} shown</span>
-          </div>
+            </div>
+          )}
         </div>
         <div className="h-1.5 rounded-full t-progress-track overflow-hidden">
           <div className="h-full rounded-full t-progress-fill" style={{width: `${pct}%`}} />
@@ -220,42 +216,31 @@ export function LearnListPage({
         </section>
       ) : groupedSections ? (
         <div className="ll-sections">
-          {groupedSections.map(sec => {
-            const secLearned = sec.cases.filter(c => getStatus(c.case) === 'Learned').length;
-            return (
-              <section key={sec.name} className="ll-section">
-                <div className="ll-section-head">
-                  <div className="min-w-0">
-                    <h2 className="ll-section-title t-canvas-title">{sec.name}</h2>
-                    <p className="ll-section-sub t-canvas-muted">
-                      {sec.cases.length} cases · {secLearned}/{sec.cases.length} learned
-                    </p>
-                  </div>
+          {groupedSections.map(sec => (
+            <section key={sec.name} className="ll-section">
+              <div className="ll-section-head">
+                <div className="min-w-0">
+                  <h2 className="ll-section-title t-canvas-title">{sec.name}</h2>
                 </div>
-                <div className={gridClass}>
-                  {sec.cases.map(c => (
-                    <LearnCaseCard
-                      key={c.case}
-                      caseInfo={c}
-                      slot={slot}
-                      state={state}
-                      status={getStatus(c.case)}
-                      compact={compact}
-                      onSelectCase={onSelectCase}
-                    />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
+              </div>
+              <div className={gridClass}>
+                {sec.cases.map(c => (
+                  <LearnCaseCard
+                    key={c.case}
+                    caseInfo={c}
+                    slot={slot}
+                    state={state}
+                    status={getStatus(c.case)}
+                    compact={compact}
+                    onSelectCase={onSelectCase}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="ll-section">
-          <div className="ll-section-head">
-            <span className="ll-section-sub t-canvas-muted">
-              {filtered.length} cases sorted by {state.learnSort === 'unlearned' ? 'unlearned first' : 'learned first'}
-            </span>
-          </div>
           <div className={gridClass}>
             {filtered.map(c => (
               <LearnCaseCard

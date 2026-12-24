@@ -2,69 +2,23 @@ import type {NotationGroup} from "../types";
 
 export const NOTATION_GROUPS: NotationGroup[] = [
   {
-    "title": "Face turns",
-    "moves": [
-      "U",
-      "R",
-      "F",
-      "D",
-      "L",
-      "B"
-    ],
-    "description": "Clockwise quarter turn of that face as you look directly at it."
+    title: 'Standard moves',
+    moves: ['U', "U'", 'R', "R'", 'F', "F'", 'D', "D'", 'L', "L'", 'B', "B'"],
+    description: 'Turn one outer face a quarter turn clockwise or counter-clockwise.',
   },
   {
-    "title": "Prime turns",
-    "moves": [
-      "R'",
-      "U'",
-      "F'",
-      "L'",
-      "D'",
-      "B'"
-    ],
-    "description": "Apostrophe denotes a counter-clockwise quarter turn."
+    title: 'Wide moves',
+    moves: ['u', "u'", 'r', "r'", 'f', "f'", 'd', "d'", 'l', "l'", 'b', "b'"],
+    description: 'Turn an outer face together with its adjacent middle layer.',
   },
   {
-    "title": "Double turns",
-    "moves": [
-      "U2",
-      "R2",
-      "F2",
-      "L2"
-    ],
-    "description": "Number 2 denotes a 180-degree half turn."
+    title: 'Slice moves',
+    moves: ['M', "M'", 'E', "E'", 'S', "S'"],
+    description: 'Turn only a middle layer.',
   },
   {
-    "title": "Wide moves",
-    "moves": [
-      "r",
-      "u",
-      "f",
-      "l",
-      "d",
-      "b"
-    ],
-    "description": "Lowercase moves (or Rw) turn the outer face and its adjacent middle slice."
+    title: 'Cube rotations',
+    moves: ['x', "x'", 'y', "y'", 'z', "z'"],
+    description: 'Rotate the whole cube.',
   },
-  {
-    "title": "Slice moves",
-    "moves": [
-      "M",
-      "M'",
-      "E",
-      "S"
-    ],
-    "description": "M follows L, E follows D, and S follows F."
-  },
-  {
-    "title": "Cube rotations",
-    "moves": [
-      "x",
-      "y",
-      "y'",
-      "z"
-    ],
-    "description": "Rotate the whole cube along the R, U, or F axis."
-  }
 ];

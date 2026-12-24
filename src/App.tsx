@@ -1,12 +1,10 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {makeSlotKey} from './data/slots';
 import {isValidNotation} from './domain/cube';
-import {getDefaultFingerTrickPrefs} from './domain/fingerTricks';
 import {recordRecentCase} from './domain/storage';
 import {useAppState} from './state/useAppState';
 import type {DialogConfig, SlotName, ToastState} from './types';
 import {ConfirmPromptDialog, ToastBanner} from './components/FeedbackUI';
-import {FingerTrickHub} from './components/fingerTricks/FingerTrickHub';
 import {MilestoneModal} from './components/MilestoneModal';
 import {Header, MobileNav} from './components/Navigation';
 import {OnboardingOverlay} from './components/OnboardingOverlay';
@@ -71,9 +69,7 @@ export function App() {
     setSoundFeedback,
     setHapticFeedback,
     setOperatingMode,
-    setEnhancedFingerTrickRealism,
     updateAlgMeta,
-    updateFingerTrickPrefs,
     importBackupState,
   } = useAppState();
 
@@ -252,8 +248,10 @@ export function App() {
       : state.page;
 
   const isDetailView = state.page === 'cases' && (state.caseDetail || state.advancedDetail);
-  const isGuideView =
-    state.page === 'cases' && !state.caseDetail && !state.advancedDetail && state.casesTab === 'guide';
+  const isCasesListView = state.page === 'cases' && !state.caseDetail && !state.advancedDetail;
+  const isGuideView = isCasesListView && state.casesTab === 'guide';
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const lastScrollYRef = useRef(0);
   const scrollBySectionRef = useRef(state.viewState?.scrollBySection || {});
   scrollBySectionRef.current = state.viewState?.scrollBySection || {};
 
@@ -269,35 +267,125 @@ export function App() {
     return () => window.cancelAnimationFrame(raf);
   }, [pageStageKey, isDetailView]);
 
+  useEffect(() => {
+    setHeaderHidden(false);
+    lastScrollYRef.current = window.scrollY;
+    if (!isCasesListView || isGuideView) return;
+
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const y = Math.max(0, window.scrollY);
+        const delta = y - lastScrollYRef.current;
+        if (y <= 12) {
+          setHeaderHidden(false);
+          lastScrollYRef.current = y;
+        } else if (delta >= 8 && y > 56) {
+          setHeaderHidden(true);
+          lastScrollYRef.current = y;
+        } else if (delta <= -8) {
+          setHeaderHidden(false);
+          lastScrollYRef.current = y;
+        }
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, {passive: true});
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [pageStageKey, isCasesListView, isGuideView]);
+
+  const activeCasesTab = state.casesTab || 'library';
+
   return (
-    <div className="app-shell-root min-h-screen flex flex-col relative">
+    <div
+      className={`app-shell-root flex flex-col relative ${
+        isGuideView ? 'h-dvh overflow-hidden' : 'min-h-screen'
+      }`}
+    >
       <ThemeBackdrop theme={state.theme} colorMode={state.colorMode} />
 
-      <Header
-        currentPage={state.page}
-        theme={state.theme}
-        colorMode={state.colorMode}
-        glassLevel={state.glassLevel}
-        onNavigate={navigate}
-        onSelectTheme={setTheme}
-        onSelectColorMode={setColorMode}
-        onToggleColorMode={toggleColorMode}
-        onChangeGlassLevel={setGlassLevel}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-      />
+      <div
+        className={`app-top-chrome t-nav border-b sticky top-0 z-30 shrink-0 ${
+          isCasesListView && !isGuideView && headerHidden ? 'is-header-hidden' : ''
+        }`}
+        onFocusCapture={() => setHeaderHidden(false)}
+      >
+        <Header
+          currentPage={state.page}
+          theme={state.theme}
+          colorMode={state.colorMode}
+          glassLevel={state.glassLevel}
+          onNavigate={navigate}
+          onSelectTheme={setTheme}
+          onSelectColorMode={setColorMode}
+          onToggleColorMode={toggleColorMode}
+          onChangeGlassLevel={setGlassLevel}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+        />
+
+        {isCasesListView && (
+          <div className="cases-subbar">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6">
+              <div
+                role="tablist"
+                aria-label="Cases sections"
+                className="w-full grid grid-cols-3"
+              >
+                {(
+                  [
+                    {id: 'library', label: 'Core 41'},
+                    {id: 'advanced', label: 'Advanced cases'},
+                    {id: 'guide', label: 'Notation Guide'},
+                  ] as const
+                ).map(tab => {
+                  const selected = activeCasesTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setCasesTab(tab.id)}
+                      className={`cases-subtab relative min-h-[38px] px-2 text-xs sm:text-[13px] whitespace-nowrap truncate transition-colors cursor-pointer flex items-center justify-center ${
+                        selected ? 'font-semibold is-active' : 'font-medium'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      {selected && (
+                        <span
+                          className="cases-subtab-indicator"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       <main
         className={`flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 ${
-          state.page === 'finger-tricks'
-            ? 'pt-2.5 sm:pt-6 pb-20 lg:pb-16'
-            : isDetailView
-              ? 'pt-1.5 lg:pt-8 pb-0 lg:pb-16'
-              : isGuideView
-                ? 'pt-2 lg:pt-8 pb-0 lg:pb-16'
+          isDetailView
+            ? 'pt-1.5 lg:pt-8 pb-0 lg:pb-16'
+            : isGuideView
+              ? 'min-h-0 flex flex-col pt-2.5 sm:pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-6'
+              : isCasesListView
+                ? 'pt-3 sm:pt-4 pb-24 md:pb-16'
                 : 'pt-5 sm:pt-8 pb-24 md:pb-16'
         }`}
       >
-        <div key={pageStageKey} className="page-stage">
+        <div
+          key={pageStageKey}
+          className={`page-stage ${isGuideView ? 'flex-1 min-h-0 flex flex-col' : ''}`}
+        >
           {state.page === 'home' && (
             <HomePage
               state={state}
@@ -312,56 +400,8 @@ export function App() {
             />
           )}
 
-          {state.page === 'cases' && !state.caseDetail && !state.advancedDetail && (
-            <div className={isGuideView ? 'ng-cases-wrap space-y-4' : 'space-y-4'}>
-              <div className="flex items-center">
-                <div
-                  role="tablist"
-                  aria-label="Cases sections"
-                  className="t-well inline-flex items-center gap-0.5 p-1 shrink-0 overflow-x-auto no-scrollbar max-w-full"
-                  style={{borderRadius: 'var(--t-radius-btn)'}}
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={(state.casesTab || 'library') === 'library'}
-                    onClick={() => setCasesTab('library')}
-                    className={`px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      (state.casesTab || 'library') === 'library'
-                        ? 't-btn-accent-soft'
-                        : 't-well-btn bg-transparent'
-                    }`}
-                    style={{borderRadius: 'var(--t-radius-btn)'}}
-                  >
-                    Core 41
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={state.casesTab === 'advanced'}
-                    onClick={() => setCasesTab('advanced')}
-                    className={`px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      state.casesTab === 'advanced' ? 't-btn-accent-soft' : 't-well-btn bg-transparent'
-                    }`}
-                    style={{borderRadius: 'var(--t-radius-btn)'}}
-                  >
-                    Advanced cases
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={state.casesTab === 'guide'}
-                    onClick={() => setCasesTab('guide')}
-                    className={`px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      state.casesTab === 'guide' ? 't-btn-accent-soft' : 't-well-btn bg-transparent'
-                    }`}
-                    style={{borderRadius: 'var(--t-radius-btn)'}}
-                  >
-                    Notation Guide
-                  </button>
-                </div>
-              </div>
-
+          {isCasesListView && (
+            <div className={isGuideView ? 'ng-cases-shell' : ''}>
               {state.casesTab === 'advanced' ? (
                 <AdvancedListPage
                   state={state}
@@ -419,7 +459,6 @@ export function App() {
               onChangeStatus={setLearnStatus}
               onSetPreferred={setPreferredAlgorithm}
               onUpdateAlgMeta={updateAlgMeta}
-              onUpdateFingerTrickPrefs={updateFingerTrickPrefs}
               onAddCustom={(cNo, s, alg) => {
                 addCustomAlgorithm(cNo, s, alg);
                 showToast('Custom algorithm added', 'success');
@@ -458,7 +497,6 @@ export function App() {
               onChangeStatus={setAdvancedLearnStatus}
               onSetPreferred={setSlotKeyPreferred}
               onUpdateAlgMeta={updateAlgMeta}
-              onUpdateFingerTrickPrefs={updateFingerTrickPrefs}
               onAddCustom={(key, alg) => {
                 addSlotKeyCustom(key, alg);
                 showToast('Custom algorithm added', 'success');
@@ -469,15 +507,6 @@ export function App() {
               onChangeMasking={setMaskingMode}
               onChangeCrossColor={setCrossColor}
               onCopyText={handleCopyText}
-            />
-          )}
-
-          {state.page === 'finger-tricks' && (
-            <FingerTrickHub
-              crossColor={state.crossColor}
-              prefs={state.fingerTrickPrefs ?? getDefaultFingerTrickPrefs()}
-              onUpdatePrefs={updateFingerTrickPrefs}
-              enhancedRealism={state.enhancedFingerTrickRealism !== false}
             />
           )}
 
@@ -492,10 +521,6 @@ export function App() {
               onToggleSound={setSoundFeedback}
               onToggleHaptic={setHapticFeedback}
               onChangeOperatingMode={setOperatingMode}
-              onToggleEnhancedFingerTrickRealism={setEnhancedFingerTrickRealism}
-              onChangeDominantHand={hand =>
-                updateFingerTrickPrefs(prev => ({...prev, dominantHand: hand}))
-              }
               onImportBackup={importBackupState}
               onOpenShortcuts={() => setShortcutsOpen(true)}
               onReopenOnboarding={reopenOnboarding}

@@ -168,13 +168,14 @@ describe('Coach logic, starter track, efficiency & advanced visibility', () => {
         casesLastView: 'detail',
       },
     });
-    expect(fromLookahead.page).toBe('finger-tricks');
+    expect(fromLookahead.page).toBe('home');
     expect(fromLookahead.viewState?.scrollBySection['cases-library']).toBe(420);
     expect(fromLookahead.viewState?.casesLastView).toBe('detail');
     expect(fromLookahead.starterTrackSkipped).toBe(true);
     expect(fromLookahead.showAdvancedCases).toBe(true);
 
-    expect(normalizeState({page: 'practice'}).page).toBe('finger-tricks');
+    expect(normalizeState({page: 'practice'}).page).toBe('home');
+    expect(normalizeState({page: 'finger-tricks'}).page).toBe('home');
     expect(normalizeState({page: 'progress'}).page).toBe('home');
     expect(normalizeState({page: 'complete'}).page).toBe('home');
   });

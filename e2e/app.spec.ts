@@ -39,10 +39,10 @@ test.describe('F2L Flow current app', () => {
     await expect(page.getByRole('heading', {name: 'Quick status'})).toBeVisible();
     const mobileNavigation = page.locator('nav[aria-label="Mobile navigation"]');
     const navigationButtons = mobileNavigation.locator('button');
-    await expect(navigationButtons).toHaveCount(3);
+    await expect(navigationButtons).toHaveCount(2);
     await expect(navigationButtons.nth(0)).toContainText('Home');
     await expect(navigationButtons.nth(1)).toContainText('Cases');
-    await expect(navigationButtons.nth(2)).toContainText('Finger Tricks');
+    await expect(page.getByRole('button', {name: 'Finger Tricks', exact: true})).toHaveCount(0);
     await expect(page.getByRole('button', {name: 'Practice', exact: true})).toHaveCount(0);
     await expect(page.getByRole('button', {name: 'Progress', exact: true})).toHaveCount(0);
 
@@ -93,28 +93,6 @@ test.describe('F2L Flow current app', () => {
     await page.getByRole('button', {name: 'Add', exact: true}).click();
     await expect(page.locator('.cd-alg')).toHaveCount(3);
     await expect(page.getByRole('button', {name: 'Delete custom algorithm'})).toBeVisible();
-  });
-
-  test('Finger Tricks is a primary screen with Library, Sequences, and Drills modes', async ({page}) => {
-    await boot(page, errors);
-
-    await page.getByRole('button', {name: 'Finger Tricks', exact: true}).first().click();
-    await expect(page.getByRole('heading', {name: 'Finger Trick Studio'})).toBeVisible();
-
-    const modes = page.getByRole('tablist', {name: 'Finger Trick Studio modes'});
-    const library = modes.getByRole('tab', {name: 'Move & Grip Library'});
-    const sequences = modes.getByRole('tab', {name: 'Triggers & F2L'});
-    const drills = modes.getByRole('tab', {name: /Drills \(/});
-    await expect(library).toHaveAttribute('aria-selected', 'true');
-
-    await page.getByRole('button', {name: 'Grips', exact: true}).click();
-    await expect(page.getByRole('heading', {name: 'Home Grip'})).toBeVisible();
-
-    await sequences.click();
-    await expect(sequences).toHaveAttribute('aria-selected', 'true');
-    await drills.click();
-    await expect(drills).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('button').filter({hasText: /BPM/}).first()).toBeVisible();
   });
 
   test('Settings provides local backup and current About information', async ({page}) => {

@@ -3,15 +3,12 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
-  Hand,
   Loader2,
   Pencil,
   Plus,
   RefreshCw,
-  Search,
   Star,
   Trash2,
-  X,
 } from 'lucide-react';
 import {verifyF2LStatusCached} from '../../domain/algorithmArchive';
 import {classifyAlgStyle, countRotations} from '../../domain/coach';
@@ -40,7 +37,6 @@ export interface CaseDetailAlgorithmsProps {
   onSetPreferred: (alg: string) => void;
   onUpdateAlgMeta?: (algKey: string, patch: Partial<AlgUserMeta>) => void;
   onPreviewAlg: (alg: string) => void;
-  onOpenFingerTricks?: (alg: string) => void;
   onAddCustom: (alg: string) => void;
   onEditCustom: (index: number) => void;
   onDeleteCustom: (index: number) => void;
@@ -77,7 +73,6 @@ export function CaseDetailAlgorithms({
   onSetPreferred,
   onUpdateAlgMeta,
   onPreviewAlg,
-  onOpenFingerTricks,
   onAddCustom,
   onEditCustom,
   onDeleteCustom,
@@ -87,7 +82,6 @@ export function CaseDetailAlgorithms({
   const [draftError, setDraftError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [algSearch, setAlgSearch] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   useEffect(() => {
@@ -95,7 +89,6 @@ export function CaseDetailAlgorithms({
     setDraftError(null);
     setAddOpen(false);
     setExpanded(false);
-    setAlgSearch('');
     setFavoritesOnly(false);
   }, [itemKey, slot]);
 
@@ -167,11 +160,9 @@ export function CaseDetailAlgorithms({
       return orderWithPinned([...topEntries, ...pinnedExtras, ...allCustomEntries]);
     }
 
-    const q = algSearch.trim().toLowerCase();
     const filtered = allEntries.filter(entry => {
       const meta = algMeta[entry.metaKey];
       if (favoritesOnly && !meta?.favorite) return false;
-      if (q && !entry.alg.toLowerCase().includes(q)) return false;
       return true;
     });
     return orderWithPinned(filtered);
@@ -183,7 +174,6 @@ export function CaseDetailAlgorithms({
     allCustomEntries,
     allEntries,
     preferredAlg,
-    algSearch,
     algMeta,
   ]);
 
@@ -193,8 +183,7 @@ export function CaseDetailAlgorithms({
   );
 
   const totalExtraCount = extraEntries.length;
-  const hasFilters = Boolean(algSearch.trim() || favoritesOnly);
-  const showFilterWell = expanded || favoriteCount > 0 || hasFilters;
+  const showFilterWell = favoriteCount > 0 || favoritesOnly;
 
   const closeAddForm = () => {
     setAddOpen(false);
@@ -279,48 +268,18 @@ export function CaseDetailAlgorithms({
         )}
 
       {showFilterWell && (
-        <div className="t-well cd-algs-filters p-2.5 flex flex-col sm:flex-row sm:items-center gap-2" style={{borderRadius: 'var(--t-radius-well)'}}>
-          {expanded && (
-            <div className="relative flex-1 min-w-0">
-              <Search
-                className="w-3.5 h-3.5 t-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                aria-label="Filter algorithms"
-                value={algSearch}
-                onChange={ev => setAlgSearch(ev.target.value)}
-                placeholder="Filter moves (e.g. f, r, M, S)…"
-                className="t-input w-full min-h-[40px] pl-8 pr-9 text-xs font-mono"
-              />
-              {algSearch && (
-                <button
-                  type="button"
-                  aria-label="Clear algorithm filter"
-                  onClick={() => setAlgSearch('')}
-                  className="absolute right-0 inset-y-0 min-w-[36px] inline-flex items-center justify-center t-muted hover:opacity-80 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          )}
-          {(favoriteCount > 0 || favoritesOnly) && (
-            <div className="cd-algs-chips-row flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                aria-pressed={favoritesOnly}
-                onClick={() => setFavoritesOnly(v => !v)}
-                className={`inline-flex items-center gap-1 px-3 min-h-[40px] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                  favoritesOnly ? 't-btn-accent-soft' : 't-btn-secondary'
-                }`}
-              >
-                <Star className="w-3 h-3" aria-hidden="true" />
-                Favourites ({favoriteCount})
-              </button>
-            </div>
-          )}
+        <div className="cd-algs-chips-row flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={favoritesOnly}
+            onClick={() => setFavoritesOnly(v => !v)}
+            className={`inline-flex items-center gap-1 px-3 min-h-[36px] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+              favoritesOnly ? 't-btn-accent-soft' : 't-btn-secondary'
+            }`}
+          >
+            <Star className="w-3 h-3" aria-hidden="true" />
+            Favourites ({favoriteCount})
+          </button>
         </div>
       )}
       </div>
@@ -331,10 +290,7 @@ export function CaseDetailAlgorithms({
           <p className="text-xs t-muted">No algorithms match your active filter.</p>
           <button
             type="button"
-            onClick={() => {
-              setAlgSearch('');
-              setFavoritesOnly(false);
-            }}
+            onClick={() => setFavoritesOnly(false)}
             className="t-btn-secondary px-3.5 min-h-[40px] text-xs font-semibold cursor-pointer"
           >
             Reset filter
@@ -402,17 +358,6 @@ export function CaseDetailAlgorithms({
                     </span>
                   </button>
                   <div className="cd-alg-actions">
-                    {onOpenFingerTricks && (
-                      <button
-                        type="button"
-                        aria-label={`Open Finger Tricks for ${entry.alg}`}
-                        title="Finger Tricks"
-                        onClick={() => onOpenFingerTricks(entry.alg)}
-                        className="cd-icon-btn cd-ghost"
-                      >
-                        <Hand className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    )}
                     {onUpdateAlgMeta && (
                       <button
                         type="button"

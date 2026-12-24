@@ -7,14 +7,13 @@ import {BrandLogo} from './BrandLogo';
 import {DesktopThemeMenu} from './DesktopThemeMenu';
 
 export interface NavItem {
-  id: 'home' | 'cases' | 'finger-tricks';
+  id: 'home' | 'cases';
   label: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   {id: 'home', label: 'Home'},
   {id: 'cases', label: 'Cases'},
-  {id: 'finger-tricks', label: 'Finger Tricks'},
 ];
 
 export function PwaHeaderInstallButton() {
@@ -109,7 +108,7 @@ export function Header({
   }, [menuOpen]);
 
   return (
-    <header className="t-nav sticky top-0 z-30 h-14 border-b">
+    <header className="t-nav h-14">
       <div className="max-w-5xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
         <button
           type="button"
@@ -232,29 +231,10 @@ export function MobileNav({currentPage, onNavigate}: {currentPage: PageId; onNav
         </svg>
       );
     }
-    if (id === 'cases') {
-      return (
-        <svg {...common}>
-          <path d="M11.34 4.18a1.5 1.5 0 0 1 1.32 0l8.65 4.22a.78.78 0 0 1 0 1.4l-8.65 4.22a1.5 1.5 0 0 1-1.32 0L5.3 11.08v4.24a1.45 1.45 0 0 1 .7 1.24v1.19a1 1 0 1 1-2 0v-1.19a1.45 1.45 0 0 1 .7-1.24v-4.53l-2.01-.99a.78.78 0 0 1 0-1.4l8.65-4.22Z" />
-          <path d="M6.8 13.02 10.9 15a2.5 2.5 0 0 0 2.2 0l4.1-1.98v3.78c0 .54-.32 1.03-.82 1.24-1.36.57-2.85.91-4.38.91s-3.02-.34-4.38-.91a1.34 1.34 0 0 1-.82-1.24v-3.78Z" />
-        </svg>
-      );
-    }
     return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="mb-nav-ico"
-        aria-hidden="true"
-      >
-        <path d="M18 11V6a2 2 0 0 0-4 0" />
-        <path d="M14 10V4a2 2 0 0 0-4 0v6" />
-        <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
-        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+      <svg {...common}>
+        <path d="M11.34 4.18a1.5 1.5 0 0 1 1.32 0l8.65 4.22a.78.78 0 0 1 0 1.4l-8.65 4.22a1.5 1.5 0 0 1-1.32 0L5.3 11.08v4.24a1.45 1.45 0 0 1 .7 1.24v1.19a1 1 0 1 1-2 0v-1.19a1.45 1.45 0 0 1 .7-1.24v-4.53l-2.01-.99a.78.78 0 0 1 0-1.4l8.65-4.22Z" />
+        <path d="M6.8 13.02 10.9 15a2.5 2.5 0 0 0 2.2 0l4.1-1.98v3.78c0 .54-.32 1.03-.82 1.24-1.36.57-2.85.91-4.38.91s-3.02-.34-4.38-.91a1.34 1.34 0 0 1-.82-1.24v-3.78Z" />
       </svg>
     );
   };

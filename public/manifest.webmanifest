@@ -1,7 +1,7 @@
 {
   "name": "F2L Flow",
   "short_name": "F2L Flow",
-  "description": "A CFOP F2L case library with interactive 3D walkthroughs, practice tools, saved progress, and a finger-trick studio.",
+  "description": "A CFOP F2L case library with interactive 3D walkthroughs, practice tools, and saved progress.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

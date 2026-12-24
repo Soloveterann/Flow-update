@@ -20,7 +20,6 @@ const CHANGELOG_ITEMS: Array<{version: string; date: string; highlights: string[
       'Home summarizes learned core cases and offers quick access to case details.',
       'Cases includes all 41 core cases, optional advanced pairs, and a Notation Guide.',
       'Case details provide interactive 3D walkthroughs, algorithm alternatives and comparison, custom algorithms, favourites, notes, and learning status.',
-      'Finger Trick Studio offers move and grip references, triggers, and finger-trick drills.',
       'Settings includes appearance and feedback options, JSON backup and restore, and offline installation support.',
     ],
   },
@@ -154,7 +153,7 @@ export function BackupAboutSection({
               <Info className="w-4 h-4 t-accent" aria-hidden="true" />
               <h2 className="text-sm font-semibold t-text">About F2L Flow</h2>
             </div>
-            <p className="text-xs t-muted">Browse 41 core F2L cases across four slot positions, view interactive 3D walkthroughs, practice algorithms, and review your saved progress. F2L Flow also includes an interactive finger-trick studio.</p>
+            <p className="text-xs t-muted">Browse 41 core F2L cases across four slot positions, view interactive 3D walkthroughs, practice algorithms, and review your saved progress.</p>
           </div>
           <span className="t-well px-3 py-1.5 text-xs font-mono font-bold t-accent tabular-nums">
             v2.0 · Schema v{state.schemaVersion ?? 2}

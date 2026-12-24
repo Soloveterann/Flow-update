@@ -11,7 +11,6 @@ import type {
   SlotName,
 } from '../types';
 import {clampDailyGoal, DEFAULT_DAILY_GOAL} from './activity';
-import {getDefaultFingerTrickPrefs, sanitizeFingerTrickPrefs} from './fingerTricks';
 import {getDefaultRecognitionStats, normalizeRecognitionStats} from './flashcard';
 import {normalizeSrsMap} from './srs';
 
@@ -79,8 +78,6 @@ export function getDefaultState(): AppState {
     coachingLog: [],
     completedLessons: [],
     inspectionEnabled: false,
-    fingerTrickPrefs: getDefaultFingerTrickPrefs(),
-    enhancedFingerTrickRealism: true,
     practice: {
       caseNo: 1,
       slotIndex: 0,
@@ -157,9 +154,6 @@ export function sanitizeAlgMeta(raw: unknown): Record<string, AlgUserMeta> {
     const clean: AlgUserMeta = {};
     if (entry.favorite === true) clean.favorite = true;
     if (typeof entry.note === 'string' && entry.note.trim()) clean.note = entry.note.slice(0, 500);
-    if (typeof entry.fingerTrick === 'string' && entry.fingerTrick.trim()) {
-      clean.fingerTrick = entry.fingerTrick.slice(0, 300);
-    }
     if (
       typeof entry.comfort === 'number' &&
       Number.isInteger(entry.comfort) &&
@@ -272,8 +266,8 @@ export function normalizeState(raw: unknown): AppState {
   const rawPage = typeof rawRecord.page === 'string' ? rawRecord.page : undefined;
   const isLegacyGuide = rawPage === 'guide';
   const isLegacyLearn = rawPage === 'learn';
-  const isLegacyFingerTricksRedirect = rawPage === 'practice' || rawPage === 'lookahead';
-  const isLegacyHomeRedirect = rawPage === 'progress' || rawPage === 'complete';
+  const isLegacyHomeRedirect =
+    rawPage === 'progress' || rawPage === 'complete' || rawPage === 'practice' || rawPage === 'lookahead' || rawPage === 'finger-tricks';
   const rawView =
     input.viewState && typeof input.viewState === 'object' ? (input.viewState as Partial<NonNullable<AppState['viewState']>>) : {};
   const scrollBySection: Record<string, number> = {};
@@ -308,17 +302,17 @@ export function normalizeState(raw: unknown): AppState {
   delete normalizedBase.learnDetail;
   delete normalizedBase.learnTab;
   delete normalizedBase.progressTab;
+  delete normalizedBase.fingerTrickPrefs;
+  delete normalizedBase.enhancedFingerTrickRealism;
 
   const normalizedPage: AppState['page'] =
     isLegacyGuide || isLegacyLearn
       ? 'cases'
-      : isLegacyFingerTricksRedirect
-        ? 'finger-tricks'
-        : isLegacyHomeRedirect
-          ? 'home'
-          : rawPage === 'home' || rawPage === 'cases' || rawPage === 'finger-tricks' || rawPage === 'settings'
-            ? rawPage
-            : defaults.page;
+      : isLegacyHomeRedirect
+        ? 'home'
+        : rawPage === 'home' || rawPage === 'cases' || rawPage === 'settings'
+          ? rawPage
+          : defaults.page;
 
   return {
     ...defaults,
@@ -353,9 +347,6 @@ export function normalizeState(raw: unknown): AppState {
     coachingLog: sanitizeCoachingLog(input.coachingLog),
     completedLessons: sanitizeCompletedLessons(input.completedLessons),
     inspectionEnabled: typeof input.inspectionEnabled === 'boolean' ? input.inspectionEnabled : false,
-    fingerTrickPrefs: sanitizeFingerTrickPrefs(input.fingerTrickPrefs),
-    enhancedFingerTrickRealism:
-      typeof input.enhancedFingerTrickRealism === 'boolean' ? input.enhancedFingerTrickRealism : true,
     practice: {
       ...defaults.practice,
       ...rawPractice,

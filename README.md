@@ -8,7 +8,6 @@ A local-first CFOP F2L case reference and learning app.
 - **Cases:** 41 core F2L cases across four slot positions, plus advanced cases.
 - **Case details:** 3D walkthroughs, move counts, side-by-side algorithm comparison, custom algorithms, favourites, comfort ratings, notes and learning status.
 - **Notation Guide:** learn what each move means.
-- **Finger Tricks:** a 3D studio with a move and grip library, triggers, a drill metronome and left- or right-handed settings.
 - **Settings:** themes and light/dark mode, cross colour, sound and haptics, keyboard shortcuts, and JSON backup and restore.
 - **Smart cube (optional):** Web Bluetooth support, in browsers that offer it.
 - **Offline:** install as a PWA; progress stays in your browser.
@@ -45,9 +44,9 @@ Run `npm run build` before `npm run test:e2e`. Playwright starts a local Vite pr
 
 ## Tests
 
-`tests/` contains Vitest checks for case data, themes, algorithms, finger tricks, coach helpers and saved-state handling.
+`tests/` contains Vitest checks for case data, themes, algorithms, coach helpers and saved-state handling.
 
-`e2e/app.spec.ts` holds Playwright browser tests for the current Home, Cases, Finger Tricks and Settings screens. The deployment workflow runs them on pushes, pull requests and manual runs; a failure blocks deployment.
+`e2e/app.spec.ts` holds Playwright browser tests for the current Home, Cases and Settings screens. The deployment workflow runs them on pushes, pull requests and manual runs; a failure blocks deployment.
 
 ## Deployment
 

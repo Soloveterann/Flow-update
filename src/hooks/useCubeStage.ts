@@ -19,21 +19,12 @@ import type {
   StageJumpRequest,
   StageStepRequest,
 } from '../types';
-import type {CubeProjectionSnapshot, MotionEasingKind} from '../types/fingerTricks';
 import type {CubeModelHandle} from '../components/three/cubeModel';
 import {
   computeCubeStateAt,
   mountCubeStageRuntime,
-  type CubeTurnMotionFrame,
   type TurnAnimState,
 } from '../components/three/cubeStageRuntime';
-import type {HandRigFrameInput} from '../domain/handPoseAdapter';
-
-export interface StepTurnConfig {
-  durationMs: number;
-  easing?: MotionEasingKind;
-  preloadMs?: number;
-}
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -61,16 +52,9 @@ export interface UseCubeStageOptions {
   cameraPresetRequest?: {id: number; preset: CameraPreset} | null;
   loop?: boolean;
   onAnimProgress?: (token: string, progress: number) => void;
-  onTurnProgress?: (progress: number) => void;
-  onMotionFrame?: (frame: CubeTurnMotionFrame) => void;
-  getStepTurnConfig?: (stepIndex: number, token: string) => StepTurnConfig | null;
-  getPlaybackGapMs?: (speed: number) => number;
-  onProjectionChange?: (snapshot: CubeProjectionSnapshot) => void;
   onUserOrbit?: () => void;
   onKeyboardStep?: (dir: -1 | 1) => void;
   onKeyboardTogglePlay?: () => void;
-  handRigStateRef?: {current: HandRigFrameInput | null};
-  handRigWakeRef?: {current: () => void};
   learnStatus?: LearnStatus;
 }
 
@@ -92,16 +76,9 @@ export function useCubeStage({
   cameraPresetRequest,
   loop = false,
   onAnimProgress,
-  onTurnProgress,
-  onMotionFrame,
-  getStepTurnConfig,
-  getPlaybackGapMs,
-  onProjectionChange,
   onUserOrbit,
   onKeyboardStep,
   onKeyboardTogglePlay,
-  handRigStateRef,
-  handRigWakeRef,
   learnStatus,
 }: UseCubeStageOptions) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -124,17 +101,10 @@ export function useCubeStage({
   const onIndexChangeRef = useRef(onIndexChange);
   const onPlayingChangeRef = useRef(onPlayingChange);
   const onAnimProgressRef = useRef(onAnimProgress);
-  const onTurnProgressRef = useRef(onTurnProgress);
-  const onMotionFrameRef = useRef(onMotionFrame);
-  const getStepTurnConfigRef = useRef(getStepTurnConfig);
-  const getPlaybackGapMsRef = useRef(getPlaybackGapMs);
-  const onProjectionChangeRef = useRef(onProjectionChange);
   const onUserOrbitRef = useRef(onUserOrbit);
   const loopRef = useRef(loop);
   const onKeyboardStepRef = useRef(onKeyboardStep);
   const onKeyboardTogglePlayRef = useRef(onKeyboardTogglePlay);
-  const handRigWakeTargetRef = useRef(handRigWakeRef);
-  const lastEmittedTurnProgressRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const prevSpeedRef = useRef(speed);
 
@@ -149,29 +119,22 @@ export function useCubeStage({
   onIndexChangeRef.current = onIndexChange;
   onPlayingChangeRef.current = onPlayingChange;
   onAnimProgressRef.current = onAnimProgress;
-  onTurnProgressRef.current = onTurnProgress;
-  onMotionFrameRef.current = onMotionFrame;
-  getStepTurnConfigRef.current = getStepTurnConfig;
-  getPlaybackGapMsRef.current = getPlaybackGapMs;
-  onProjectionChangeRef.current = onProjectionChange;
   onUserOrbitRef.current = onUserOrbit;
   loopRef.current = loop;
   onKeyboardStepRef.current = onKeyboardStep;
   onKeyboardTogglePlayRef.current = onKeyboardTogglePlay;
-  handRigWakeTargetRef.current = handRigWakeRef;
 
   const cubeStateRef = useRef<CubeStickerMap>(createSolvedCube());
   const seqRef = useRef<CubeSequence>(sequence);
   const indexRef = useRef(0);
+  const displayIndexRef = useRef(0);
   const playingRef = useRef(false);
   const playTimerRef = useRef<number | null>(null);
   const animRef = useRef<TurnAnimState | null>(null);
   const manualQueueRef = useRef<Array<{token: string; isUndo: boolean}>>([]);
   const manualListRef = useRef<string[]>([]);
-  const isHandStage = Boolean(handRigStateRef);
-  const handStagePovOrbit: OrbitAngles = {theta: 0.0, phi: 0.80};
-  const orbitCurRef = useRef<OrbitAngles>(isHandStage ? {...handStagePovOrbit} : getDefaultOrbit(activeSlot));
-  const orbitTargetRef = useRef<OrbitAngles>(isHandStage ? {...handStagePovOrbit} : getDefaultOrbit(activeSlot));
+  const orbitCurRef = useRef<OrbitAngles>(getDefaultOrbit(activeSlot));
+  const orbitTargetRef = useRef<OrbitAngles>(getDefaultOrbit(activeSlot));
   const draggingRef = useRef(false);
   const lastPointerRef = useRef<{x: number; y: number}>({x: 0, y: 0});
   const requestRenderRef = useRef<() => void>(() => {});
@@ -192,24 +155,20 @@ export function useCubeStage({
     }
   };
 
-  const emitTurnProgress = (rawProgress: number, force = false) => {
-    const clamped = Number.isFinite(rawProgress) ? Math.min(1, Math.max(0, rawProgress)) : 0;
-    if (!force && clamped === 0 && lastEmittedTurnProgressRef.current === 0) return;
-    lastEmittedTurnProgressRef.current = clamped;
-    onTurnProgressRef.current?.(clamped);
-  };
-
   const stopAnimations = () => {
     animRef.current = null;
     manualQueueRef.current = [];
     modelRef.current?.resetCubieTransforms();
-    emitTurnProgress(0);
-    onMotionFrameRef.current?.({turnProgress: 0, linearProgress: 0, stage: 'idle', stageProgress: 0});
+  };
+
+  const setDisplayIndex = (idx: number) => {
+    displayIndexRef.current = idx;
+    onIndexChangeRef.current?.(idx);
   };
 
   const setIndex = (idx: number) => {
     indexRef.current = idx;
-    onIndexChangeRef.current?.(idx);
+    setDisplayIndex(idx);
   };
 
   const setPlaying = (val: boolean) => {
@@ -228,23 +187,19 @@ export function useCubeStage({
     onDone: () => void,
     durationOverride?: number,
     reverse?: boolean,
-    stepIdxOverride?: number,
   ) => {
     const parsed = parseMove(token);
     const model = modelRef.current;
     const effectiveToken = reverse ? invertMove(token) : token;
-    emitTurnProgress(0);
     if (!parsed || !model) {
       cubeStateRef.current = applyMove(cubeStateRef.current, effectiveToken);
       syncVisuals();
-      emitTurnProgress(0);
       onDone();
       return;
     }
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       cubeStateRef.current = applyMove(cubeStateRef.current, effectiveToken);
       syncVisuals();
-      emitTurnProgress(0);
       onDone();
       return;
     }
@@ -255,14 +210,8 @@ export function useCubeStage({
       if (parsed.layers.includes(coord)) model.turnPivot.attach(cubie.group);
     }
     const deg = reverse ? -parsed.degrees : parsed.degrees;
-    const stepConfig =
-      durationOverride === undefined && stepIdxOverride !== undefined
-        ? getStepTurnConfigRef.current?.(stepIdxOverride, token) ?? null
-        : null;
     const durationMs =
-      durationOverride ??
-      stepConfig?.durationMs ??
-      Math.max(110, 580 / Math.max(0.25, speedRef.current));
+      durationOverride ?? Math.max(110, 580 / Math.max(0.25, speedRef.current));
     animRef.current = {
       token,
       axis: parsed.axis,
@@ -270,25 +219,13 @@ export function useCubeStage({
       targetRad: THREE.MathUtils.degToRad(deg),
       elapsedMs: 0,
       durationMs,
-      easing: stepConfig?.easing,
-      preloadMs: stepConfig?.preloadMs,
       onProgress: (tok, p) => {
         if (!mountedRef.current) return;
         onAnimProgressRef.current?.(tok, p);
       },
-      onTurnProgress: progress => {
-        if (!mountedRef.current) return;
-        emitTurnProgress(progress);
-      },
-      onMotionFrame: frame => {
-        if (!mountedRef.current) return;
-        onMotionFrameRef.current?.(frame);
-      },
       onComplete: () => {
         cubeStateRef.current = applyMove(cubeStateRef.current, effectiveToken);
         syncVisuals();
-        emitTurnProgress(0);
-        onMotionFrameRef.current?.({turnProgress: 0, linearProgress: 0, stage: 'idle', stageProgress: 0});
         if (mountedRef.current) onDone();
       },
     };
@@ -330,6 +267,7 @@ export function useCubeStage({
     setPlaying(false);
     clearManualMoves();
     cubeStateRef.current = computeCubeStateAt(seqRef.current.base, seqRef.current.moves, indexRef.current);
+    setDisplayIndex(indexRef.current);
     syncVisuals();
   };
 
@@ -343,11 +281,13 @@ export function useCubeStage({
     }
     const currentIdx = indexRef.current;
     const token = moves[currentIdx];
+    setDisplayIndex(currentIdx + 1);
     animateTurn(
       token,
       () => {
-        const nextIdx = indexRef.current + 1;
-        setIndex(nextIdx);
+        const nextIdx = currentIdx + 1;
+        indexRef.current = nextIdx;
+        if (displayIndexRef.current !== nextIdx) setDisplayIndex(nextIdx);
         if (!playingRef.current) return;
         if (nextIdx >= seqRef.current.moves.length) {
           if (loopRef.current && seqRef.current.moves.length > 0) {
@@ -364,16 +304,11 @@ export function useCubeStage({
           setPlaying(false);
           return;
         }
-        const customGap = getPlaybackGapMsRef.current?.(speedRef.current);
-        const gap =
-          customGap !== undefined && Number.isFinite(customGap) && customGap >= 0
-            ? customGap
-            : Math.max(40, 240 / Math.max(0.25, speedRef.current));
+        const gap = Math.max(40, 240 / Math.max(0.25, speedRef.current));
         playTimerRef.current = window.setTimeout(() => runPlaybackLoop(), gap);
       },
       undefined,
       false,
-      currentIdx,
     );
   };
 
@@ -399,9 +334,6 @@ export function useCubeStage({
       },
       onScheduleRenderBind: fn => {
         requestRenderRef.current = fn;
-        if (handRigWakeTargetRef.current) {
-          handRigWakeTargetRef.current.current = fn;
-        }
       },
       onFirstRender: () => setIsReady(true),
       onContextLostError: msg => setGlError(msg),
@@ -410,11 +342,6 @@ export function useCubeStage({
         setIsReady(true);
       },
       onInitError: msg => setGlError(msg),
-      onProjectionChange: snapshot => {
-        if (!mountedRef.current) return;
-        onProjectionChangeRef.current?.(snapshot);
-      },
-      handRigStateRef,
       learnStatusRef,
     });
     return () => {
@@ -422,7 +349,6 @@ export function useCubeStage({
       clearPlayTimer();
       animRef.current = null;
       manualQueueRef.current = [];
-      emitTurnProgress(0);
       cleanup();
     };
   }, [retryCount]);
@@ -445,7 +371,7 @@ export function useCubeStage({
     syncVisuals();
     if (sequence.autoPlay && sequence.moves.length > 0) {
       setPlaying(true);
-      playTimerRef.current = window.setTimeout(() => runPlaybackLoop(), 60);
+      runPlaybackLoop();
     } else {
       setPlaying(false);
     }
@@ -487,12 +413,14 @@ export function useCubeStage({
       const targetIdx = indexRef.current - 1;
       const token = seqRef.current.moves[targetIdx];
       cubeStateRef.current = computeCubeStateAt(seqRef.current.base, seqRef.current.moves, indexRef.current);
-      animateTurn(token, () => setIndex(targetIdx), undefined, true, targetIdx);
+      setDisplayIndex(targetIdx);
+      animateTurn(token, () => setIndex(targetIdx), undefined, true);
     } else if (!animRef.current && indexRef.current < seqRef.current.moves.length) {
       cubeStateRef.current = computeCubeStateAt(seqRef.current.base, seqRef.current.moves, indexRef.current);
       const curIdx = indexRef.current;
       const token = seqRef.current.moves[curIdx];
-      animateTurn(token, () => setIndex(indexRef.current + 1), undefined, false, curIdx);
+      setDisplayIndex(curIdx + 1);
+      animateTurn(token, () => setIndex(curIdx + 1), undefined, false);
     }
   }, [stepRequest?.id]);
 
@@ -503,12 +431,9 @@ export function useCubeStage({
     const anim = animRef.current;
     if (!anim || prevSpeed <= 0 || speed <= 0 || prevSpeed === speed) return;
     const ratio = prevSpeed / speed;
-    const safePreload = anim.preloadMs ?? 0;
-    const totalPrev = safePreload + anim.durationMs;
-    if (totalPrev <= 0) return;
+    if (anim.durationMs <= 0) return;
     anim.elapsedMs *= ratio;
     anim.durationMs *= ratio;
-    if (anim.preloadMs !== undefined) anim.preloadMs *= ratio;
   }, [speed]);
 
   const prevJumpRef = useRef<number | null>(null);
@@ -565,9 +490,9 @@ export function useCubeStage({
   }, [enableKeyboardMoves]);
 
   const setCameraPreset = (preset: CameraPreset) => {
-    const def = isHandStage ? {theta: 0.0, phi: 0.80} : getDefaultOrbit(slotRef.current);
+    const def = getDefaultOrbit(slotRef.current);
     const map: Record<CameraPreset, OrbitAngles> = {
-      front: isHandStage ? {theta: 0.0, phi: 0.80} : {theta: 0.42, phi: 1.08},
+      front: {theta: 0.42, phi: 1.08},
       right: {theta: Math.PI / 2 + 0.35, phi: 1.08},
       left: {theta: -Math.PI / 2 - 0.35, phi: 1.08},
       back: {theta: Math.PI - 0.42, phi: 1.08},

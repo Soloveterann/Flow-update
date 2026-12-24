@@ -64,8 +64,6 @@ const KNOWN_KEYS = [
   'algMeta',
   'coachingLog',
   'completedLessons',
-  'fingerTrickPrefs',
-  'enhancedFingerTrickRealism',
   'operatingMode',
   'theme',
   'srs',

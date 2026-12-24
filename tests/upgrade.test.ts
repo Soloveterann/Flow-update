@@ -113,6 +113,8 @@ describe('schema versioning, migration, and backup v2', () => {
   it('sanitizes invalid algMeta, coachingLog, and completedLessons entries', () => {
     const cleaned = normalizeState({
       operatingMode: 'invalid-mode',
+      fingerTrickPrefs: {dominantHand: 'left'},
+      enhancedFingerTrickRealism: false,
       algMeta: {
         'std-1|Front Right|R U R\'': {favorite: true, comfort: 5, note: 'Smooth', fingerTrick: 'Index push'},
         'bad-empty': {comfort: 9, note: '   '},
@@ -124,7 +126,10 @@ describe('schema versioning, migration, and backup v2', () => {
       completedLessons: ['keyhole', 'keyhole', '', 42],
     });
     expect(cleaned.operatingMode).toBe('standard');
+    expect('fingerTrickPrefs' in cleaned).toBe(false);
+    expect('enhancedFingerTrickRealism' in cleaned).toBe(false);
     expect(Object.keys(cleaned.algMeta || {})).toEqual(["std-1|Front Right|R U R'"]);
+    expect('fingerTrick' in (cleaned.algMeta?.["std-1|Front Right|R U R'"] || {})).toBe(false);
     expect(cleaned.coachingLog).toHaveLength(1);
     expect(cleaned.completedLessons).toEqual(['keyhole']);
   });

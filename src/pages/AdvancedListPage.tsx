@@ -131,7 +131,6 @@ export function AdvancedListPage({
     return ordered.map(name => ({name, cases: map.get(name) || []})).filter(sec => sec.cases.length > 0);
   }, [filtered, state.advancedSort]);
 
-  const learnedTotal = statusCounts.Learned;
   const activeFilterCount =
     (statusFilter !== 'all' ? 1 : 0) +
     (state.advancedGroup !== 'All groups' ? 1 : 0) +
@@ -203,12 +202,9 @@ export function AdvancedListPage({
         <div className="ll-header-row">
           <div className="ll-title-group">
             <h1 className="ll-h1 t-canvas-title">Advanced cases</h1>
-            <span className="ll-summary t-canvas-muted tabular-nums">
-              {learnedTotal}/{groupCases.length} learned
-            </span>
           </div>
-          <div className="flex items-center gap-3">
-            {statusFilter !== 'all' && !filtersOpen && (
+          {statusFilter !== 'all' && !filtersOpen && (
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
@@ -216,11 +212,8 @@ export function AdvancedListPage({
               >
                 Clear {statusFilter}
               </button>
-            )}
-            <span className="ll-shown t-canvas-muted tabular-nums">
-              {filtered.length} shown
-            </span>
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -285,9 +278,6 @@ export function AdvancedListPage({
               <div className="ll-section-head">
                 <div className="min-w-0">
                   <h2 className="ll-section-title t-canvas-title">{sec.name}</h2>
-                  <p className="ll-section-sub t-canvas-muted tabular-nums">
-                    {sec.cases.length} cases
-                  </p>
                 </div>
               </div>
               <div className={gridClass}>
@@ -308,11 +298,6 @@ export function AdvancedListPage({
         </div>
       ) : (
         <div className="ll-section">
-          <div className="ll-section-head">
-            <span className="ll-section-sub t-canvas-muted tabular-nums">
-              {filtered.length} cases sorted by {state.advancedSort === 'unlearned' ? 'unlearned first' : 'learned first'}
-            </span>
-          </div>
           <div className={gridClass}>
             {filtered.map(c => (
               <AdvancedCaseCard

@@ -1,5 +1,5 @@
 import {useMemo} from 'react';
-import {ArrowRight, Check, CircleDashed, Clock, Hand, History, Layers} from 'lucide-react';
+import {ArrowRight, Check, CircleDashed, Clock, History, Layers} from 'lucide-react';
 import {F2L_CASES, getCaseByNumber} from '../data/cases';
 import {computeNextUp, countAdvancedLearned} from '../domain/coach';
 import {useAlgorithmArchive} from '../hooks/useAlgorithmArchive';
@@ -107,9 +107,9 @@ export function HomePage({
     }
     if (nextUp.kind === 'complete') {
       return {
-        label: 'Open Finger Tricks',
+        label: 'Browse all cases',
         hint: 'All 41 core cases learned',
-        onClick: () => onNavigate('finger-tricks'),
+        onClick: () => onNavigate('cases'),
       };
     }
     return {
@@ -219,14 +219,6 @@ export function HomePage({
           >
             <span>{continueAction.label}</span>
             <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('finger-tricks')}
-            className="t-btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[46px] text-xs font-semibold whitespace-nowrap cursor-pointer"
-          >
-            <Hand className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Finger Tricks</span>
           </button>
         </div>
       </section>

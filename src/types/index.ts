@@ -1,12 +1,10 @@
-import type {FingerTrickUserPrefs} from './fingerTricks';
-
 export type SlotName = 'Front Right' | 'Front Left' | 'Back Right' | 'Back Left';
 
 export type FaceId = 'U' | 'R' | 'F' | 'D' | 'L' | 'B';
 
 export type LearnStatus = 'Not Learned' | 'Learning' | 'Learned';
 
-export type PageId = 'home' | 'cases' | 'finger-tricks' | 'settings' | 'guide';
+export type PageId = 'home' | 'cases' | 'settings' | 'guide';
 
 export type CasesTabId = 'library' | 'advanced' | 'guide';
 
@@ -34,7 +32,6 @@ export interface AlgUserMeta {
   favorite?: boolean;
   note?: string;
   comfort?: 1 | 2 | 3 | 4 | 5;
-  fingerTrick?: string;
 }
 
 export interface CoachingLogEntry {
@@ -278,8 +275,6 @@ export interface AppState {
   coachingLog?: CoachingLogEntry[];
   completedLessons?: string[];
   inspectionEnabled?: boolean;
-  fingerTrickPrefs?: FingerTrickUserPrefs;
-  enhancedFingerTrickRealism?: boolean;
   recentCases?: RecentCaseEntry[];
 }
 

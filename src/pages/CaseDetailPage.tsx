@@ -16,13 +16,10 @@ import type {
 } from '../types';
 import {CaseDetailAlgorithms} from '../components/learn/CaseDetailAlgorithms';
 import {CaseDetailPlayer, CaseDetailPlayerDetails} from '../components/learn/CaseDetailPlayer';
-import {FingerTrickStudioModal} from '../components/fingerTricks/FingerTrickStudioModal';
-import {getDefaultFingerTrickPrefs} from '../domain/fingerTricks';
 import {useAlgorithmArchive} from '../hooks/useAlgorithmArchive';
 import {useDockHeightVar} from '../hooks/useDockHeightVar';
 import {useLinkedScrollHandoff} from '../hooks/useLinkedScrollHandoff';
 import {useMediaQuery} from '../hooks/useMediaQuery';
-import type {FingerTrickUserPrefs} from '../types/fingerTricks';
 
 export interface CaseDetailPageProps {
   state: AppState;
@@ -32,7 +29,6 @@ export interface CaseDetailPageProps {
   onChangeStatus: (caseNo: number, status: LearnStatus) => void;
   onSetPreferred: (caseNo: number, slot: SlotName, alg: string) => void;
   onUpdateAlgMeta?: (algKey: string, patch: Partial<AlgUserMeta>) => void;
-  onUpdateFingerTrickPrefs?: (updater: (prev: FingerTrickUserPrefs) => FingerTrickUserPrefs) => void;
   onAddCustom: (caseNo: number, slot: SlotName, alg: string) => void;
   onEditCustom: (caseNo: number, slot: SlotName, index: number) => void;
   onDeleteCustom: (caseNo: number, slot: SlotName, index: number) => void;
@@ -50,7 +46,6 @@ export function CaseDetailPage({
   onChangeStatus,
   onSetPreferred,
   onUpdateAlgMeta,
-  onUpdateFingerTrickPrefs,
   onAddCustom,
   onEditCustom,
   onDeleteCustom,
@@ -78,7 +73,6 @@ export function CaseDetailPage({
   const [toggleSignal, setToggleSignal] = useState(0);
   const [stepRequest, setStepRequest] = useState<StageStepRequest | null>(null);
   const [jumpRequest, setJumpRequest] = useState<StageJumpRequest | null>(null);
-  const [studioAlg, setStudioAlg] = useState<string | null>(null);
 
   const screenRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -243,7 +237,6 @@ export function CaseDetailPage({
             onSetPreferred={alg => onSetPreferred(state.caseNo, state.slot, alg)}
             onUpdateAlgMeta={onUpdateAlgMeta}
             onPreviewAlg={previewAlg}
-            onOpenFingerTricks={alg => setStudioAlg(alg)}
             onAddCustom={alg => onAddCustom(state.caseNo, state.slot, alg)}
             onEditCustom={index => onEditCustom(state.caseNo, state.slot, index)}
             onDeleteCustom={index => onDeleteCustom(state.caseNo, state.slot, index)}
@@ -251,20 +244,6 @@ export function CaseDetailPage({
           />
         </div>
       </div>
-
-      <FingerTrickStudioModal
-        open={studioAlg !== null}
-        onClose={() => setStudioAlg(null)}
-        title={`F2L-${caseInfo.case}`}
-        algorithm={studioAlg || solveText}
-        setupBase={setupText}
-        slot={state.slot}
-        crossColor={state.crossColor}
-        maskingMode={state.maskingMode}
-        prefs={state.fingerTrickPrefs ?? getDefaultFingerTrickPrefs()}
-        onUpdatePrefs={updater => onUpdateFingerTrickPrefs?.(updater)}
-        enhancedRealism={state.enhancedFingerTrickRealism !== false}
-      />
     </div>
   );
 }

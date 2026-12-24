@@ -1,7 +1,6 @@
 import {useState, type ReactNode} from 'react';
 import {Check, Undo2} from 'lucide-react';
-import {useCubeStage, type CameraPreset, type StepTurnConfig} from '../hooks/useCubeStage';
-import type {CubeTurnMotionFrame} from './three/cubeStageRuntime';
+import {useCubeStage, type CameraPreset} from '../hooks/useCubeStage';
 import type {
   CrossColor,
   CubeSequence,
@@ -12,10 +11,8 @@ import type {
   StageJumpRequest,
   StageStepRequest,
 } from '../types';
-import type {CubeProjectionSnapshot} from '../types/fingerTricks';
 import {CubeStageControls} from './CubeStageControls';
 import {CubeStageErrorFallback} from './CubeStageErrorFallback';
-import type {HandRigFrameInput} from '../domain/handPoseAdapter';
 
 const SLOT_BUTTON_POSITIONS: Array<{slot: SlotName; positionClass: string; alignClass: string}> = [
   {slot: 'Back Left', positionClass: 'top-1.5 left-1.5 sm:top-2 sm:left-2', alignClass: 'justify-start'},
@@ -49,11 +46,6 @@ export interface CubeStageProps {
   cameraPresetRequest?: {id: number; preset: CameraPreset} | null;
   loop?: boolean;
   onAnimProgress?: (token: string, progress: number) => void;
-  onTurnProgress?: (progress: number) => void;
-  onMotionFrame?: (frame: CubeTurnMotionFrame) => void;
-  getStepTurnConfig?: (stepIndex: number, token: string) => StepTurnConfig | null;
-  getPlaybackGapMs?: (speed: number) => number;
-  onProjectionChange?: (snapshot: CubeProjectionSnapshot) => void;
   onUserOrbit?: () => void;
   /** Optional SVG/visual layer rendered behind the transparent 3D cube canvas for physical occlusion */
   behindOverlay?: ReactNode;
@@ -61,14 +53,14 @@ export interface CubeStageProps {
   hideControlsBar?: boolean;
   onKeyboardStep?: (dir: -1 | 1) => void;
   onKeyboardTogglePlay?: () => void;
-  /** Optional ref supplying per-frame state for the translucent 3D procedural hand rig */
-  handRigStateRef?: {current: HandRigFrameInput | null};
-  /** Optional ref populated with a render-wake callback for non-turn hand pose updates */
-  handRigWakeRef?: {current: () => void};
   /** Optional learning status that drives the color-coded 3D floor pedestal and shadow */
   learnStatus?: LearnStatus;
   /** Optional handler enabling inline learning status switching next to Tools */
   onChangeStatus?: (status: LearnStatus) => void;
+  /** Optional toggle for the passive bottom-right slot label when slot buttons are hidden */
+  showActiveSlotLabel?: boolean;
+  /** Placement of the "Drag to orbit" hint when slot buttons are hidden */
+  orbitHintPosition?: 'bottom' | 'top-left';
 }
 
 export function CubeStage({
@@ -96,21 +88,16 @@ export function CubeStage({
   cameraPresetRequest,
   loop,
   onAnimProgress,
-  onTurnProgress,
-  onMotionFrame,
-  getStepTurnConfig,
-  getPlaybackGapMs,
-  onProjectionChange,
   onUserOrbit,
   behindOverlay,
   overlay,
   hideControlsBar = false,
   onKeyboardStep,
   onKeyboardTogglePlay,
-  handRigStateRef,
-  handRigWakeRef,
   learnStatus,
   onChangeStatus,
+  showActiveSlotLabel = true,
+  orbitHintPosition = 'bottom',
 }: CubeStageProps) {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
@@ -148,16 +135,9 @@ export function CubeStage({
     cameraPresetRequest,
     loop,
     onAnimProgress,
-    onTurnProgress,
-    onMotionFrame,
-    getStepTurnConfig,
-    getPlaybackGapMs,
-    onProjectionChange,
     onUserOrbit,
     onKeyboardStep,
     onKeyboardTogglePlay,
-    handRigStateRef,
-    handRigWakeRef,
     learnStatus,
   });
 
@@ -236,15 +216,36 @@ export function CubeStage({
               Drag to orbit
             </div>
           </>
+        ) : orbitHintPosition === 'top-left' ? (
+          <>
+            <div
+              className="pointer-events-none absolute top-2 left-3 z-[2] text-[11px]"
+              style={{color: 'var(--t-stage-muted)'}}
+            >
+              Drag to orbit
+            </div>
+            {showActiveSlotLabel && (
+              <div
+                className="pointer-events-none absolute bottom-2.5 right-3.5 z-[2] text-[11px] font-medium"
+                style={{color: 'var(--t-stage-text)'}}
+              >
+                {activeSlot}
+              </div>
+            )}
+          </>
         ) : (
           <div
-            className="pointer-events-none absolute bottom-2.5 inset-x-3.5 flex items-center justify-between text-[11px]"
+            className={`pointer-events-none absolute bottom-2.5 inset-x-3.5 flex items-center text-[11px] ${
+              showActiveSlotLabel ? 'justify-between' : 'justify-center'
+            }`}
             style={{color: 'var(--t-stage-muted)'}}
           >
             <span>Drag to orbit</span>
-            <span className="font-medium" style={{color: 'var(--t-stage-text)'}}>
-              {activeSlot}
-            </span>
+            {showActiveSlotLabel && (
+              <span className="font-medium" style={{color: 'var(--t-stage-text)'}}>
+                {activeSlot}
+              </span>
+            )}
           </div>
         )}
       </div>
