@@ -252,6 +252,8 @@ export function App() {
       : state.page;
 
   const isDetailView = state.page === 'cases' && (state.caseDetail || state.advancedDetail);
+  const isGuideView =
+    state.page === 'cases' && !state.caseDetail && !state.advancedDetail && state.casesTab === 'guide';
   const scrollBySectionRef = useRef(state.viewState?.scrollBySection || {});
   scrollBySectionRef.current = state.viewState?.scrollBySection || {};
 
@@ -288,7 +290,11 @@ export function App() {
         className={`flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 ${
           state.page === 'finger-tricks'
             ? 'pt-2.5 sm:pt-6 pb-20 lg:pb-16'
-            : 'pt-5 sm:pt-8 pb-24 md:pb-16'
+            : isDetailView
+              ? 'pt-1.5 lg:pt-8 pb-0 lg:pb-16'
+              : isGuideView
+                ? 'pt-2 lg:pt-8 pb-0 lg:pb-16'
+                : 'pt-5 sm:pt-8 pb-24 md:pb-16'
         }`}
       >
         <div key={pageStageKey} className="page-stage">
@@ -307,7 +313,7 @@ export function App() {
           )}
 
           {state.page === 'cases' && !state.caseDetail && !state.advancedDetail && (
-            <div className="space-y-4">
+            <div className={isGuideView ? 'ng-cases-wrap space-y-4' : 'space-y-4'}>
               <div className="flex items-center">
                 <div
                   role="tablist"

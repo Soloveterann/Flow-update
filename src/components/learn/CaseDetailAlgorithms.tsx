@@ -1,7 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {
   AlertTriangle,
-  ArrowLeftRight,
   ChevronDown,
   ChevronUp,
   Hand,
@@ -19,7 +18,6 @@ import {classifyAlgStyle, countRotations} from '../../domain/coach';
 import {countMoves, isRotationless, isValidNotation, tokenizeMoves} from '../../domain/cube';
 import type {ArchiveLoadStatus} from '../../hooks/useAlgorithmArchive';
 import type {AlgUserMeta, SlotAlgorithmData, SlotName} from '../../types';
-import {AlgorithmCompareModal, type AlgorithmCompareItem} from './AlgorithmCompareModal';
 
 export interface CaseDetailAlgorithmsProps {
   /** Stable identifier for clearing draft error on case change. */
@@ -90,19 +88,15 @@ export function CaseDetailAlgorithms({
   const [addOpen, setAddOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [algSearch, setAlgSearch] = useState('');
-  const [rotationlessOnly, setRotationlessOnly] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
-  const [compareLeft, setCompareLeft] = useState<string | null>(null);
-  const [compareRight, setCompareRight] = useState<string | null>(null);
 
   useEffect(() => {
+    setDraft('');
     setDraftError(null);
+    setAddOpen(false);
     setExpanded(false);
     setAlgSearch('');
-    setRotationlessOnly(false);
     setFavoritesOnly(false);
-    setCompareOpen(false);
   }, [itemKey, slot]);
 
   const {topEntries, extraEntries, allCustomEntries} = useMemo(() => {
@@ -146,11 +140,6 @@ export function CaseDetailAlgorithms({
     [topEntries, extraEntries, allCustomEntries],
   );
 
-  const hasRotatingAlgs = useMemo(
-    () => allEntries.some(entry => !entry.rotationless),
-    [allEntries],
-  );
-
   const visibleEntries = useMemo(() => {
     const orderWithPinned = (entries: AlgEntry[]): AlgEntry[] => {
       const seen = new Set<string>();
@@ -171,7 +160,7 @@ export function CaseDetailAlgorithms({
       return [...preferred, ...pinnedFavs, ...rest];
     };
 
-    if (!expanded && !favoritesOnly && !rotationlessOnly) {
+    if (!expanded && !favoritesOnly) {
       const pinnedExtras = extraEntries.filter(
         e => e.alg === preferredAlg || Boolean(algMeta[e.metaKey]?.favorite),
       );
@@ -182,7 +171,6 @@ export function CaseDetailAlgorithms({
     const filtered = allEntries.filter(entry => {
       const meta = algMeta[entry.metaKey];
       if (favoritesOnly && !meta?.favorite) return false;
-      if (rotationlessOnly && !entry.rotationless) return false;
       if (q && !entry.alg.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -190,7 +178,6 @@ export function CaseDetailAlgorithms({
   }, [
     expanded,
     favoritesOnly,
-    rotationlessOnly,
     topEntries,
     extraEntries,
     allCustomEntries,
@@ -200,83 +187,99 @@ export function CaseDetailAlgorithms({
     algMeta,
   ]);
 
-  const compareOptions = useMemo<AlgorithmCompareItem[]>(() => {
-    const seen = new Set<string>();
-    const out: AlgorithmCompareItem[] = [];
-    for (const entry of allEntries) {
-      if (seen.has(entry.alg)) continue;
-      seen.add(entry.alg);
-      out.push({
-        alg: entry.alg,
-        label:
-          entry.alg === preferredAlg
-            ? 'Preferred'
-            : entry.kind === 'original'
-              ? 'Standard'
-              : entry.kind === 'custom'
-                ? 'Custom'
-                : 'Alternative',
-        isCustom: entry.kind === 'custom',
-        meta: algMeta[entry.metaKey],
-      });
-    }
-    return out;
-  }, [allEntries, preferredAlg, algMeta]);
-
-  const openCompare = (primaryAlg?: string) => {
-    if (compareOptions.length < 2) return;
-    const first = primaryAlg || compareOptions[0].alg;
-    const second = compareOptions.find(o => o.alg !== first)?.alg || compareOptions[1].alg;
-    setCompareLeft(first);
-    setCompareRight(second);
-    setCompareOpen(true);
-  };
-
   const favoriteCount = useMemo(
     () => allEntries.filter(e => Boolean(algMeta[e.metaKey]?.favorite)).length,
     [allEntries, algMeta],
   );
 
   const totalExtraCount = extraEntries.length;
-  const hasFilters = Boolean(algSearch.trim() || rotationlessOnly || favoritesOnly);
-  const showHeaderActions = Boolean(onOpenFingerTricks || compareOptions.length >= 2 || hasOverrides);
+  const hasFilters = Boolean(algSearch.trim() || favoritesOnly);
+  const showFilterWell = expanded || favoriteCount > 0 || hasFilters;
+
+  const closeAddForm = () => {
+    setAddOpen(false);
+    setDraft('');
+    setDraftError(null);
+  };
 
   return (
     <section className="t-card cd-card cd-algs">
-      {showHeaderActions && (
+      <div className="cd-algs-head">
         <div className="cd-section-head">
-          <div className="flex flex-wrap items-center gap-2">
-            {onOpenFingerTricks && (
-              <button
-                type="button"
-                onClick={() => onOpenFingerTricks(activeAlg)}
-                className="t-btn-secondary inline-flex items-center gap-1.5 px-3 min-h-[38px] text-xs font-semibold cursor-pointer"
-              >
-                <Hand className="w-3.5 h-3.5" aria-hidden="true" />
-                Finger Tricks
-              </button>
-            )}
-            {compareOptions.length >= 2 && (
-              <button
-                type="button"
-                onClick={() => openCompare(preferredAlg)}
-                className="t-btn-secondary inline-flex items-center gap-1.5 px-3 min-h-[38px] text-xs font-semibold cursor-pointer"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
-                Compare
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => (addOpen ? closeAddForm() : setAddOpen(true))}
+            aria-expanded={addOpen}
+            className={`inline-flex items-center gap-1 px-2.5 min-h-[32px] text-xs font-semibold whitespace-nowrap shrink-0 border-0 shadow-none cursor-pointer transition-colors ${
+              addOpen ? 't-btn-accent-soft' : 't-btn-secondary'
+            }`}
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Add</span>
+          </button>
+
           {hasOverrides && (
-            <button type="button" onClick={onRestoreOriginals} className="cd-link t-muted shrink-0">
+            <button type="button" onClick={onRestoreOriginals} className="cd-link t-muted shrink-0 ml-auto">
               Restore originals
             </button>
           )}
         </div>
-      )}
 
-      {(expanded || favoriteCount > 0 || hasRotatingAlgs || hasFilters) && (
-        <div className="t-well p-2.5 flex flex-col sm:flex-row sm:items-center gap-2" style={{borderRadius: 'var(--t-radius-well)'}}>
+        {addOpen && (
+          <form
+            className="cd-add"
+            onSubmit={ev => {
+              ev.preventDefault();
+              const value = draft.trim();
+              if (!value) {
+                setDraftError('Enter an algorithm in standard notation.');
+                return;
+              }
+              if (isValidNotation(value)) {
+                setDraftError(null);
+                onAddCustom(value);
+                setDraft('');
+                setAddOpen(false);
+              } else {
+                setDraftError("Not valid notation. Use moves like R U R' U2 r M x.");
+              }
+            }}
+          >
+            <label htmlFor="newAlgInput" className="cd-label t-muted">
+              Custom algorithm
+            </label>
+            <div className="cd-add-row">
+              <input
+                id="newAlgInput"
+                type="text"
+                autoFocus
+                value={draft}
+                onChange={ev => {
+                  setDraft(ev.target.value);
+                  setDraftError(null);
+                }}
+                placeholder="e.g. R U' R' U2 R U' R'"
+                className="t-input cd-input"
+              />
+              <div className="cd-add-actions">
+                <button type="submit" className="t-btn-accent-soft cd-small-btn">
+                  Add
+                </button>
+                <button type="button" onClick={closeAddForm} className="t-btn-secondary cd-small-btn">
+                  Cancel
+                </button>
+              </div>
+            </div>
+            {draftError && (
+              <p className="cd-error" role="alert">
+                {draftError}
+              </p>
+            )}
+          </form>
+        )}
+
+      {showFilterWell && (
+        <div className="t-well cd-algs-filters p-2.5 flex flex-col sm:flex-row sm:items-center gap-2" style={{borderRadius: 'var(--t-radius-well)'}}>
           {expanded && (
             <div className="relative flex-1 min-w-0">
               <Search
@@ -303,20 +306,8 @@ export function CaseDetailAlgorithms({
               )}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(hasRotatingAlgs || rotationlessOnly) && (
-              <button
-                type="button"
-                aria-pressed={rotationlessOnly}
-                onClick={() => setRotationlessOnly(v => !v)}
-                className={`px-3 min-h-[40px] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                  rotationlessOnly ? 't-btn-accent-soft' : 't-btn-secondary'
-                }`}
-              >
-                Rotationless only
-              </button>
-            )}
-            {(favoriteCount > 0 || favoritesOnly) && (
+          {(favoriteCount > 0 || favoritesOnly) && (
+            <div className="cd-algs-chips-row flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 aria-pressed={favoritesOnly}
@@ -328,11 +319,13 @@ export function CaseDetailAlgorithms({
                 <Star className="w-3 h-3" aria-hidden="true" />
                 Favourites ({favoriteCount})
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
+      </div>
 
+      <div className="cd-algs-body">
       {visibleEntries.length === 0 ? (
         <div className="t-well p-4 text-center space-y-2" style={{borderRadius: 'var(--t-radius-well)'}}>
           <p className="text-xs t-muted">No algorithms match your active filter.</p>
@@ -340,7 +333,6 @@ export function CaseDetailAlgorithms({
             type="button"
             onClick={() => {
               setAlgSearch('');
-              setRotationlessOnly(false);
               setFavoritesOnly(false);
             }}
             className="t-btn-secondary px-3.5 min-h-[40px] text-xs font-semibold cursor-pointer"
@@ -510,90 +502,7 @@ export function CaseDetailAlgorithms({
         </button>
       )}
 
-      {addOpen ? (
-        <form
-          className="cd-add"
-          onSubmit={ev => {
-            ev.preventDefault();
-            const value = draft.trim();
-            if (!value) {
-              setDraftError('Enter an algorithm in standard notation.');
-              return;
-            }
-            if (isValidNotation(value)) {
-              setDraftError(null);
-              onAddCustom(value);
-              setDraft('');
-              setAddOpen(false);
-            } else {
-              setDraftError("Not valid notation. Use moves like R U R' U2 r M x.");
-            }
-          }}
-        >
-          <label htmlFor="newAlgInput" className="cd-label t-muted">
-            Custom algorithm
-          </label>
-          <div className="cd-add-row">
-            <input
-              id="newAlgInput"
-              type="text"
-              autoFocus
-              value={draft}
-              onChange={ev => {
-                setDraft(ev.target.value);
-                setDraftError(null);
-              }}
-              placeholder="e.g. R U' R' U2 R U' R'"
-              className="t-input cd-input"
-            />
-            <div className="cd-add-actions">
-              <button type="submit" className="t-btn-accent-soft cd-small-btn">
-                Add
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddOpen(false);
-                  setDraft('');
-                  setDraftError(null);
-                }}
-                className="t-btn-secondary cd-small-btn"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-          {draftError && (
-            <p className="cd-error" role="alert">
-              {draftError}
-            </p>
-          )}
-        </form>
-      ) : (
-        <button type="button" onClick={() => setAddOpen(true)} className="cd-link t-accent">
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          Add custom algorithm
-        </button>
-      )}
-
-      <AlgorithmCompareModal
-        open={compareOpen}
-        setup={slotInfo.setup}
-        title={`${itemKey.startsWith('adv-') ? 'Advanced ' : 'F2L '}${itemKey.replace(/^(std|adv)-/, '')} · ${slot}`}
-        left={compareOptions.find(o => o.alg === compareLeft) || compareOptions[0] || null}
-        right={compareOptions.find(o => o.alg === compareRight) || compareOptions[1] || null}
-        allOptions={compareOptions}
-        onChangeLeft={setCompareLeft}
-        onChangeRight={setCompareRight}
-        onSwap={() => {
-          const prevLeft = compareLeft;
-          setCompareLeft(compareRight);
-          setCompareRight(prevLeft);
-        }}
-        onPreview={onPreviewAlg}
-        onSetPreferred={onSetPreferred}
-        onClose={() => setCompareOpen(false)}
-      />
+      </div>
     </section>
   );
 }

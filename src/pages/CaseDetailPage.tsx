@@ -15,10 +15,13 @@ import type {
   StageStepRequest,
 } from '../types';
 import {CaseDetailAlgorithms} from '../components/learn/CaseDetailAlgorithms';
-import {CaseDetailPlayer} from '../components/learn/CaseDetailPlayer';
+import {CaseDetailPlayer, CaseDetailPlayerDetails} from '../components/learn/CaseDetailPlayer';
 import {FingerTrickStudioModal} from '../components/fingerTricks/FingerTrickStudioModal';
 import {getDefaultFingerTrickPrefs} from '../domain/fingerTricks';
 import {useAlgorithmArchive} from '../hooks/useAlgorithmArchive';
+import {useDockHeightVar} from '../hooks/useDockHeightVar';
+import {useLinkedScrollHandoff} from '../hooks/useLinkedScrollHandoff';
+import {useMediaQuery} from '../hooks/useMediaQuery';
 import type {FingerTrickUserPrefs} from '../types/fingerTricks';
 
 export interface CaseDetailPageProps {
@@ -58,6 +61,7 @@ export function CaseDetailPage({
 }: CaseDetailPageProps) {
   const caseInfo = getCaseByNumber(state.caseNo);
   const slotInfo = caseInfo.slots[state.slot];
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const slotKey = makeSlotKey(state.caseNo, state.slot);
   const {archive, status: archiveStatus, error: archiveError, retry: retryArchive} = useAlgorithmArchive(true);
   const archiveExtras = archive?.standardExtras[slotKey] || [];
@@ -76,9 +80,14 @@ export function CaseDetailPage({
   const [jumpRequest, setJumpRequest] = useState<StageJumpRequest | null>(null);
   const [studioAlg, setStudioAlg] = useState<string | null>(null);
 
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
   const stageCardRef = useRef<HTMLElement | null>(null);
   const stageDockRef = useRef<HTMLDivElement | null>(null);
   const pendingAutoPlay = useRef(false);
+
+  useDockHeightVar(stageDockRef, screenRef, state.caseNo);
+  useLinkedScrollHandoff(gridRef, stageDockRef, `${state.caseNo}-${state.slot}`);
 
   const activeAlg = selectedAlg && allAlgs.includes(selectedAlg) ? selectedAlg : preferredAlg;
   const setupText = slotInfo.setup;
@@ -105,6 +114,13 @@ export function CaseDetailPage({
   const requestId = () => Date.now() + Math.random();
 
   const revealStage = () => {
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 1023px) and (min-height: 640px)').matches
+    ) {
+      return;
+    }
     const dock = stageDockRef.current || stageCardRef.current;
     if (!dock) return;
     const rect = dock.getBoundingClientRect();
@@ -125,7 +141,7 @@ export function CaseDetailPage({
   };
 
   return (
-    <div className="cd-screen">
+    <div ref={screenRef} className="cd-screen cd-screen-split">
       <div className="cd-top">
         <div className="cd-header">
           <button
@@ -166,7 +182,7 @@ export function CaseDetailPage({
         </div>
       </div>
 
-      <div className="cd-grid">
+      <div ref={gridRef} className="cd-grid">
         <CaseDetailPlayer
           state={state}
           stageCardRef={stageCardRef}
@@ -194,31 +210,46 @@ export function CaseDetailPage({
           onChangeCrossColor={onChangeCrossColor}
           learnStatus={status}
           onChangeStatus={nextStatus => onChangeStatus(state.caseNo, nextStatus)}
+          renderDetails={isDesktop}
         />
 
-        <CaseDetailAlgorithms
-          itemKey={`std-${state.caseNo}`}
-          slot={state.slot}
-          slotInfo={slotInfo}
-          archiveExtras={archiveExtras}
-          archiveStatus={archiveStatus}
-          archiveError={archiveError}
-          onRetryArchive={retryArchive}
-          preferredAlg={preferredAlg}
-          activeAlg={activeAlg}
-          mode={mode}
-          customAlgs={customAlgs}
-          algMeta={state.algMeta}
-          hasOverrides={customAlgs.length > 0 || Boolean(state.preferred[slotKey])}
-          onSetPreferred={alg => onSetPreferred(state.caseNo, state.slot, alg)}
-          onUpdateAlgMeta={onUpdateAlgMeta}
-          onPreviewAlg={previewAlg}
-          onOpenFingerTricks={alg => setStudioAlg(alg)}
-          onAddCustom={alg => onAddCustom(state.caseNo, state.slot, alg)}
-          onEditCustom={index => onEditCustom(state.caseNo, state.slot, index)}
-          onDeleteCustom={index => onDeleteCustom(state.caseNo, state.slot, index)}
-          onRestoreOriginals={() => onRestoreOriginals(state.caseNo, state.slot)}
-        />
+        <div className="cd-scroll-pane">
+          {!isDesktop && (
+            <CaseDetailPlayerDetails
+              moves={sequence.moves}
+              moveIndex={moveIndex}
+              mode={mode}
+              currentText={currentText}
+              onChangeMode={setMode}
+              onCopyText={onCopyText}
+              onJumpToIndex={index => setJumpRequest({id: requestId(), index})}
+            />
+          )}
+
+          <CaseDetailAlgorithms
+            itemKey={`std-${state.caseNo}`}
+            slot={state.slot}
+            slotInfo={slotInfo}
+            archiveExtras={archiveExtras}
+            archiveStatus={archiveStatus}
+            archiveError={archiveError}
+            onRetryArchive={retryArchive}
+            preferredAlg={preferredAlg}
+            activeAlg={activeAlg}
+            mode={mode}
+            customAlgs={customAlgs}
+            algMeta={state.algMeta}
+            hasOverrides={customAlgs.length > 0 || Boolean(state.preferred[slotKey])}
+            onSetPreferred={alg => onSetPreferred(state.caseNo, state.slot, alg)}
+            onUpdateAlgMeta={onUpdateAlgMeta}
+            onPreviewAlg={previewAlg}
+            onOpenFingerTricks={alg => setStudioAlg(alg)}
+            onAddCustom={alg => onAddCustom(state.caseNo, state.slot, alg)}
+            onEditCustom={index => onEditCustom(state.caseNo, state.slot, index)}
+            onDeleteCustom={index => onDeleteCustom(state.caseNo, state.slot, index)}
+            onRestoreOriginals={() => onRestoreOriginals(state.caseNo, state.slot)}
+          />
+        </div>
       </div>
 
       <FingerTrickStudioModal

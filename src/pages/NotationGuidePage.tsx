@@ -40,7 +40,7 @@ export function NotationGuidePage({state, onChangeMasking, onChangeCrossColor}: 
   };
 
   return (
-    <div className="ng-screen">
+    <div className="ng-screen ng-screen-split">
       <div className="ng-header">
         <div>
           <h1 className="ll-h1 t-canvas-title">Notation Guide</h1>
@@ -58,7 +58,7 @@ export function NotationGuidePage({state, onChangeMasking, onChangeCrossColor}: 
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+      <div className="ng-grid grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
         <section className="lg:col-span-6 sticky top-[60px] lg:top-20 z-20 t-card-solid ng-stage-card space-y-2.5 lg:space-y-4">
           <CubeStage
             activeSlot="Front Right"
@@ -127,7 +127,7 @@ export function NotationGuidePage({state, onChangeMasking, onChangeCrossColor}: 
           </div>
         </section>
 
-        <section className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <section className="ng-groups lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {NOTATION_GROUPS.map(grp => (
             <div key={grp.title} className="t-card p-3.5 sm:p-5 space-y-2.5 sm:space-y-3">
               <div className="space-y-1">
