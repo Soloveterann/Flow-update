@@ -17,19 +17,20 @@ const CHANGELOG_ITEMS: Array<{version: string; date: string; highlights: string[
     version: 'v2.0.0',
     date: 'Latest',
     highlights: [
-      'Standard Cube Mode & optional Smart Cube Web Bluetooth capability check',
-      'Clear move counts, favourites, comfort ratings, notes & side-by-side comparison',
-      'Coaching Hub: Cross+1 challenge, Pair planning, engine-verified Hidden-Piece Deduction, Algorithm recall & 7 structured advanced lessons',
-      'Data-backed Coaching Insights, solve consistency (mean, median, std dev, Ao5/Ao12) & versioned local backups',
+      'Home summarizes learned core cases and offers quick access to case details.',
+      'Cases includes all 41 core cases, optional advanced pairs, and a Notation Guide.',
+      'Case details provide interactive 3D walkthroughs, algorithm alternatives and comparison, custom algorithms, favourites, notes, and learning status.',
+      'Finger Trick Studio offers move and grip references, triggers, and finger-trick drills.',
+      'Settings includes appearance and feedback options, JSON backup and restore, and offline installation support.',
     ],
   },
   {
     version: 'v1.0.0',
     date: 'Earlier',
     highlights: [
-      'First-run 3-step onboarding overlay & adjustable daily rep goal',
-      'Theme-matched PNG progress card export & full JSON backup/restore',
-      'Desktop keyboard shortcuts cheat sheet (?), milestones & sound/haptic cues',
+      'First-run setup with bottom cross colour selection.',
+      'Core case library with four slot positions and saved learning status.',
+      'Early releases added theme controls, keyboard shortcuts, milestones, sound and haptic cues.',
     ],
   },
 ];

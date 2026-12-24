@@ -126,5 +126,6 @@ test.describe('F2L Flow current app', () => {
     await expect(page.getByRole('button', {name: 'Export Backup (.json)'})).toBeVisible();
     await expect(page.getByRole('button', {name: 'Restore from File'})).toBeVisible();
     await expect(page.getByRole('heading', {name: 'About F2L Flow'})).toBeVisible();
+    await expect(page.getByText(/Coaching Hub|Coaching Insights|Pair planning|Hidden-Piece Deduction|Algorithm recall|solve consistency|Ao5|Ao12|daily rep goal|progress card/i)).toHaveCount(0);
   });
 });
