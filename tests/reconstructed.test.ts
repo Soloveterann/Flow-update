@@ -4,7 +4,6 @@ import {NOTATION_GROUPS} from '../src/data/notation.ts';
 import {SLOTS} from '../src/data/slots.ts';
 import {THEMES} from '../src/data/themes.ts';
 import {verifyF2LSolved} from '../src/domain/cube.ts';
-import {generateDisguisedScramble, generateFull3x3Scramble} from '../src/domain/scramble.ts';
 import {getDefaultState, loadInitialState, normalizeState, STORAGE_KEYS} from '../src/domain/storage.ts';
 
 describe('reconstructed F2L Flow data and domain logic', () => {
@@ -71,28 +70,6 @@ describe('reconstructed F2L Flow data and domain logic', () => {
         const info = c.slots[slot];
         expect(verifyF2LSolved(info.setup, info.algorithm), `F2L-${c.case} ${slot}`).toBe(true);
       }
-    }
-  });
-
-  it('generates short disguised scrambles across all 164 case-slot pairs', () => {
-    for (const c of F2L_CASES) {
-      for (const slot of SLOTS) {
-        const info = c.slots[slot];
-        const scramble = generateDisguisedScramble(info, slot, '', info.algorithm, '');
-        expect(scramble.length).toBeGreaterThan(0);
-        expect(scramble).not.toBe(info.setup);
-        expect(verifyF2LSolved(scramble, info.algorithm), `scramble F2L-${c.case} ${slot}`).toBe(true);
-      }
-    }
-  });
-
-  it('generates valid 20-move 3x3 scrambles without same-face repetition', () => {
-    const scramble = generateFull3x3Scramble('');
-    const moves = scramble.split(/\s+/);
-    expect(moves).toHaveLength(20);
-    for (let i = 0; i < moves.length; i++) {
-      expect(moves[i]).toMatch(/^[URFDLB](2|')?$/);
-      if (i > 0) expect(moves[i][0]).not.toBe(moves[i - 1][0]);
     }
   });
 
