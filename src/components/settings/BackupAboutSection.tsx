@@ -27,7 +27,6 @@ const CHANGELOG_ITEMS: Array<{version: string; date: string; highlights: string[
     version: 'v1.0.0',
     date: 'Earlier',
     highlights: [
-      'Adaptive review scheduling for cases worth drilling next',
       'First-run 3-step onboarding overlay & adjustable daily rep goal',
       'Theme-matched PNG progress card export & full JSON backup/restore',
       'Desktop keyboard shortcuts cheat sheet (?), milestones & sound/haptic cues',
@@ -154,7 +153,7 @@ export function BackupAboutSection({
               <Info className="w-4 h-4 t-accent" aria-hidden="true" />
               <h2 className="text-sm font-semibold t-text">About F2L Flow</h2>
             </div>
-            <p className="text-xs t-muted">Train 41 core F2L cases across four slot angles with 3D walkthroughs, smart drills, coaching, and solve tracking. Explore optional advanced pairs and build finger-trick technique in the interactive studio.</p>
+            <p className="text-xs t-muted">Browse 41 core F2L cases across four slot positions, view interactive 3D walkthroughs, practice algorithms, and review your saved progress. F2L Flow also includes an interactive finger-trick studio.</p>
           </div>
           <span className="t-well px-3 py-1.5 text-xs font-mono font-bold t-accent tabular-nums">
             v2.0 · Schema v{state.schemaVersion ?? 2}

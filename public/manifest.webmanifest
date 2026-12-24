@@ -1,7 +1,7 @@
 {
   "name": "F2L Flow",
   "short_name": "F2L Flow",
-  "description": "Train CFOP F2L with 3D walkthroughs for 41 core cases across four slot angles, advanced pairs, smart drills, solve tracking, coaching, and finger-trick practice.",
+  "description": "A CFOP F2L case library with interactive 3D walkthroughs, practice tools, saved progress, and a finger-trick studio.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

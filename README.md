@@ -1,20 +1,14 @@
 # F2L Flow
 
-A local-first CFOP F2L trainer for learning, practicing, and reviewing cases:
+A local-first CFOP F2L case reference and practice app.
 
-- All 41 core F2L cases with 3D walkthroughs across four slot angles, plus optional advanced pairs
-- A guided starter path, smart review drills, lessons, and coaching
-- Solve timing, progress and mastery tracking, scramble generation, and a metronome lookahead tool
-- An interactive finger-trick studio with 3D hand visualization, sequences, and focused drills
-- An installable PWA with offline practice, local progress, and JSON backup and restore
+## Features
 
-## What makes Flow different
-
-1. **Angle-complete drilling** — Practice all 41 F2L cases across every slot angle (FR, FL, BR, and BL), including back slots, so you recognize and execute pairs without unnecessary cube rotations.
-2. **Smart review that decides what to practice** — A built-in spaced-repetition coach tracks your misses, timing, and recall intervals and surfaces the exact cases worth drilling next.
-3. **Efficiency scoring** — Drills count cube rotations alongside accuracy and streaks, rewarding rotationless inserts and surfacing alternative algorithms for every slot.
-4. **One beginner-to-advanced path** — Start with a guided starter track of the eight simplest inserts, then progress through all 41 core cases and optionally unlock trapped-piece advanced pairs inside the same Cases library.
-5. **Offline-first PWA with no account** — Install it straight from the browser, train anywhere without a connection, and keep all progress locally with JSON backup and restore.
+- Browse the 41 core F2L cases across four slot positions.
+- View interactive 3D case walkthroughs and algorithm information.
+- Practice cases and review saved learning status and solve history.
+- Use the interactive finger-trick studio.
+- Install the PWA for offline access; progress is stored locally and can be backed up or restored as JSON.
 
 ![F2L Flow screens: Home, Cases, case detail, Practice and Progress](docs/screenshots.jpg)
 

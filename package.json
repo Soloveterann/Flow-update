@@ -22,7 +22,7 @@
     "vite": "^8.3.0",
     "vitest": "^4.1.12"
   },
-  "description": "F2L Flow — CFOP F2L training with 3D case walkthroughs, smart drills, coaching, solve tracking, and finger-trick practice.",
+  "description": "F2L Flow — a CFOP F2L case library with 3D walkthroughs, practice tools, saved progress, and a finger-trick studio.",
   "engines": {
     "node": ">=22"
   },
