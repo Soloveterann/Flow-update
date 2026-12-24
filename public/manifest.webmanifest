@@ -1,7 +1,7 @@
 {
   "name": "F2L Flow",
   "short_name": "F2L Flow",
-  "description": "A focused speedcubing training companion.",
+  "description": "Train CFOP F2L with 3D walkthroughs for 41 core cases across four slot angles, advanced pairs, smart drills, solve tracking, coaching, and finger-trick practice.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

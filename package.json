@@ -22,7 +22,7 @@
     "vite": "^8.3.0",
     "vitest": "^4.1.12"
   },
-  "description": "F2L Flow — focused 3D speedcubing training companion.",
+  "description": "F2L Flow — CFOP F2L training with 3D case walkthroughs, smart drills, coaching, solve tracking, and finger-trick practice.",
   "engines": {
     "node": ">=22"
   },

@@ -154,7 +154,7 @@ export function BackupAboutSection({
               <Info className="w-4 h-4 t-accent" aria-hidden="true" />
               <h2 className="text-sm font-semibold t-text">About F2L Flow</h2>
             </div>
-            <p className="text-xs t-muted">Focused 3D CFOP First Two Layers training companion.</p>
+            <p className="text-xs t-muted">Train 41 core F2L cases across four slot angles with 3D walkthroughs, smart drills, coaching, and solve tracking. Explore optional advanced pairs and build finger-trick technique in the interactive studio.</p>
           </div>
           <span className="t-well px-3 py-1.5 text-xs font-mono font-bold t-accent tabular-nums">
             v2.0 · Schema v{state.schemaVersion ?? 2}

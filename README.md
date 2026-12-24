@@ -1,13 +1,12 @@
 # F2L Flow
 
-A focused 3D speedcubing training companion with:
+A local-first CFOP F2L trainer for learning, practicing, and reviewing cases:
 
-- All 41 F2L cases with 3D visualization
-- Smart, back-slot, and custom practice drills
-- A scramble and metronome lookahead tool
-- Solve timing, progress, and mastery tracking
-- Multiple themes, including liquid glass
-- An installable PWA with offline support
+- All 41 core F2L cases with 3D walkthroughs across four slot angles, plus optional advanced pairs
+- A guided starter path, smart review drills, lessons, and coaching
+- Solve timing, progress and mastery tracking, scramble generation, and a metronome lookahead tool
+- An interactive finger-trick studio with 3D hand visualization, sequences, and focused drills
+- An installable PWA with offline practice, local progress, and JSON backup and restore
 
 ## What makes Flow different
 
