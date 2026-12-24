@@ -199,6 +199,7 @@ export function CaseDetailAlgorithms({
             type="button"
             onClick={() => (addOpen ? closeAddForm() : setAddOpen(true))}
             aria-expanded={addOpen}
+            aria-label="Add custom algorithm"
             className={`inline-flex items-center gap-1 px-2.5 min-h-[32px] text-xs font-semibold whitespace-nowrap shrink-0 border-0 shadow-none cursor-pointer transition-colors ${
               addOpen ? 't-btn-accent-soft' : 't-btn-secondary'
             }`}

@@ -84,7 +84,7 @@ test.describe('F2L Flow current app', () => {
     await openFirstCase(page);
 
     await page.getByRole('button', {name: 'Add custom algorithm'}).click();
-    const input = page.getByLabel('Custom algorithm');
+    const input = page.getByRole('textbox', {name: 'Custom algorithm', exact: true});
     await input.fill('Q W E');
     await page.getByRole('button', {name: 'Add', exact: true}).click();
     await expect(page.locator('.cd-error')).toContainText("Use moves like R U R' U2 r M x.");
