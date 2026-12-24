@@ -1,7 +1,9 @@
 import {useMemo} from 'react';
 import {ArrowRight, Check, CircleDashed, Clock, History, Layers} from 'lucide-react';
 import {F2L_CASES, getCaseByNumber} from '../data/cases';
-import {computeNextUp, countAdvancedLearned} from '../domain/coach';
+import {makeAdvancedSlotKey} from '../data/slots';
+import {getTargetSolveSlotCached} from '../domain/algorithmArchive';
+import {countAdvancedLearned} from '../domain/coach';
 import {useAlgorithmArchive} from '../hooks/useAlgorithmArchive';
 import type {AppState, LearnStatus, PageId, RecentCaseEntry, SlotName} from '../types';
 import {AnimNum} from '../components/AnimNum';
@@ -55,7 +57,7 @@ export function HomePage({
 }: HomePageProps) {
   const recentEntries = state.recentCases || [];
   const hasAdvancedRecent = recentEntries.some(r => r.kind === 'advanced');
-  const {archive} = useAlgorithmArchive(hasAdvancedRecent);
+  const {archive, status: archiveStatus} = useAlgorithmArchive(hasAdvancedRecent);
 
   const coreCounts = useMemo(() => {
     let learned = 0;
@@ -74,50 +76,6 @@ export function HomePage({
     () => countAdvancedLearned(state.advancedLearnStatus),
     [state.advancedLearnStatus],
   );
-
-  const nextUp = useMemo(
-    () => computeNextUp(state, new Date(), archive?.advancedCases || []),
-    [state, archive?.advancedCases],
-  );
-
-  const mostRecent = recentEntries[0] || null;
-  const continueAction = useMemo(() => {
-    if (mostRecent) {
-      if (mostRecent.kind === 'core') {
-        const cNo = Number(mostRecent.id);
-        return {
-          label: `Continue F2L-${cNo}`,
-          hint: `${getCaseByNumber(cNo).group} · ${shortSlot(mostRecent.slot)}`,
-          onClick: () => onOpenCase(cNo, mostRecent.slot),
-        };
-      }
-      const adv = archive?.advancedById[mostRecent.id];
-      return {
-        label: `Continue ${adv?.name || `AF2L-${mostRecent.id}`}`,
-        hint: `${adv?.subgroup || 'Advanced pair'} · ${shortSlot(mostRecent.slot)}`,
-        onClick: () => onOpenAdvancedCase(mostRecent.id, mostRecent.slot),
-      };
-    }
-    if (nextUp.kind === 'advanced' && nextUp.advancedId) {
-      return {
-        label: `Open ${nextUp.title}`,
-        hint: nextUp.group,
-        onClick: () => onOpenAdvancedCase(nextUp.advancedId!, 'Front Right'),
-      };
-    }
-    if (nextUp.kind === 'complete') {
-      return {
-        label: 'Browse all cases',
-        hint: 'All 41 core cases learned',
-        onClick: () => onNavigate('cases'),
-      };
-    }
-    return {
-      label: `Start ${nextUp.title}`,
-      hint: `${nextUp.group} · ${shortSlot(nextUp.slot)}`,
-      onClick: () => onOpenCase(nextUp.caseNo, nextUp.slot),
-    };
-  }, [mostRecent, archive?.advancedById, nextUp, onOpenCase, onOpenAdvancedCase, onNavigate]);
 
   const learnedPct = (coreCounts.learned / coreCounts.total) * 100;
   const learningPct = (coreCounts.learning / coreCounts.total) * 100;
@@ -169,6 +127,10 @@ export function HomePage({
     const adv = archive?.advancedById[entry.id];
     const status: LearnStatus = state.advancedLearnStatus[entry.id] || 'Not Learned';
     const meta = statusMeta(status);
+    const slotInfo = adv?.slots[entry.slot];
+    const slotKey = adv ? makeAdvancedSlotKey(adv.id, entry.slot) : '';
+    const alg = slotInfo ? state.preferred[slotKey] || slotInfo.algorithm : '';
+    const focusSlots = slotInfo ? getTargetSolveSlotCached(slotInfo.setup, entry.slot, alg) : undefined;
     return (
       <button
         key={`adv-${entry.id}`}
@@ -191,9 +153,24 @@ export function HomePage({
           </span>
         </div>
         <div className="ll-thumb-wrap min-h-[64px] sm:min-h-[72px]">
-          <span className="t-well w-14 h-14 flex items-center justify-center t-accent">
-            <Layers className="w-6 h-6" aria-hidden="true" />
-          </span>
+          {slotInfo?.setup ? (
+            <CaseThumbnail
+              caseNo={`adv-${entry.id}`}
+              label={adv?.name || `AF2L-${entry.id}`}
+              setup={slotInfo.setup}
+              slot={entry.slot}
+              crossColor={state.crossColor}
+              maskingMode={state.maskingMode}
+              focusSlots={focusSlots}
+              className="w-16 h-16 sm:w-[72px] sm:h-[72px]"
+            />
+          ) : archiveStatus === 'loading' || archiveStatus === 'idle' ? (
+            <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] t-well rounded-lg" aria-hidden="true" />
+          ) : (
+            <span className="t-well w-14 h-14 flex items-center justify-center t-accent">
+              <Layers className="w-6 h-6" aria-hidden="true" />
+            </span>
+          )}
         </div>
         <div className="ll-card-foot">
           <span className="ll-card-group t-muted">{adv?.subgroup || 'Advanced pair'}</span>
@@ -204,23 +181,9 @@ export function HomePage({
 
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
-      {/* Compact Continue & Quick Jump Header */}
-      <section className="t-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1.5 min-w-0">
-          <BrandLogo variant="hero" />
-          <p className="text-xs sm:text-sm t-muted truncate">{continueAction.hint}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={continueAction.onClick}
-            className="t-btn-primary fx-shine inline-flex items-center justify-center gap-2 px-4 sm:px-5 min-h-[46px] text-sm font-semibold whitespace-nowrap cursor-pointer flex-1 sm:flex-none"
-          >
-            <span>{continueAction.label}</span>
-            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-          </button>
-        </div>
+      {/* Brand Logo Hero Card */}
+      <section className="t-card p-5 sm:p-6 flex items-center justify-center">
+        <BrandLogo variant="hero" />
       </section>
 
       {/* Quick Status Overview (Core 41 clickable breakdown + quiet Advanced tally) */}

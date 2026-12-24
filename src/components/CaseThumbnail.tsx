@@ -1,7 +1,15 @@
 import {useEffect, useState} from 'react';
 import * as THREE from 'three';
-import {applyMoves, createSolvedCube, getDefaultOrbit, tokenizeMoves} from '../domain/cube';
-import type {CrossColor, MaskingMode, SlotName} from '../types';
+import {
+  applyMoves,
+  createSolvedCube,
+  getDefaultOrbit,
+  resolveStickerVisual,
+  stickerToGrid,
+  tokenizeMoves,
+  type CubeStickerMap,
+} from '../domain/cube';
+import type {CrossColor, FaceId, MaskingMode, SlotName} from '../types';
 import {createCubeModel, isSoftwareGl, setupLighting, type CubeModelHandle} from './three/cubeModel';
 
 interface SharedThumbnailRig {
@@ -10,22 +18,61 @@ interface SharedThumbnailRig {
   camera: THREE.PerspectiveCamera;
   model: CubeModelHandle;
   cleanupEnv: () => void;
+  onContextRestored: () => void;
 }
 
 const THUMB_CACHE_MAX = 240;
 const THUMB_SIZE = 160;
-const MAX_RETRY_ATTEMPTS = 3;
-const RETRY_DELAY_MS = 180;
-const thumbCache = new Map<string, string>();
+const RETRY_DELAYS_MS = [180, 450, 1000, 2000];
+const CAMERA_FOV_DEG = 34;
+const CAMERA_DIST = 9.8;
+
+const thumbCache3d = new Map<string, string>();
+const thumbCache2d = new Map<string, string>();
+const recoveryListeners = new Set<() => void>();
+
 let sharedRig: SharedThumbnailRig | null = null;
 let lastInitFailureTs = 0;
 let renderQueue: Array<() => void> = [];
 let queueScheduled = false;
+let visibilityBound = false;
+
+function setBoundedCache(cache: Map<string, string>, key: string, value: string): void {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= THUMB_CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, value);
+}
+
+function notifyRecoveryListeners(): void {
+  for (const listener of recoveryListeners) {
+    listener();
+  }
+}
+
+function ensureVisibilityListener(): void {
+  if (visibilityBound || typeof document === 'undefined') return;
+  visibilityBound = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      lastInitFailureTs = 0;
+      notifyRecoveryListeners();
+    }
+  });
+}
 
 function disposeSharedRig(): void {
   if (!sharedRig) return;
   const rig = sharedRig;
   sharedRig = null;
+  try {
+    rig.renderer.domElement.removeEventListener('webglcontextrestored', rig.onContextRestored);
+  } catch {
+    // ignore cleanup error on lost context
+  }
   try {
     rig.model.dispose();
   } catch {
@@ -73,6 +120,11 @@ function getSharedRig(): SharedThumbnailRig | null {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
 
+    const onContextRestored = () => {
+      lastInitFailureTs = 0;
+      notifyRecoveryListeners();
+    };
+
     renderer.domElement.addEventListener(
       'webglcontextlost',
       ev => {
@@ -81,14 +133,15 @@ function getSharedRig(): SharedThumbnailRig | null {
       },
       false,
     );
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.1, 40);
     const cleanupEnv = setupLighting(scene);
     const model = createCubeModel();
     scene.add(model.cubeRoot);
 
-    sharedRig = {renderer, scene, camera, model, cleanupEnv};
+    sharedRig = {renderer, scene, camera, model, cleanupEnv, onContextRestored};
     return sharedRig;
   } catch {
     lastInitFailureTs = Date.now();
@@ -101,11 +154,26 @@ function hasVisiblePixels(gl: WebGLRenderingContext | WebGL2RenderingContext): b
     const w = gl.drawingBufferWidth;
     const h = gl.drawingBufferHeight;
     if (w < 16 || h < 16) return false;
-    const patch = 16;
+    const patch = 12;
     const buf = new Uint8Array(patch * patch * 4);
-    gl.readPixels(Math.floor((w - patch) / 2), Math.floor((h - patch) / 2), patch, patch, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-    for (let i = 3; i < buf.length; i += 4) {
-      if (buf[i] > 8) return true;
+    const coords: Array<[number, number]> = [
+      [Math.floor((w - patch) / 2), Math.floor((h - patch) / 2)],
+      [Math.floor(w * 0.35 - patch / 2), Math.floor(h * 0.35 - patch / 2)],
+      [Math.floor(w * 0.65 - patch / 2), Math.floor(h * 0.65 - patch / 2)],
+    ];
+    for (const [x, y] of coords) {
+      gl.readPixels(
+        Math.max(0, Math.min(w - patch, x)),
+        Math.max(0, Math.min(h - patch, y)),
+        patch,
+        patch,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        buf,
+      );
+      for (let i = 3; i < buf.length; i += 4) {
+        if (buf[i] > 8) return true;
+      }
     }
     return false;
   } catch {
@@ -125,6 +193,238 @@ function getThumbKey(
   return `v10|${caseNo}|${setup}|${slot}|${crossColor}|${maskingMode}|${focusKey}`;
 }
 
+function shadeHex(hex: string, factor: number): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return hex;
+  const r = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
+  const g = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
+  const b = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+type Vec3 = [number, number, number];
+
+function dot3(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function sub3(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+function norm3(v: Vec3): Vec3 {
+  const len = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+function cross3(a: Vec3, b: Vec3): Vec3 {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function stickerCorners3d(face: FaceId, index: number, inset: number): Vec3[] {
+  const {p} = stickerToGrid(face, index);
+  const [x, y, z] = p;
+  const lo = -0.5 + inset;
+  const hi = 0.5 - inset;
+  switch (face) {
+    case 'U':
+      return [
+        [x + lo, 1.5, z + lo],
+        [x + hi, 1.5, z + lo],
+        [x + hi, 1.5, z + hi],
+        [x + lo, 1.5, z + hi],
+      ];
+    case 'F':
+      return [
+        [x + lo, y + hi, 1.5],
+        [x + hi, y + hi, 1.5],
+        [x + hi, y + lo, 1.5],
+        [x + lo, y + lo, 1.5],
+      ];
+    case 'R':
+      return [
+        [1.5, y + hi, z + hi],
+        [1.5, y + hi, z + lo],
+        [1.5, y + lo, z + lo],
+        [1.5, y + lo, z + hi],
+      ];
+    case 'L':
+      return [
+        [-1.5, y + hi, z + lo],
+        [-1.5, y + hi, z + hi],
+        [-1.5, y + lo, z + hi],
+        [-1.5, y + lo, z + lo],
+      ];
+    case 'B':
+      return [
+        [x + hi, y + hi, -1.5],
+        [x + lo, y + hi, -1.5],
+        [x + lo, y + lo, -1.5],
+        [x + hi, y + lo, -1.5],
+      ];
+    case 'D':
+      return [
+        [x + lo, -1.5, z + hi],
+        [x + hi, -1.5, z + hi],
+        [x + hi, -1.5, z + lo],
+        [x + lo, -1.5, z + lo],
+      ];
+  }
+}
+
+function facePlaneCorners3d(face: FaceId): Vec3[] {
+  switch (face) {
+    case 'U':
+      return [
+        [-1.5, 1.5, -1.5],
+        [1.5, 1.5, -1.5],
+        [1.5, 1.5, 1.5],
+        [-1.5, 1.5, 1.5],
+      ];
+    case 'F':
+      return [
+        [-1.5, 1.5, 1.5],
+        [1.5, 1.5, 1.5],
+        [1.5, -1.5, 1.5],
+        [-1.5, -1.5, 1.5],
+      ];
+    case 'R':
+      return [
+        [1.5, 1.5, 1.5],
+        [1.5, 1.5, -1.5],
+        [1.5, -1.5, -1.5],
+        [1.5, -1.5, 1.5],
+      ];
+    case 'L':
+      return [
+        [-1.5, 1.5, -1.5],
+        [-1.5, 1.5, 1.5],
+        [-1.5, -1.5, 1.5],
+        [-1.5, -1.5, -1.5],
+      ];
+    case 'B':
+      return [
+        [1.5, 1.5, -1.5],
+        [-1.5, 1.5, -1.5],
+        [-1.5, -1.5, -1.5],
+        [1.5, -1.5, -1.5],
+      ];
+    case 'D':
+      return [
+        [-1.5, -1.5, 1.5],
+        [1.5, -1.5, 1.5],
+        [1.5, -1.5, -1.5],
+        [-1.5, -1.5, -1.5],
+      ];
+  }
+}
+
+const FACE_SHADE: Record<FaceId, number> = {
+  U: 1,
+  F: 0.94,
+  R: 0.87,
+  L: 0.89,
+  B: 0.84,
+  D: 0.8,
+};
+
+function renderThumb2dFallback(
+  caseNo: number | string,
+  setup: string,
+  slot: SlotName,
+  crossColor: CrossColor,
+  maskingMode: MaskingMode,
+  focusSlots?: SlotName[],
+): string | null {
+  const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
+  const cached = thumbCache2d.get(key);
+  if (cached) return cached;
+
+  if (typeof document === 'undefined') return null;
+
+  try {
+    const size = THUMB_SIZE;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const {theta, phi} = getDefaultOrbit(slot);
+    const camPos: Vec3 = [
+      CAMERA_DIST * Math.sin(phi) * Math.sin(theta),
+      CAMERA_DIST * Math.cos(phi),
+      CAMERA_DIST * Math.sin(phi) * Math.cos(theta),
+    ];
+    const forward = norm3(sub3([0, 0, 0], camPos));
+    const right = norm3(cross3(forward, [0, 1, 0]));
+    const up = cross3(right, forward);
+    const f = (size * 0.5) / Math.tan(((CAMERA_FOV_DEG * Math.PI) / 180) * 0.5);
+
+    const project = (p: Vec3): [number, number] => {
+      const rel = sub3(p, camPos);
+      const zCam = dot3(rel, forward);
+      const xCam = dot3(rel, right);
+      const yCam = dot3(rel, up);
+      return [size * 0.5 + (xCam / zCam) * f, size * 0.5 - (yCam / zCam) * f];
+    };
+
+    const drawQuad = (pts: Vec3[], fill: string, stroke?: string, lineWidth = 1) => {
+      const projected = pts.map(project);
+      ctx.beginPath();
+      ctx.moveTo(projected[0][0], projected[0][1]);
+      for (let i = 1; i < projected.length; i++) {
+        ctx.lineTo(projected[i][0], projected[i][1]);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lineWidth;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+    };
+
+    const cubeState: CubeStickerMap = applyMoves(createSolvedCube(), tokenizeMoves(setup));
+    const visibleFaces: Array<{face: FaceId; normal: Vec3}> = (
+      [
+        {face: 'U', normal: [0, 1, 0]},
+        {face: 'D', normal: [0, -1, 0]},
+        {face: 'F', normal: [0, 0, 1]},
+        {face: 'B', normal: [0, 0, -1]},
+        {face: 'R', normal: [1, 0, 0]},
+        {face: 'L', normal: [-1, 0, 0]},
+      ] as Array<{face: FaceId; normal: Vec3}>
+    ).filter(entry => dot3(entry.normal, camPos) > 0);
+
+    for (const {face} of visibleFaces) {
+      drawQuad(facePlaneCorners3d(face), '#07090e', '#07090e', 3.5);
+      for (let i = 0; i < 9; i++) {
+        const identity = cubeState[`${face}:${i}`];
+        if (!identity) continue;
+        const vis = resolveStickerVisual(identity, slot, crossColor, maskingMode, focusSlots);
+        const shade = vis.dimmed ? FACE_SHADE[face] * 0.96 : FACE_SHADE[face];
+        const fill = shadeHex(vis.color, shade);
+        const corners = stickerCorners3d(face, i, 0.085);
+        drawQuad(corners, fill, vis.highlighted ? 'rgba(255,255,255,0.22)' : '#07090e', vis.highlighted ? 0.9 : 1.1);
+      }
+    }
+
+    const url = canvas.toDataURL('image/png');
+    if (!url || !url.startsWith('data:image/png;base64,')) return null;
+    setBoundedCache(thumbCache2d, key, url);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
 function renderThumbSync(
   caseNo: number | string,
   setup: string,
@@ -134,7 +434,7 @@ function renderThumbSync(
   focusSlots?: SlotName[],
 ): string | null {
   const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
-  const cached = thumbCache.get(key);
+  const cached = thumbCache3d.get(key);
   if (cached) return cached;
 
   const rig = getSharedRig();
@@ -151,11 +451,10 @@ function renderThumbSync(
     rig.model.resetCubieTransforms();
     rig.model.syncState(state, slot, crossColor, maskingMode, focusSlots);
     const {theta, phi} = getDefaultOrbit(slot);
-    const dist = 9.8;
     rig.camera.position.set(
-      dist * Math.sin(phi) * Math.sin(theta),
-      dist * Math.cos(phi),
-      dist * Math.sin(phi) * Math.cos(theta),
+      CAMERA_DIST * Math.sin(phi) * Math.sin(theta),
+      CAMERA_DIST * Math.cos(phi),
+      CAMERA_DIST * Math.sin(phi) * Math.cos(theta),
     );
     rig.camera.lookAt(0, 0, 0);
     rig.renderer.render(rig.scene, rig.camera);
@@ -168,11 +467,7 @@ function renderThumbSync(
     const url = rig.renderer.domElement.toDataURL('image/png');
     if (!url || !url.startsWith('data:image/png;base64,')) return null;
 
-    if (thumbCache.size >= THUMB_CACHE_MAX) {
-      const oldest = thumbCache.keys().next().value;
-      if (oldest !== undefined) thumbCache.delete(oldest);
-    }
-    thumbCache.set(key, url);
+    setBoundedCache(thumbCache3d, key, url);
     return url;
   } catch {
     disposeSharedRig();
@@ -218,41 +513,79 @@ export function CaseThumbnail({
   className = 'w-16 h-16',
   label,
 }: CaseThumbnailProps) {
+  const focusSlotsKey = focusSlots && focusSlots.length > 0 ? focusSlots.slice().sort().join(',') : '';
   const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
-  const [src, setSrc] = useState<string | null>(() => thumbCache.get(key) ?? null);
+  const [src, setSrc] = useState<string | null>(() => thumbCache3d.get(key) ?? thumbCache2d.get(key) ?? null);
 
   useEffect(() => {
+    ensureVisibilityListener();
     let active = true;
     let retryTimer: number | null = null;
-    const hit = thumbCache.get(key);
-    if (hit) {
-      setSrc(hit);
+    let fallbackShown = false;
+
+    const hit3d = thumbCache3d.get(key);
+    if (hit3d) {
+      setSrc(hit3d);
       return;
     }
-    setSrc(null);
 
-    const attempt = (triesLeft: number) => {
+    const hit2d = thumbCache2d.get(key);
+    if (hit2d) {
+      fallbackShown = true;
+      setSrc(hit2d);
+    }
+
+    const clearRetry = () => {
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+    };
+
+    const showFallbackOnce = () => {
+      if (!active || fallbackShown) return;
+      const fallbackUrl = renderThumb2dFallback(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
+      if (fallbackUrl && active) {
+        fallbackShown = true;
+        setSrc(fallbackUrl);
+      }
+    };
+
+    const attempt = (attemptIdx: number) => {
       enqueueThumbTask(() => {
         if (!active) return;
         const generated = renderThumbSync(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
         if (!active) return;
         if (generated) {
+          clearRetry();
           setSrc(generated);
-        } else if (triesLeft > 0) {
+          return;
+        }
+        // Immediately render an accurate 2D isometric cube so the card is never stuck blank.
+        showFallbackOnce();
+        if (attemptIdx < RETRY_DELAYS_MS.length) {
+          clearRetry();
           retryTimer = window.setTimeout(() => {
-            if (active) attempt(triesLeft - 1);
-          }, RETRY_DELAY_MS);
+            if (active) attempt(attemptIdx + 1);
+          }, RETRY_DELAYS_MS[attemptIdx]);
         }
       });
     };
 
-    attempt(MAX_RETRY_ATTEMPTS);
+    const onRecover = () => {
+      if (!active || thumbCache3d.has(key)) return;
+      attempt(0);
+    };
+    recoveryListeners.add(onRecover);
+
+    attempt(0);
 
     return () => {
       active = false;
-      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      clearRetry();
+      recoveryListeners.delete(onRecover);
     };
-  }, [key, caseNo, setup, slot, crossColor, maskingMode]);
+  }, [key, caseNo, setup, slot, crossColor, maskingMode, focusSlotsKey]);
 
   if (!src) {
     return (
