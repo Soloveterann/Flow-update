@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
+  Activity,
   Check,
   ChevronDown,
   ChevronUp,
@@ -8,10 +9,12 @@ import {
   Eye,
   EyeOff,
   HelpCircle,
+  Repeat,
   RotateCcw,
   Shuffle,
   SkipForward,
   SlidersHorizontal,
+  Target,
   Trash2,
   X,
 } from 'lucide-react';
@@ -45,8 +48,17 @@ import type {
   PracticeOrder,
   SlotName,
 } from '../../types';
+import {
+  generateFullWcaScramble,
+  SCRAMBLE_LENGTH_OPTIONS,
+  type MetronomePreviewMode,
+  type ScrambleLength,
+} from '../../domain/metronome';
+import {useMetronome} from '../../hooks/useMetronome';
 import {CubeStage} from '../CubeStage';
 import {MASKING_OPTIONS} from '../CubeStageControls';
+import {PracticeMetronomePanel} from './PracticeMetronomePanel';
+import {WcaCubeNet} from './WcaCubeNet';
 
 const SLOT_ABBR: Record<SlotName, string> = {
   'Front Right': 'FR',
@@ -79,6 +91,11 @@ const TIMER_MODE_OPTIONS: Array<{id: TimerMode; label: string}> = [
   {id: 'off', label: 'Off'},
   {id: 'timer', label: 'Timer'},
   {id: 'inspection', label: '+15s'},
+];
+
+const PREVIEW_MODE_OPTIONS: Array<{id: MetronomePreviewMode; label: string}> = [
+  {id: '3d', label: '3D Cube'},
+  {id: 'net', label: 'Cube Net'},
 ];
 
 function SwitchRow({
@@ -141,7 +158,12 @@ export interface PracticeActiveViewProps {
   onToggleHideCube: (next: boolean) => void;
   onChangeFilter: (next: PracticeFilter) => void;
   onResetFilters: () => void;
-  onGrade: (result: AttemptResult, durationMs: number | null, revealed: boolean) => void;
+  onGrade: (
+    result: AttemptResult,
+    durationMs: number | null,
+    revealed: boolean,
+    stayOnCard?: boolean,
+  ) => void;
   onDeleteAttempt: (attemptId: string) => void;
   onClearAttempts: () => void;
   onSkip: () => void;
@@ -193,9 +215,36 @@ export function PracticeActiveView({
   const strictBlind = Boolean(state.practice.strictBlind);
   const order: PracticeOrder = state.practice.order === 'random' ? 'random' : 'fixed';
   const [statsView, setStatsView] = useState<StatsView>(null);
+  const [deckMode, setDeckMode] = useState<'trainer' | 'metronome'>('trainer');
+  const [drillMode, setDrillMode] = useState(false);
+  const [drillReps, setDrillReps] = useState<Array<{result: AttemptResult; durationMs: number | null; at: number}>>([]);
+  const metronome = useMetronome();
+  const [fullScramble, setFullScramble] = useState<string>(() =>
+    generateFullWcaScramble(metronome.prefs.scrambleLength),
+  );
+  const [fullScrambleSerial, setFullScrambleSerial] = useState(0);
+  const isMetronomeMode = deckMode === 'metronome';
+
+  const handleNewFullScramble = useCallback(
+    (lengthOverride?: ScrambleLength) => {
+      const targetLength = lengthOverride ?? metronome.prefs.scrambleLength;
+      setFullScramble(generateFullWcaScramble(targetLength));
+      setFullScrambleSerial(prev => prev + 1);
+      setHasOrbited(false);
+    },
+    [metronome.prefs.scrambleLength],
+  );
+
+  const handleChangeScrambleLength = useCallback(
+    (length: ScrambleLength) => {
+      metronome.setScrambleLength(length);
+      handleNewFullScramble(length);
+    },
+    [metronome.setScrambleLength, handleNewFullScramble],
+  );
 
   const [revealed, setRevealed] = useState(false);
-  const [hintShown, setHintShown] = useState(false);
+  const [revealedMoveCount, setRevealedMoveCount] = useState(0);
   const [everRevealed, setEverRevealed] = useState(false);
   const [blindUnmasked, setBlindUnmasked] = useState(false);
   const [hasOrbited, setHasOrbited] = useState(false);
@@ -260,7 +309,7 @@ export function PracticeActiveView({
     cancelRaf();
     clearHold();
     setRevealed(false);
-    setHintShown(false);
+    setRevealedMoveCount(0);
     setEverRevealed(false);
     setBlindUnmasked(false);
     setHasOrbited(false);
@@ -268,6 +317,7 @@ export function PracticeActiveView({
     setDisplayMs(0);
     setInspectionPenalty('none');
     setInspectionRemainingMs(15000);
+    setDrillReps([]);
     finalMsRef.current = null;
   }, [item.key, cardSerial, cancelRaf, clearHold]);
 
@@ -393,16 +443,48 @@ export function PracticeActiveView({
       if (next) {
         setEverRevealed(true);
         setBlindUnmasked(true);
+      } else {
+        setRevealedMoveCount(0);
       }
       return next;
     });
   }, []);
 
+  const baseAlg = useMemo(
+    () => resolvePracticeSolution(item, {preferred: state.preferred, algMeta: state.algMeta}),
+    [item, state.preferred, state.algMeta],
+  );
+  const isSolutionOverride = useMemo(
+    () => baseAlg.trim() !== item.solvingAlgorithm.trim(),
+    [baseAlg, item.solvingAlgorithm],
+  );
+  const isFavoriteOverride = useMemo(() => {
+    const prefix = `${item.kind === 'core' ? `std-${item.caseNo}` : `adv-${item.caseId}`}|${item.slot}|`;
+    return Boolean(state.algMeta?.[`${prefix}${baseAlg.trim()}`]?.favorite);
+  }, [item, state.algMeta, baseAlg]);
+
+  const canonicalSetup = useMemo(() => combineSetupWithAuf(item.scrambleSetup, auf), [item.scrambleSetup, auf]);
+  const displayAlg = useMemo(() => combineAlgWithAuf(baseAlg, auf), [baseAlg, auf]);
+  const solveMoves = useMemo(() => tokenizeMoves(displayAlg), [displayAlg]);
+  const moveCount = useMemo(() => countMoves(solveMoves), [solveMoves]);
+  const rotationless = useMemo(() => isRotationless(displayAlg), [displayAlg]);
+  const hintShown = revealedMoveCount > 0;
+  const hintPreview = useMemo(
+    () => solveMoves.slice(0, revealedMoveCount).join(' '),
+    [solveMoves, revealedMoveCount],
+  );
+  const hintHasMore = revealedMoveCount < solveMoves.length;
+
   const handleHintClick = useCallback(() => {
-    setHintShown(true);
+    if (solveMoves.length === 0 || revealed) return;
+    const next = Math.min(solveMoves.length, revealedMoveCount + 1);
     setEverRevealed(true);
     setBlindUnmasked(true);
-  }, []);
+    setRevealedMoveCount(next);
+    if (next >= solveMoves.length) {
+      setRevealed(true);
+    }
+  }, [solveMoves.length, revealed, revealedMoveCount]);
 
   const handleGradeClick = useCallback(
     (result: AttemptResult) => {
@@ -416,19 +498,67 @@ export function PracticeActiveView({
         }
       }
       const effectiveResult: AttemptResult =
-        result === 'correct' && (hintShown || everRevealed) ? 'assisted' : result;
-      onGrade(effectiveResult, durationMs, everRevealed);
+        result === 'correct' && (revealedMoveCount > 0 || everRevealed) ? 'assisted' : result;
+      onGrade(effectiveResult, durationMs, everRevealed, drillMode);
+
+      if (drillMode) {
+        setDrillReps(prev => [...prev, {result: effectiveResult, durationMs, at: Date.now()}]);
+        setRevealed(false);
+        setRevealedMoveCount(0);
+        setEverRevealed(false);
+        setBlindUnmasked(false);
+        clearHold();
+        finalMsRef.current = null;
+        setDisplayMs(0);
+        setInspectionPenalty('none');
+        setInspectionRemainingMs(15000);
+        setTimerPhase('idle');
+      }
     },
-    [timerEnabled, timerPhase, cancelRaf, onGrade, hintShown, everRevealed],
+    [timerEnabled, timerPhase, cancelRaf, clearHold, onGrade, revealedMoveCount, everRevealed, drillMode],
   );
 
-  // Keyboard shortcuts: Space mirrors hold-300ms-to-start / tap-to-stop, R toggles inline solution
+  const drillStats = useMemo(() => {
+    const timed = drillReps
+      .map(r => r.durationMs)
+      .filter((ms): ms is number => typeof ms === 'number');
+    const lastMs = timed.length > 0 ? timed[timed.length - 1] : null;
+    const bestMs = timed.length > 0 ? Math.min(...timed) : null;
+    const avgMs =
+      timed.length > 0 ? Math.round(timed.reduce((sum, ms) => sum + ms, 0) / timed.length) : null;
+    return {count: drillReps.length, lastMs, bestMs, avgMs};
+  }, [drillReps]);
+
+  // Keyboard shortcuts: Metronome (M play/stop, T tap tempo, Up/Down ±5 BPM) + Trainer (Space timer, R reveal)
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || isInputFocused(ev.target)) return;
       if (optionsOpen) return;
 
-      if (ev.code === 'Space' && timerEnabled) {
+      if (deckMode === 'metronome') {
+        if (ev.key === 'm' || ev.key === 'M') {
+          ev.preventDefault();
+          metronome.toggle();
+          return;
+        }
+        if (ev.key === 't' || ev.key === 'T') {
+          ev.preventDefault();
+          metronome.tapTempo();
+          return;
+        }
+        if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          metronome.nudgeBpm(5);
+          return;
+        }
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          metronome.nudgeBpm(-5);
+          return;
+        }
+      }
+
+      if (deckMode === 'trainer' && ev.code === 'Space' && timerEnabled) {
         ev.preventDefault();
         if (timerPhase === 'running') {
           stopTimer();
@@ -440,7 +570,7 @@ export function PracticeActiveView({
         return;
       }
 
-      if (ev.key === 'r' || ev.key === 'R') {
+      if (deckMode === 'trainer' && (ev.key === 'r' || ev.key === 'R')) {
         ev.preventDefault();
         handleToggleReveal();
       }
@@ -464,6 +594,7 @@ export function PracticeActiveView({
       window.removeEventListener('keyup', onKeyUp);
     };
   }, [
+    deckMode,
     optionsOpen,
     timerEnabled,
     timerPhase,
@@ -474,6 +605,9 @@ export function PracticeActiveView({
     clearHold,
     startSolveTimer,
     handleToggleReveal,
+    metronome.toggle,
+    metronome.tapTempo,
+    metronome.nudgeBpm,
   ]);
 
   const handleTimerModeChange = (mode: TimerMode) => {
@@ -500,24 +634,10 @@ export function PracticeActiveView({
     }
   };
 
-  const baseAlg = useMemo(() => resolvePracticeSolution(item, state), [item, state]);
-  const isPreferredOverride = Boolean(
-    typeof state.preferred?.[item.key] === 'string' &&
-      state.preferred[item.key].trim().length > 0 &&
-      state.preferred[item.key].trim() !== item.solvingAlgorithm,
-  );
-
-  const canonicalSetup = useMemo(() => combineSetupWithAuf(item.scrambleSetup, auf), [item.scrambleSetup, auf]);
-  const displayAlg = useMemo(() => combineAlgWithAuf(baseAlg, auf), [baseAlg, auf]);
-  const solveMoves = useMemo(() => tokenizeMoves(displayAlg), [displayAlg]);
-  const moveCount = useMemo(() => countMoves(solveMoves), [solveMoves]);
-  const rotationless = useMemo(() => isRotationless(displayAlg), [displayAlg]);
-  const hintCount = solveMoves.length <= 4 ? Math.min(2, solveMoves.length) : 3;
-  const hintPreview = useMemo(() => solveMoves.slice(0, hintCount).join(' '), [solveMoves, hintCount]);
-  const hintHasMore = hintCount < solveMoves.length;
+  const activeScramble = isMetronomeMode ? fullScramble : displayScramble;
   const scrambleTokens = useMemo(
-    () => (displayScramble ? displayScramble.trim().split(/\s+/).filter(Boolean) : []),
-    [displayScramble],
+    () => (activeScramble ? activeScramble.trim().split(/\s+/).filter(Boolean) : []),
+    [activeScramble],
   );
 
   const focusSlots = useMemo(
@@ -525,16 +645,16 @@ export function PracticeActiveView({
     [canonicalSetup, item.slot, displayAlg],
   );
 
-  // Cube preview ALWAYS displays the exact same F2L state as the disguised scramble,
-  // with fixed compact height and NO expanding playback deck.
+  // Cube preview displays the exact active scramble: full WCA scramble in Metronome mode,
+  // or the F2L case scramble in Trainer mode.
   const cubeSequence = useMemo<CubeSequence>(
     () => ({
-      id: cardSerial + 1,
-      base: displayScramble || canonicalSetup,
+      id: isMetronomeMode ? 1_000_000 + fullScrambleSerial : cardSerial + 1,
+      base: isMetronomeMode ? fullScramble : displayScramble || canonicalSetup,
       moves: [],
       autoPlay: false,
     }),
-    [cardSerial, displayScramble, canonicalSetup],
+    [isMetronomeMode, fullScrambleSerial, fullScramble, cardSerial, displayScramble, canonicalSetup],
   );
 
   const sessionStats = useMemo(() => computePracticeSessionStats(attempts), [attempts]);
@@ -547,26 +667,32 @@ export function PracticeActiveView({
         ? 'text-amber-500'
         : '';
 
-  const showBlindOverlay = strictBlind && !blindUnmasked && !revealed;
+  const showBlindOverlay = !isMetronomeMode && strictBlind && !blindUnmasked && !revealed;
 
   return (
     <div className="pr-active-screen max-w-xl mx-auto w-full">
-      {/* Compact top bar: case badge + live stats + Options popover */}
+      {/* Compact top bar: case badge (Trainer) or Lookahead Trainer (Metronome) + Options popover */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="px-2.5 py-1 text-xs font-bold rounded-[var(--t-radius-btn)] t-btn-accent-soft shrink-0">
-            {item.label}
+        {isMetronomeMode ? (
+          <span className="text-sm font-semibold t-text tracking-tight truncate">
+            Lookahead Trainer
           </span>
-          <span className="t-well px-2 py-1 text-xs font-semibold shrink-0">{SLOT_ABBR[item.slot]}</span>
-          {auf && (
-            <span className="t-well px-2 py-1 text-xs font-semibold shrink-0">AUF {auf}</span>
-          )}
-          <span className="text-xs font-medium t-muted truncate">
-            {attempts.length > 0
-              ? `${attempts.length} done · ${sessionStats.accuracyPct}% acc`
-              : item.subgroup}
-          </span>
-        </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="px-2.5 py-1 text-xs font-bold rounded-[var(--t-radius-btn)] t-btn-accent-soft shrink-0">
+              {item.label}
+            </span>
+            <span className="t-well px-2 py-1 text-xs font-semibold shrink-0">{SLOT_ABBR[item.slot]}</span>
+            {auf && (
+              <span className="t-well px-2 py-1 text-xs font-semibold shrink-0">AUF {auf}</span>
+            )}
+            <span className="text-xs font-medium t-muted truncate">
+              {attempts.length > 0
+                ? `${attempts.length} done · ${sessionStats.accuracyPct}% acc`
+                : item.subgroup}
+            </span>
+          </div>
+        )}
 
         <div className="relative shrink-0" ref={optionsWrapRef}>
           <button
@@ -574,16 +700,91 @@ export function PracticeActiveView({
             onClick={() => setOptionsOpen(v => !v)}
             aria-expanded={optionsOpen}
             aria-haspopup="menu"
-            aria-label="Practice options and filters"
+            aria-label={isMetronomeMode ? 'Lookahead Trainer options' : 'Practice options and filters'}
             className={`min-h-[44px] px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              hasActiveFilters || randomAuf || strictBlind || hideCube ? 't-btn-accent-soft' : 't-btn-secondary'
+              isMetronomeMode
+                ? metronome.prefs.previewMode !== 'net' ||
+                  metronome.prefs.scrambleLength !== 20 ||
+                  metronome.prefs.haptic
+                  ? 't-btn-accent-soft'
+                  : 't-btn-secondary'
+                : hasActiveFilters || randomAuf || strictBlind || hideCube
+                  ? 't-btn-accent-soft'
+                  : 't-btn-secondary'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Options</span>
           </button>
 
-          {optionsOpen && (
+          {optionsOpen && isMetronomeMode && (
+            <div
+              role="menu"
+              aria-label="Metronome options"
+              className="t-card-solid absolute right-0 top-full mt-2 w-[min(92vw,290px)] max-h-[75dvh] overflow-y-auto p-3.5 z-50 space-y-3.5 shadow-xl"
+            >
+              {/* Preview type: 3D Cube / Cube Net */}
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-semibold uppercase tracking-wide t-muted">Preview</span>
+                <div role="radiogroup" aria-label="Cube preview type" className="t-well p-1 grid grid-cols-2 gap-1">
+                  {PREVIEW_MODE_OPTIONS.map(opt => {
+                    const active = metronome.prefs.previewMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => metronome.setPreviewMode(opt.id)}
+                        className={`min-h-[36px] px-2 text-xs font-semibold rounded-[calc(var(--t-radius-btn)-2px)] cursor-pointer whitespace-nowrap ${
+                          active ? 't-btn-primary' : 't-muted'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Scramble length: 18 / 20 / 25 */}
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-semibold uppercase tracking-wide t-muted">
+                  Scramble length
+                </span>
+                <div role="radiogroup" aria-label="Scramble length" className="t-well p-1 grid grid-cols-3 gap-1">
+                  {SCRAMBLE_LENGTH_OPTIONS.map(len => {
+                    const active = metronome.prefs.scrambleLength === len;
+                    return (
+                      <button
+                        key={len}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => handleChangeScrambleLength(len)}
+                        className={`min-h-[36px] px-2 font-mono text-xs font-semibold rounded-[calc(var(--t-radius-btn)-2px)] cursor-pointer tabular-nums ${
+                          active ? 't-btn-primary' : 't-muted'
+                        }`}
+                      >
+                        {len}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Haptic pulse toggle */}
+              <div className="space-y-1.5">
+                <SwitchRow
+                  label="Haptic pulse"
+                  checked={metronome.prefs.haptic}
+                  onToggle={() => metronome.setHaptic(!metronome.prefs.haptic)}
+                />
+              </div>
+            </div>
+          )}
+
+          {optionsOpen && !isMetronomeMode && (
             <div
               role="menu"
               aria-label="Practice options"
@@ -840,7 +1041,7 @@ export function PracticeActiveView({
       <section className="t-card p-2 sm:p-2.5 flex items-stretch gap-2.5 sm:gap-3">
         <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
           <div className="t-well w-full flex-1 flex items-center px-2.5 py-2 sm:px-3.5 sm:py-3 rounded-[var(--t-radius-btn)] font-mono text-[13.5px] sm:text-[15px] font-bold tracking-normal select-all leading-snug">
-            {scrambleLoading || !displayScramble ? (
+            {(!isMetronomeMode && scrambleLoading) || !activeScramble ? (
               <span className="t-muted font-medium text-xs">Generating scramble…</span>
             ) : (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5ch,1fr))] gap-x-1 gap-y-1.5 w-full items-center">
@@ -853,57 +1054,80 @@ export function PracticeActiveView({
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 w-full">
+          <div className={`grid gap-1.5 w-full ${isMetronomeMode ? 'grid-cols-2' : 'grid-cols-3'}`}>
             <button
               type="button"
-              disabled={!displayScramble}
-              onClick={() => displayScramble && onCopyText(displayScramble)}
+              disabled={!activeScramble}
+              onClick={() => activeScramble && onCopyText(activeScramble)}
               aria-label="Copy scramble"
               className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
             >
               <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
               <span>Copy</span>
             </button>
-            <button
-              type="button"
-              onClick={() => onOpenCaseDetail(item)}
-              aria-label={`Open ${item.label} walkthrough`}
-              className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
-              <span>Case</span>
-            </button>
-            <button
-              type="button"
-              onClick={onSkip}
-              aria-label="Next case"
-              className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>Next</span>
-              <SkipForward className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
-            </button>
+            {isMetronomeMode ? (
+              <button
+                type="button"
+                onClick={() => handleNewFullScramble()}
+                aria-label="Generate new scramble"
+                className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Shuffle className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
+                <span>New</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenCaseDetail(item)}
+                  aria-label={`Open ${item.label} walkthrough`}
+                  className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Case</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onSkip}
+                  aria-label="Next case"
+                  className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Next</span>
+                  <SkipForward className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
-        {!hideCube && (
+        {(isMetronomeMode || !hideCube) && (
           <div className="w-[132px] sm:w-[168px] shrink-0">
-            <CubeStage
-              activeSlot={item.slot}
-              crossColor={state.crossColor}
-              maskingMode={state.maskingMode}
-              focusSlots={focusSlots}
-              sequence={cubeSequence}
-              speed={1}
-              heightClass="h-[132px] sm:h-[168px]"
-              hideControlsBar
-              showActiveSlotLabel={false}
-              hideOrbitHint
+            {isMetronomeMode && metronome.prefs.previewMode === 'net' ? (
+              <div className="h-[132px] sm:h-[168px] rounded-[var(--t-radius-card)] overflow-hidden">
+                <WcaCubeNet scramble={fullScramble} />
+              </div>
+            ) : (
+              <CubeStage
+                activeSlot={isMetronomeMode ? 'Back Right' : item.slot}
+                crossColor={isMetronomeMode ? 'yellow' : state.crossColor}
+                maskingMode={isMetronomeMode ? 'full' : state.maskingMode}
+                focusSlots={isMetronomeMode ? undefined : focusSlots}
+                sequence={cubeSequence}
+                speed={1}
+                heightClass="h-[132px] sm:h-[168px]"
+                hideControlsBar
+                showActiveSlotLabel={false}
+                hideOrbitHint
               onChangeMasking={onChangeMasking}
               onChangeCrossColor={onChangeCrossColor}
               disableSpacePlay={timerEnabled}
               enableKeyboardMoves={false}
               onUserOrbit={() => setHasOrbited(true)}
-              resetCameraSignal={`${item.key}-${cardSerial}-${cameraResetSeq}`}
+              resetCameraSignal={
+                isMetronomeMode
+                  ? `metronome-${fullScrambleSerial}-${cameraResetSeq}`
+                  : `${item.key}-${cardSerial}-${cameraResetSeq}`
+              }
               overlay={
                 showBlindOverlay ? (
                   <div
@@ -941,16 +1165,110 @@ export function PracticeActiveView({
                   </button>
                 ) : undefined
               }
-            />
+              />
+            )}
           </div>
         )}
       </section>
 
-      {/* Focused single-column trainer controls */}
+      {/* Focused single-column trainer / metronome controls */}
       <div className="w-full">
-        {/* Timer, compact inline Show Solution strip, and self-grading */}
+        {/* Timer, compact inline Show Solution strip, self-grading, or Lookahead Metronome */}
         <section className="t-card pr-drill-card">
-          {timerEnabled && (
+          <div
+            role="tablist"
+            aria-label="Practice tool mode"
+            className="t-well p-1 grid grid-cols-2 gap-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={deckMode === 'trainer'}
+              onClick={() => setDeckMode('trainer')}
+              className={`min-h-[38px] px-3 text-xs font-semibold rounded-[calc(var(--t-radius-btn)-2px)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                deckMode === 'trainer' ? 't-btn-primary' : 't-muted'
+              }`}
+            >
+              <Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Trainer</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={deckMode === 'metronome'}
+              onClick={() => setDeckMode('metronome')}
+              className={`min-h-[38px] px-3 text-xs font-semibold rounded-[calc(var(--t-radius-btn)-2px)] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors tabular-nums ${
+                deckMode === 'metronome'
+                  ? 't-btn-primary'
+                  : metronome.isRunning
+                    ? 't-btn-accent-soft'
+                    : 't-muted'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{metronome.isRunning ? `Metronome · ${metronome.prefs.bpm}` : 'Metronome'}</span>
+            </button>
+          </div>
+
+          {deckMode === 'metronome' ? (
+            <PracticeMetronomePanel metronome={metronome} />
+          ) : (
+            <>
+              {/* Compact Drill switch inside Trainer (locks current case for repeat reps) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={drillMode}
+                    onClick={() => {
+                      setDrillMode(prev => {
+                        const next = !prev;
+                        if (!next) setDrillReps([]);
+                        return next;
+                      });
+                    }}
+                    className={`min-h-[36px] px-2.5 text-xs font-semibold rounded-[var(--t-radius-btn)] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                      drillMode ? 't-btn-accent-soft' : 't-well-btn t-muted'
+                    }`}
+                  >
+                    <Repeat className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Drill</span>
+                  </button>
+
+                  {drillMode && (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[11px] font-mono font-medium t-muted tabular-nums truncate">
+                        Rep {drillStats.count}
+                        {drillStats.bestMs !== null ? ` · Best ${formatDurationMs(drillStats.bestMs)}` : ''}
+                      </span>
+                      {drillStats.count > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setDrillReps([])}
+                          aria-label="Reset drill reps"
+                          className="t-btn-secondary h-7 min-h-0 px-2 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                          <span>Reset</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {drillMode && drillStats.count > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-1 text-[11px] font-mono t-muted tabular-nums">
+                    <span>Last {formatDurationMs(drillStats.lastMs)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Best {formatDurationMs(drillStats.bestMs)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Avg {formatDurationMs(drillStats.avgMs)}</span>
+                  </div>
+                )}
+              </div>
+
+              {timerEnabled && (
             <div className="space-y-2">
               <div
                 role="button"
@@ -1188,7 +1506,8 @@ export function PracticeActiveView({
                   <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <code className="font-mono text-xs sm:text-sm font-bold break-words">{displayAlg}</code>
                     <span className="text-[11px] font-medium t-muted whitespace-nowrap">
-                      {moveCount}m{rotationless ? ' · rot-free' : ''}{isPreferredOverride ? ' · pref' : ''}
+                      {moveCount}m{rotationless ? ' · rot-free' : ''}
+                      {isFavoriteOverride ? ' · fav' : isSolutionOverride ? ' · pref' : ''}
                     </span>
                   </div>
                   <button
@@ -1202,12 +1521,17 @@ export function PracticeActiveView({
                   </button>
                 </>
               ) : hintShown ? (
-                <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wide t-muted shrink-0">Hint</span>
-                  <code className="font-mono text-xs sm:text-sm font-bold break-words">
-                    {hintPreview}
-                    {hintHasMore ? ' …' : ''}
-                  </code>
+                <div className="min-w-0 flex-1 flex items-baseline justify-between gap-2">
+                  <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wide t-muted shrink-0">Hint</span>
+                    <code className="font-mono text-xs sm:text-sm font-bold break-words">
+                      {hintPreview}
+                      {hintHasMore ? ' …' : ''}
+                    </code>
+                  </div>
+                  <span className="text-[11px] font-mono font-medium t-muted tabular-nums whitespace-nowrap shrink-0">
+                    {revealedMoveCount} / {solveMoves.length}
+                  </span>
                 </div>
               ) : (
                 <span className="text-xs t-muted w-full text-center">
@@ -1217,37 +1541,53 @@ export function PracticeActiveView({
             </div>
           </div>
 
-          {/* Self-grade actions + real progressive Hint reveal */}
+          {/* Self-grade actions + progressive Hint +1 reveal */}
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => handleGradeClick('correct')}
-              className="t-btn-primary min-h-[44px] px-2 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="pr-btn-gotit min-h-[44px] px-2 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Got It</span>
             </button>
             <button
               type="button"
-              disabled={revealed || hintShown}
+              disabled={revealed || solveMoves.length === 0}
               onClick={handleHintClick}
               aria-pressed={hintShown}
-              className={`min-h-[44px] px-2 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                hintShown ? 't-btn-accent-soft' : 't-btn-secondary'
+              aria-label={
+                hintShown && !revealed
+                  ? `Reveal next hint move (${revealedMoveCount} of ${solveMoves.length})`
+                  : 'Reveal first move hint'
+              }
+              className={`pr-btn-hint min-h-[44px] px-1.5 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
+                hintShown && !revealed ? 'is-active' : ''
               }`}
             >
               <HelpCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{hintShown ? 'Hinted' : 'Hint'}</span>
+              {hintShown && !revealed ? (
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <span>Hint +1</span>
+                  <span className="font-mono text-[10px] sm:text-[11px] opacity-80">
+                    {revealedMoveCount}/{solveMoves.length}
+                  </span>
+                </span>
+              ) : (
+                <span>Hint</span>
+              )}
             </button>
             <button
               type="button"
               onClick={() => handleGradeClick('incorrect')}
-              className="t-btn-secondary min-h-[44px] px-2 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="pr-btn-missed min-h-[44px] px-2 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <X className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Missed</span>
             </button>
           </div>
+            </>
+          )}
         </section>
       </div>
     </div>

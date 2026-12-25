@@ -216,14 +216,35 @@ export function filterPracticeItems(
   });
 }
 
+function getAlgMetaPrefix(item: PracticeCaseItem): string {
+  const itemKey = item.kind === 'core' ? `std-${item.caseNo}` : `adv-${item.caseId}`;
+  return `${itemKey}|${item.slot}|`;
+}
+
 export function resolvePracticeSolution(
   item: PracticeCaseItem,
-  state: Pick<AppState, 'preferred'>,
+  state: Pick<AppState, 'preferred'> & {algMeta?: AppState['algMeta']},
 ): string {
-  const preferred = state.preferred?.[item.key];
-  if (typeof preferred === 'string' && preferred.trim().length > 0) {
-    return preferred.trim();
+  const preferredRaw = state.preferred?.[item.key];
+  const preferred =
+    typeof preferredRaw === 'string' && preferredRaw.trim().length > 0 ? preferredRaw.trim() : null;
+
+  const algMeta = state.algMeta;
+  if (algMeta && typeof algMeta === 'object') {
+    const prefix = getAlgMetaPrefix(item);
+    const favorites: string[] = [];
+    for (const [metaKey, meta] of Object.entries(algMeta)) {
+      if (!meta?.favorite || !metaKey.startsWith(prefix)) continue;
+      const alg = metaKey.slice(prefix.length).trim();
+      if (alg.length > 0) favorites.push(alg);
+    }
+    if (favorites.length > 0) {
+      if (preferred && favorites.includes(preferred)) return preferred;
+      return favorites[0];
+    }
   }
+
+  if (preferred) return preferred;
   return item.solvingAlgorithm;
 }
 

@@ -155,7 +155,7 @@ export function PracticePage({
     const picked = pickPrebakedScramble(variants, fullAlg, activeEntry.auf, cardSerial + currentIndex);
     if (picked) return picked;
     return combineSetupWithAuf(activeEntry.item.scrambleSetup, activeEntry.auf);
-  }, [activeEntry, cardSerial, currentIndex, state.preferred]);
+  }, [activeEntry, cardSerial, currentIndex, state.preferred, state.algMeta]);
 
   const advanceNext = useCallback(() => {
     if (deck.length === 0) return;
@@ -170,7 +170,7 @@ export function PracticePage({
   }, [deck.length, currentIndex, filteredItems, items, rebuildDeck, state.practice.order, onToast]);
 
   const handleGrade = useCallback(
-    (result: AttemptResult, durationMs: number | null, revealed: boolean) => {
+    (result: AttemptResult, durationMs: number | null, revealed: boolean, stayOnCard = false) => {
       if (!activeEntry) return;
       onRecordAttempt({
         item: activeEntry.item,
@@ -195,7 +195,9 @@ export function PracticePage({
           at,
         },
       ]);
-      advanceNext();
+      if (!stayOnCard) {
+        advanceNext();
+      }
     },
     [activeEntry, onRecordAttempt, advanceNext],
   );

@@ -122,17 +122,36 @@ describe('practiceScrambles dataset & helpers', () => {
     expect(weakKeys.has(makeSlotKey(2, 'Front Right'))).toBe(false);
   });
 
-  it('prefers saved user preferred algorithm over default solving_algorithm', () => {
+  it('resolves favorite first, then preferred, then default solving_algorithm for Core and Advanced cases', () => {
     const items = buildPracticeDeckItems(loadDataset());
     const core = items.find(i => i.kind === 'core' && i.caseNo === 1 && i.slot === 'Front Right')!;
     const adv = items.find(i => i.kind === 'advanced' && i.caseId === '1' && i.slot === 'Front Right')!;
     const state = getDefaultState();
 
+    // Default when neither preferred nor favorite is set
     expect(resolvePracticeSolution(core, state)).toBe(core.solvingAlgorithm);
+    expect(resolvePracticeSolution(adv, state)).toBe(adv.solvingAlgorithm);
+
+    // Preferred beats default
     state.preferred[core.key] = "y' U R' U' R";
     state.preferred[adv.key] = "R U2 R'";
-
     expect(resolvePracticeSolution(core, state)).toBe("y' U R' U' R");
+    expect(resolvePracticeSolution(adv, state)).toBe("R U2 R'");
+
+    // Favorite beats preferred
+    state.algMeta = {
+      [`std-${core.caseNo}|${core.slot}|R' F R F'`]: {favorite: true},
+      [`adv-${adv.caseId}|${adv.slot}|U' F' U F`]: {favorite: true},
+    };
+    expect(resolvePracticeSolution(core, state)).toBe("R' F R F'");
+    expect(resolvePracticeSolution(adv, state)).toBe("U' F' U F");
+
+    // When multiple favorites exist, the preferred one wins
+    state.algMeta[`std-${core.caseNo}|${core.slot}|y' U R' U' R`] = {favorite: true};
+    expect(resolvePracticeSolution(core, state)).toBe("y' U R' U' R");
+
+    // Unfavorited meta entry does not override preferred
+    state.algMeta[`adv-${adv.caseId}|${adv.slot}|U' F' U F`] = {favorite: false};
     expect(resolvePracticeSolution(adv, state)).toBe("R U2 R'");
   });
 

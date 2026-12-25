@@ -1422,3 +1422,160 @@ header.t-nav>div>div:last-child button,header.t-nav .pwa-hdr-btn{min-width:44px;
 /* Hide all scrollbars globally while preserving scrolling */
 html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+/* Practice lookahead metronome beat pulse & BPM slider */
+.pr-beat-shell{
+  position:relative;
+  width:48px;
+  height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.pr-beat-core{
+  width:18px;
+  height:18px;
+  border-radius:9999px;
+  background:color-mix(in srgb,var(--t-text-muted,#64748b) 42%,transparent);
+  transition:background-color 160ms ease,transform 160ms ease;
+}
+.pr-beat-core.is-running{
+  background:var(--t-accent,#3b82f6);
+}
+.pr-beat-ring{
+  position:absolute;
+  inset:4px;
+  border-radius:9999px;
+  border:2px solid color-mix(in srgb,var(--t-text-muted,#64748b) 28%,transparent);
+  opacity:0.7;
+  transform:scale(0.76);
+  pointer-events:none;
+}
+.pr-beat-ring.is-running{
+  border-color:var(--t-accent,#3b82f6);
+}
+.pr-beat-ring.is-pulsing{
+  animation:prBeatPulse var(--pr-beat-duration,260ms) cubic-bezier(0.16,1,0.3,1) forwards;
+}
+@keyframes prBeatPulse{
+  0%{transform:scale(0.68);opacity:0.95}
+  100%{transform:scale(1.18);opacity:0.15}
+}
+@media (prefers-reduced-motion:reduce){
+  .pr-beat-ring.is-pulsing{
+    animation:prBeatPulseReduced var(--pr-beat-duration,200ms) ease-out forwards;
+  }
+  @keyframes prBeatPulseReduced{
+    0%{opacity:1}
+    100%{opacity:0.25}
+  }
+}
+.pr-bpm-slider{
+  -webkit-appearance:none;
+  appearance:none;
+  height:6px;
+  border-radius:9999px;
+  background:color-mix(in srgb,var(--t-text-muted,#64748b) 28%,transparent);
+  outline:none;
+}
+.pr-bpm-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:22px;
+  height:22px;
+  border-radius:9999px;
+  background:var(--t-accent,#3b82f6);
+  border:2px solid var(--t-surface-solid,#0b0d12);
+  box-shadow:0 1px 4px rgba(0,0,0,0.35);
+  cursor:pointer;
+}
+.pr-bpm-slider::-moz-range-thumb{
+  width:22px;
+  height:22px;
+  border-radius:9999px;
+  background:var(--t-accent,#3b82f6);
+  border:2px solid var(--t-surface-solid,#0b0d12);
+  box-shadow:0 1px 4px rgba(0,0,0,0.35);
+  cursor:pointer;
+}
+.pr-bpm-slider:focus-visible{
+  box-shadow:0 0 0 2px var(--t-accent,#3b82f6);
+}
+.pr-btn-gotit,
+.pr-btn-missed,
+.pr-btn-hint{
+  border-radius:var(--t-radius-btn);
+  border:1px solid transparent;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  transition:background-color 140ms ease,border-color 140ms ease,filter 140ms ease,transform 120ms ease,opacity 140ms ease;
+}
+.pr-btn-gotit{
+  background:rgba(16,185,129,0.16);
+  border-color:rgba(16,185,129,0.38);
+  color:#065f46;
+}
+.pr-btn-gotit:hover:not(:disabled){
+  background:rgba(16,185,129,0.24);
+  border-color:rgba(16,185,129,0.58);
+}
+.pr-btn-missed{
+  background:rgba(244,63,94,0.16);
+  border-color:rgba(244,63,94,0.38);
+  color:#9f1239;
+}
+.pr-btn-missed:hover:not(:disabled){
+  background:rgba(244,63,94,0.24);
+  border-color:rgba(244,63,94,0.58);
+}
+.pr-btn-hint{
+  background:linear-gradient(125deg,rgba(16,185,129,0.18) 0%,rgba(245,158,11,0.14) 50%,rgba(244,63,94,0.18) 100%);
+  border-color:rgba(148,163,184,0.38);
+  color:var(--t-text,#0f172a);
+}
+.pr-btn-hint:hover:not(:disabled){
+  background:linear-gradient(125deg,rgba(16,185,129,0.26) 0%,rgba(245,158,11,0.2) 50%,rgba(244,63,94,0.26) 100%);
+  border-color:rgba(148,163,184,0.58);
+}
+.pr-btn-hint.is-active{
+  background:linear-gradient(125deg,rgba(16,185,129,0.26) 0%,rgba(245,158,11,0.2) 50%,rgba(244,63,94,0.26) 100%);
+  border-color:rgba(245,158,11,0.52);
+}
+[data-mode=dark] .pr-btn-gotit{
+  background:rgba(16,185,129,0.18);
+  border-color:rgba(52,211,153,0.42);
+  color:#a7f3d0;
+}
+[data-mode=dark] .pr-btn-gotit:hover:not(:disabled){
+  background:rgba(16,185,129,0.28);
+  border-color:rgba(52,211,153,0.65);
+}
+[data-mode=dark] .pr-btn-missed{
+  background:rgba(244,63,94,0.18);
+  border-color:rgba(251,113,133,0.42);
+  color:#fecdd3;
+}
+[data-mode=dark] .pr-btn-missed:hover:not(:disabled){
+  background:rgba(244,63,94,0.28);
+  border-color:rgba(251,113,133,0.65);
+}
+[data-mode=dark] .pr-btn-hint{
+  background:linear-gradient(125deg,rgba(16,185,129,0.22) 0%,rgba(245,158,11,0.16) 50%,rgba(244,63,94,0.22) 100%);
+  border-color:rgba(226,232,240,0.28);
+  color:#f8fafc;
+}
+[data-mode=dark] .pr-btn-hint:hover:not(:disabled){
+  background:linear-gradient(125deg,rgba(16,185,129,0.32) 0%,rgba(245,158,11,0.24) 50%,rgba(244,63,94,0.32) 100%);
+  border-color:rgba(226,232,240,0.48);
+}
+[data-mode=dark] .pr-btn-hint.is-active{
+  background:linear-gradient(125deg,rgba(16,185,129,0.3) 0%,rgba(245,158,11,0.24) 50%,rgba(244,63,94,0.3) 100%);
+  border-color:rgba(251,191,36,0.52);
+}
+.pr-btn-gotit:focus-visible,
+.pr-btn-missed:focus-visible,
+.pr-btn-hint:focus-visible{
+  outline:2px solid var(--t-accent,#10b981);
+  outline-offset:2px;
+}
+

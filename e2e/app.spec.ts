@@ -154,4 +154,143 @@ test.describe('F2L Flow current app', () => {
       return nextTokens.join(' ');
     }).not.toBe(initialScramble);
   });
+
+  test('Practice progressive Hint shows Hint +1 counter and Drill switch repeats the same case', async ({page}) => {
+    await boot(page, errors);
+    await page.getByRole('button', {name: 'Practice', exact: true}).last().click();
+
+    const active = page.locator('.pr-active-screen');
+    const hintBtn = active.getByRole('button', {name: /hint/i});
+    const showBtn = active.getByRole('button', {name: 'Show Solution'});
+    await expect(showBtn).toBeVisible();
+
+    // First click switches label to Hint +1 with counter and reveals 1 move
+    await hintBtn.click();
+    await expect(hintBtn).toContainText('Hint +1');
+    await expect(hintBtn).toContainText(/^Hint \+1\s*1\/\d+$/);
+    await expect(active.getByText(/^1 \/ \d+$/)).toBeVisible();
+
+    // Keep clicking until Show Solution flips to Hide Solution
+    for (let i = 0; i < 20; i += 1) {
+      if (await active.getByRole('button', {name: 'Hide Solution'}).isVisible().catch(() => false)) {
+        break;
+      }
+      await hintBtn.click();
+    }
+
+    await expect(active.getByRole('button', {name: 'Hide Solution'})).toBeVisible();
+    await expect(hintBtn).toBeDisabled();
+
+    // Hiding resets progress so user can re-quiz from move 1
+    await active.getByRole('button', {name: 'Hide Solution'}).click();
+    await expect(active.getByRole('button', {name: 'Show Solution'})).toBeVisible();
+    await expect(hintBtn).toBeEnabled();
+    await expect(hintBtn).toContainText('Hint');
+
+    // Enable Drill switch, grade Got It twice, confirm same case stays locked and rep count increments
+    const scrambleGrid = active.locator('.font-mono .grid').first();
+    const lockedScramble = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean).join(' ');
+    const drillSwitch = active.getByRole('switch', {name: 'Drill'});
+    await drillSwitch.click();
+    await expect(drillSwitch).toHaveAttribute('aria-checked', 'true');
+    await expect(active.getByText('Rep 0')).toBeVisible();
+
+    await active.getByRole('button', {name: 'Got It'}).click();
+    await expect(active.getByText('Rep 1')).toBeVisible();
+    const afterRep1 = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean).join(' ');
+    expect(afterRep1).toBe(lockedScramble);
+
+    await active.getByRole('button', {name: 'Missed'}).click();
+    await expect(active.getByText('Rep 2')).toBeVisible();
+
+    await active.getByRole('button', {name: 'Reset drill reps'}).click();
+    await expect(active.getByText('Rep 0')).toBeVisible();
+  });
+
+  test('Practice Lookahead Trainer defaults to Cube Net, shows tab icons, and uses dedicated Options', async ({page}) => {
+    await boot(page, errors);
+    await page.getByRole('button', {name: 'Practice', exact: true}).last().click();
+
+    const active = page.locator('.pr-active-screen');
+    const modeTabs = page.getByRole('tablist', {name: 'Practice tool mode'});
+    await expect(modeTabs).toBeVisible();
+    // Both mode tabs display icons
+    await expect(modeTabs.getByRole('tab', {name: 'Trainer'}).locator('svg')).toBeVisible();
+    await expect(modeTabs.getByRole('tab', {name: /Metronome/}).locator('svg')).toBeVisible();
+    await modeTabs.getByRole('tab', {name: /Metronome/}).click();
+
+    // Header shows Lookahead Trainer (no F2L-X or FR badge), Case disappears, compact New appears
+    await expect(active.getByText('Lookahead Trainer', {exact: true})).toBeVisible();
+    await expect(active.getByText('Full Scramble', {exact: true})).toHaveCount(0);
+    await expect(active.getByText(/^F2L-\d+$/)).toHaveCount(0);
+    await expect(active.getByText(/^(FR|FL|BR|BL)$/)).toHaveCount(0);
+    await expect(page.getByRole('button', {name: /Open .* walkthrough/i})).toHaveCount(0);
+
+    // Defaults directly to 2D Cube Net preview
+    await expect(active.getByRole('img', {name: /2D unfolded cube net/i})).toBeVisible();
+
+    const newBtn = page.getByRole('button', {name: 'Generate new scramble'});
+    await expect(newBtn).toHaveText('New');
+
+    const scrambleGrid = active.locator('.font-mono .grid').first();
+    const initialMoves = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean);
+    expect(initialMoves).toHaveLength(20);
+
+    await newBtn.click();
+    await expect.poll(async () => {
+      const nextMoves = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean);
+      return nextMoves.join(' ');
+    }).not.toBe(initialMoves.join(' '));
+
+    const panel = page.getByLabel('Lookahead metronome controls');
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText('1.5 TPS')).toBeVisible();
+    // Pause-free presets & footer haptic switch are removed
+    await expect(panel.getByRole('group', {name: 'BPM presets'})).toHaveCount(0);
+    await expect(panel.getByRole('switch', {name: /Haptic/i})).toHaveCount(0);
+
+    // Dedicated Metronome Options popover (Cube Net default, Scramble length, Haptic pulse)
+    await page.getByRole('button', {name: 'Lookahead Trainer options'}).click();
+    const menu = page.getByRole('menu', {name: 'Metronome options'});
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('radio', {name: 'Cube Net'})).toHaveAttribute('aria-checked', 'true');
+
+    await menu.getByRole('radio', {name: '25'}).click();
+    await expect.poll(async () => {
+      const moves = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean);
+      return moves.length;
+    }).toBe(25);
+
+    const hapticSwitch = menu.getByRole('switch', {name: 'Haptic pulse'});
+    await hapticSwitch.click();
+    await expect(hapticSwitch).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+
+    // Type a BPM above 240 directly
+    const bpmInput = panel.getByRole('textbox', {name: 'BPM'});
+    await bpmInput.fill('360');
+    await bpmInput.press('Enter');
+    await expect(bpmInput).toHaveValue('360');
+    await expect(panel.getByText('6.0 TPS')).toBeVisible();
+
+    // Switch tick voice to Silent for visual-only check
+    const voiceGroup = panel.getByRole('radiogroup', {name: 'Metronome tick sound'});
+    await voiceGroup.getByRole('radio', {name: 'Silent'}).click();
+    await expect(voiceGroup.getByRole('radio', {name: 'Silent'})).toHaveAttribute('aria-checked', 'true');
+    await expect(panel.getByText('Visual pulse only')).toBeVisible();
+
+    // Start metronome and verify it stays active while returning to Trainer mode
+    await panel.getByRole('button', {name: 'Start metronome'}).click();
+    await expect(panel.getByRole('button', {name: 'Stop metronome'})).toBeVisible();
+
+    await modeTabs.getByRole('tab', {name: 'Trainer'}).click();
+    await expect(modeTabs.getByRole('tab', {name: 'Metronome · 360'})).toBeVisible();
+    await expect(page.getByRole('button', {name: /Open .* walkthrough/i})).toBeVisible();
+
+    // Return and stop cleanly
+    await modeTabs.getByRole('tab', {name: 'Metronome · 360'}).click();
+    await panel.getByRole('button', {name: 'Stop metronome'}).click();
+    await expect(panel.getByRole('button', {name: 'Start metronome'})).toBeVisible();
+  });
 });
