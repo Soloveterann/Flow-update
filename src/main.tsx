@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import './splash.css';
 import './styles/index.css';
 import {App} from './App';
+import {AppErrorBoundary} from './components/AppErrorBoundary';
 import {SmartCubeProvider} from './state/SmartCubeContext';
 
 const MINIMUM_SPLASH_MS = 700;
@@ -38,9 +39,11 @@ const rootElement = document.getElementById('root');
 if (rootElement) {
   createRoot(rootElement).render(
     <StrictMode>
-      <SmartCubeProvider>
-        <App />
-      </SmartCubeProvider>
+      <AppErrorBoundary>
+        <SmartCubeProvider>
+          <App />
+        </SmartCubeProvider>
+      </AppErrorBoundary>
     </StrictMode>,
   );
   rootElement.setAttribute('data-f2l-runtime-mounted', 'true');

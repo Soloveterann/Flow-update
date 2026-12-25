@@ -19,7 +19,8 @@ const CHANGELOG_ITEMS: Array<{version: string; date: string; highlights: string[
     highlights: [
       'Home summarizes learned core cases and offers quick access to case details.',
       'Cases includes all 41 core cases, optional advanced pairs, and a Notation Guide.',
-      'Case details provide interactive 3D walkthroughs, algorithm alternatives and comparison, custom algorithms, favourites, notes, and learning status.',
+      'Case details provide interactive 3D walkthroughs, algorithm alternatives, custom algorithms, favourites, notes, and learning status.',
+      'Practice delivers pre-baked rotationless scrambles, optional 3D preview, built-in timer (on by default with 15s inspection mode), and configurable filters.',
       'Settings includes appearance and feedback options, JSON backup and restore, and offline installation support.',
     ],
   },
@@ -156,7 +157,7 @@ export function BackupAboutSection({
             <p className="text-xs t-muted">Browse 41 core F2L cases across four slot positions, view interactive 3D walkthroughs, practice algorithms, and review your saved progress.</p>
           </div>
           <span className="t-well px-3 py-1.5 text-xs font-mono font-bold t-accent tabular-nums">
-            v2.0 · Schema v{state.schemaVersion ?? 2}
+            v2.0.0 · Schema v{state.schemaVersion ?? 4}
           </span>
         </div>
 

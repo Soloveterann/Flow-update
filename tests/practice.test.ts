@@ -175,6 +175,16 @@ describe('practiceScrambles dataset & helpers', () => {
     const normalized = normalizeState({page: 'practice'});
     expect(normalized.page).toBe('practice');
   });
+
+  it('defaults practice timer to on and migrates pre-v4 sessions once while preserving explicit Off at v4', () => {
+    expect(getDefaultState().practice.timer).toBe(true);
+    const migratedFromV3 = normalizeState({schemaVersion: 3, practice: {timer: false}});
+    expect(migratedFromV3.schemaVersion).toBe(4);
+    expect(migratedFromV3.practice.timer).toBe(true);
+
+    const explicitOffV4 = normalizeState({schemaVersion: 4, practice: {timer: false}});
+    expect(explicitOffV4.practice.timer).toBe(false);
+  });
 });
 
 describe('disguisedScramble generator', () => {

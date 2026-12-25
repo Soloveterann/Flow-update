@@ -26,10 +26,22 @@ if (!distStats?.isDirectory()) {
   throw new Error('dist/ does not exist. Run `npm run build` first.');
 }
 
-const files = await listFiles(distRoot);
-if (!files.some(file => path.relative(distRoot, file) === 'index.html')) {
+const PRECACHE_EXCLUDE_PATTERNS = [
+  /^assets\/puzzles-dynamic-(?!3x3x3-)/,
+  /^assets\/big-puzzle-orientation-/,
+  /^og-image\.jpg$/,
+];
+
+const allFiles = await listFiles(distRoot);
+if (!allFiles.some(file => path.relative(distRoot, file) === 'index.html')) {
   throw new Error('dist/index.html is missing; cannot build the offline precache.');
 }
+
+const files = allFiles.filter(file => {
+  const relativePath = path.relative(distRoot, file).split(path.sep).join('/');
+  return !PRECACHE_EXCLUDE_PATTERNS.some(pattern => pattern.test(relativePath));
+});
+const excludedCount = allFiles.length - files.length;
 
 const digest = createHash('sha256');
 for (const file of files) {
@@ -99,4 +111,4 @@ self.addEventListener('fetch', event => {
 
 await writeFile(workerPath, serviceWorker);
 const totalBytes = (await Promise.all(files.map(file => stat(file)))).reduce((sum, fileStat) => sum + fileStat.size, 0);
-console.log(`Generated dist/sw.js: ${files.length} files, ${(totalBytes / (1024 * 1024)).toFixed(2)} MiB precached, cache ${cacheName}.`);
+console.log(`Generated dist/sw.js: ${files.length} files (${excludedCount} excluded), ${(totalBytes / (1024 * 1024)).toFixed(2)} MiB precached, cache ${cacheName}.`);

@@ -125,43 +125,7 @@ function isInputFocused(target: EventTarget | null): boolean {
   return Boolean(target.closest('[role="dialog"]'));
 }
 
-function splitIntoThreeBalancedRows(seq: string): string[][] {
-  const tokens = seq.trim().split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return [];
-  if (tokens.length <= 3) return [tokens];
 
-  const base = Math.floor(tokens.length / 3);
-  const remainder = tokens.length % 3;
-  const rows: string[][] = [];
-  let cursor = 0;
-
-  for (let i = 0; i < 3; i += 1) {
-    const count = base + (i < remainder ? 1 : 0);
-    rows.push(tokens.slice(cursor, cursor + count));
-    cursor += count;
-  }
-
-  return rows;
-}
-
-const SCRAMBLE_GRID_COLS: Record<number, string> = {
-  1: 'grid-cols-1',
-  2: 'grid-cols-2',
-  3: 'grid-cols-3',
-  4: 'grid-cols-4',
-  5: 'grid-cols-5',
-  6: 'grid-cols-6',
-  7: 'grid-cols-7',
-  8: 'grid-cols-8',
-  9: 'grid-cols-9',
-  10: 'grid-cols-10',
-};
-
-const SCRAMBLE_TOKEN_WIDTH: Record<number, string> = {
-  1: 'w-[1ch]',
-  2: 'w-[2ch]',
-  3: 'w-[3ch]',
-};
 
 export interface PracticeActiveViewProps {
   state: AppState;
@@ -551,20 +515,10 @@ export function PracticeActiveView({
   const hintCount = solveMoves.length <= 4 ? Math.min(2, solveMoves.length) : 3;
   const hintPreview = useMemo(() => solveMoves.slice(0, hintCount).join(' '), [solveMoves, hintCount]);
   const hintHasMore = hintCount < solveMoves.length;
-  const scrambleRows = useMemo(
-    () => (displayScramble ? splitIntoThreeBalancedRows(displayScramble) : []),
+  const scrambleTokens = useMemo(
+    () => (displayScramble ? displayScramble.trim().split(/\s+/).filter(Boolean) : []),
     [displayScramble],
   );
-  const maxScrambleCols = useMemo(
-    () => scrambleRows.reduce((max, row) => Math.max(max, row.length), 1),
-    [scrambleRows],
-  );
-  const maxTokenLen = useMemo(
-    () => scrambleRows.reduce((max, row) => row.reduce((m, tok) => Math.max(m, tok.length), max), 1),
-    [scrambleRows],
-  );
-  const scrambleGridColsClass = SCRAMBLE_GRID_COLS[Math.min(maxScrambleCols, 10)] ?? 'grid-cols-6';
-  const scrambleTokenWidthClass = SCRAMBLE_TOKEN_WIDTH[Math.min(maxTokenLen, 3)] ?? 'w-[3ch]';
 
   const focusSlots = useMemo(
     () => getTargetSolveSlotCached(canonicalSetup, item.slot, displayAlg),
@@ -596,7 +550,7 @@ export function PracticeActiveView({
   const showBlindOverlay = strictBlind && !blindUnmasked && !revealed;
 
   return (
-    <div className="pr-active-screen max-w-lg mx-auto w-full">
+    <div className="pr-active-screen max-w-xl mx-auto w-full">
       {/* Compact top bar: case badge + live stats + Options popover */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -633,7 +587,7 @@ export function PracticeActiveView({
             <div
               role="menu"
               aria-label="Practice options"
-              className="t-card absolute right-0 top-full mt-2 w-[min(92vw,310px)] max-h-[75dvh] overflow-y-auto p-3.5 z-40 space-y-3.5 shadow-xl"
+              className="t-card-solid absolute right-0 top-full mt-2 w-[min(92vw,310px)] max-h-[75dvh] overflow-y-auto p-3.5 z-50 space-y-3.5 shadow-xl"
             >
               {/* Scope selector: All / Core / Advanced (no counts) */}
               <div className="space-y-1.5">
@@ -883,61 +837,56 @@ export function PracticeActiveView({
       </div>
 
       {/* Unified scramble + compact orbitable 3D cube card */}
-      <section className="t-card p-1.5 flex items-stretch gap-2">
-        <div className="flex-1 min-w-0 px-0.5 py-0.5 flex flex-col justify-between gap-1.5">
-          <div className="t-well w-full px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-[var(--t-radius-btn)] font-mono text-[11.5px] sm:text-[13.5px] font-bold tracking-normal select-all leading-tight space-y-0.5 overflow-x-auto">
+      <section className="t-card p-2 sm:p-2.5 flex items-stretch gap-2.5 sm:gap-3">
+        <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+          <div className="t-well w-full flex-1 flex items-center px-2.5 py-2 sm:px-3.5 sm:py-3 rounded-[var(--t-radius-btn)] font-mono text-[13.5px] sm:text-[15px] font-bold tracking-normal select-all leading-snug">
             {scrambleLoading || !displayScramble ? (
               <span className="t-muted font-medium text-xs">Generating scramble…</span>
             ) : (
-              scrambleRows.map((row, rowIdx) => (
-                <div key={rowIdx} className={`grid ${scrambleGridColsClass} gap-x-0.5 w-full items-center`}>
-                  {row.map((move, moveIdx) => (
-                    <span
-                      key={moveIdx}
-                      className={`justify-self-center inline-block ${scrambleTokenWidthClass} text-left whitespace-nowrap`}
-                    >
-                      {move}
-                    </span>
-                  ))}
-                </div>
-              ))
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5ch,1fr))] gap-x-1 gap-y-1.5 w-full items-center">
+                {scrambleTokens.map((move, moveIdx) => (
+                  <span key={`${moveIdx}-${move}`} className="text-left whitespace-nowrap tabular-nums">
+                    {move}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-1 w-full">
+          <div className="grid grid-cols-3 gap-1.5 w-full">
             <button
               type="button"
               disabled={!displayScramble}
               onClick={() => displayScramble && onCopyText(displayScramble)}
               aria-label="Copy scramble"
-              className="t-btn-secondary w-full h-6 min-h-0 px-1.5 text-[10px] font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-45"
+              className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
             >
-              <Copy className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+              <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
               <span>Copy</span>
             </button>
             <button
               type="button"
               onClick={() => onOpenCaseDetail(item)}
               aria-label={`Open ${item.label} walkthrough`}
-              className="t-btn-secondary w-full h-6 min-h-0 px-1.5 text-[10px] font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+              <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
               <span>Case</span>
             </button>
             <button
               type="button"
               onClick={onSkip}
               aria-label="Next case"
-              className="t-btn-secondary w-full h-6 min-h-0 px-1.5 text-[10px] font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="t-btn-secondary w-full h-8 sm:h-9 min-h-0 px-2 text-[11px] sm:text-xs font-semibold leading-none whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>Next</span>
-              <SkipForward className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+              <SkipForward className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {!hideCube && (
-          <div className="w-[108px] sm:w-[136px] shrink-0">
+          <div className="w-[132px] sm:w-[168px] shrink-0">
             <CubeStage
               activeSlot={item.slot}
               crossColor={state.crossColor}
@@ -945,7 +894,7 @@ export function PracticeActiveView({
               focusSlots={focusSlots}
               sequence={cubeSequence}
               speed={1}
-              heightClass="h-[108px] sm:h-[136px]"
+              heightClass="h-[132px] sm:h-[168px]"
               hideControlsBar
               showActiveSlotLabel={false}
               hideOrbitHint

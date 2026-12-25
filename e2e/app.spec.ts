@@ -104,6 +104,54 @@ test.describe('F2L Flow current app', () => {
     await expect(page.getByRole('button', {name: 'Export Backup (.json)'})).toBeVisible();
     await expect(page.getByRole('button', {name: 'Restore from File'})).toBeVisible();
     await expect(page.getByRole('heading', {name: 'About F2L Flow'})).toBeVisible();
+    await expect(page.getByText(/v2\.0\.0/).first()).toBeVisible();
+    await expect(page.getByText(/algorithm alternatives and comparison/i)).toHaveCount(0);
     await expect(page.getByText(/Coaching Hub|Coaching Insights|Pair planning|Hidden-Piece Deduction|Algorithm recall|solve consistency|Ao5|Ao12|daily rep goal|progress card/i)).toHaveCount(0);
+  });
+
+  test('Practice loads rotationless scrambles, opens Options cleanly, toggles Timer, and advances cases', async ({page}) => {
+    await boot(page, errors);
+    await page.getByRole('button', {name: 'Practice', exact: true}).last().click();
+
+    const active = page.locator('.pr-active-screen');
+    await expect(active).toBeVisible();
+
+    const scrambleGrid = active.locator('.font-mono .grid').first();
+    await expect(scrambleGrid).toBeVisible();
+    const initialTokens = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean);
+    expect(initialTokens.length).toBeGreaterThanOrEqual(4);
+    for (const token of initialTokens) {
+      expect(token).not.toMatch(/^[xyz]/i);
+    }
+
+    // Timer defaults to On
+    await expect(page.getByRole('button', {name: /Hold to arm timer/i})).toBeVisible();
+
+    // Options popover floats cleanly without being trapped in flow
+    await page.getByRole('button', {name: 'Practice options and filters'}).click();
+    const menu = page.getByRole('menu', {name: 'Practice options'});
+    await expect(menu).toBeVisible();
+    const position = await menu.evaluate(el => window.getComputedStyle(el).position);
+    expect(position).toBe('absolute');
+
+    const timerGroup = menu.getByRole('radiogroup', {name: 'Timer mode'});
+    await expect(timerGroup.getByRole('radio', {name: 'Timer'})).toHaveAttribute('aria-checked', 'true');
+    await timerGroup.getByRole('radio', {name: 'Off'}).click();
+    await expect(timerGroup.getByRole('radio', {name: 'Off'})).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('button', {name: /Hold to arm timer/i})).toHaveCount(0);
+
+    await timerGroup.getByRole('radio', {name: 'Timer'}).click();
+    await expect(timerGroup.getByRole('radio', {name: 'Timer'})).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(page.getByRole('button', {name: /Hold to arm timer/i})).toBeVisible();
+
+    // Advance to the next case and confirm the scramble updates
+    const initialScramble = initialTokens.join(' ');
+    await page.getByRole('button', {name: 'Next case'}).click();
+    await expect.poll(async () => {
+      const nextTokens = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean);
+      return nextTokens.join(' ');
+    }).not.toBe(initialScramble);
   });
 });

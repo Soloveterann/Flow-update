@@ -6,7 +6,8 @@ A local-first CFOP F2L case reference and learning app.
 
 - **Home:** a suggested next case and a quick way to resume where you left off.
 - **Cases:** 41 core F2L cases across four slot positions, plus advanced cases.
-- **Case details:** 3D walkthroughs, move counts, side-by-side algorithm comparison, custom algorithms, favourites, comfort ratings, notes and learning status.
+- **Case details:** 3D walkthroughs, move counts, algorithm alternatives, custom algorithms, favourites, comfort ratings, notes and learning status.
+- **Practice:** pre-baked rotationless scrambles across core and advanced cases, optional 3D preview, built-in timer (on by default, with optional 15s inspection), blind recall, random AUF, and subgroup/status filters.
 - **Notation Guide:** learn what each move means.
 - **Settings:** themes and light/dark mode, cross colour, sound and haptics, keyboard shortcuts, and JSON backup and restore.
 - **Smart cube (optional):** Web Bluetooth support, in browsers that offer it.
@@ -35,18 +36,18 @@ Run `npm run build` before `npm run test:e2e`. Playwright starts a local Vite pr
 
 ## App structure
 
-- `index.html` is the Vite entry document. It supplies the app metadata and initial loading splash.
-- `src/main.tsx` is the production entry point. It registers the service worker, mounts the React app, and removes the splash after startup.
+- `index.html` is the Vite entry document. It supplies the app metadata, social share tags, structured data, and initial loading splash.
+- `src/main.tsx` is the production entry point. It registers the service worker, mounts the React app inside an error boundary, and removes the splash after startup.
 - `src/App.tsx` connects the main pages, navigation, dialogs, and app-level actions.
 - `src/pages/` and `src/components/` contain the page and reusable UI components. `src/state/useAppState.ts` manages app state, while `src/data/` and `src/domain/` hold data and domain logic, including local persistence.
 - `src/styles/` contains the app styles. Vite uses the React and Tailwind CSS plugins configured in `vite.config.ts`.
-- `scripts/generate-service-worker.mjs` creates a versioned service worker that precaches the production build under the GitHub Pages project path.
+- `scripts/generate-service-worker.mjs` creates a versioned service worker that precaches the production build (excluding unused non-3x3 puzzle chunks and the social share card) under the GitHub Pages project path.
 
 ## Tests
 
-`tests/` contains Vitest checks for case data, themes, algorithms, coach helpers and saved-state handling.
+`tests/` contains Vitest checks for case data, themes, algorithms, practice scrambles, coach helpers and saved-state handling.
 
-`e2e/app.spec.ts` holds Playwright browser tests for the current Home, Cases and Settings screens. The deployment workflow runs them on pushes, pull requests and manual runs; a failure blocks deployment.
+`e2e/app.spec.ts` holds Playwright browser tests for the Home, Cases, Practice and Settings screens. The deployment workflow runs them on pushes, pull requests and manual runs; a failure blocks deployment.
 
 ## Deployment
 

@@ -14,7 +14,7 @@ import {clampDailyGoal, DEFAULT_DAILY_GOAL} from './activity';
 import {getDefaultRecognitionStats, normalizeRecognitionStats} from './flashcard';
 import {normalizeSrsMap} from './srs';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export const STORAGE_KEYS = {
   STATE: 'f2lTrainerState',
@@ -84,7 +84,7 @@ export function getDefaultState(): AppState {
       streaks: {},
       mastered: {},
       order: 'fixed',
-      timer: false,
+      timer: true,
       splitTimer: false,
       paceEnabled: false,
       paceBpm: 90,
@@ -263,6 +263,7 @@ export function normalizeState(raw: unknown): AppState {
   const input = raw as Partial<AppState> & Record<string, unknown>;
   const resolved = resolveThemeAndMode(input.theme, input.colorMode, defaults.colorMode);
   const rawRecord = input as Record<string, unknown>;
+  const prevSchemaVersion = typeof rawRecord.schemaVersion === 'number' ? rawRecord.schemaVersion : 0;
   const rawPage = typeof rawRecord.page === 'string' ? rawRecord.page : undefined;
   const isLegacyGuide = rawPage === 'guide';
   const isLegacyLearn = rawPage === 'learn';
@@ -350,6 +351,7 @@ export function normalizeState(raw: unknown): AppState {
     practice: {
       ...defaults.practice,
       ...rawPractice,
+      timer: prevSchemaVersion < 4 ? true : typeof rawPractice.timer === 'boolean' ? rawPractice.timer : true,
       assisted: !!rawPractice.assisted,
       splitTimer: false,
       paceEnabled: !!rawPractice.paceEnabled,
