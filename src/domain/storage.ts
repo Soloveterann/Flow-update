@@ -267,7 +267,7 @@ export function normalizeState(raw: unknown): AppState {
   const isLegacyGuide = rawPage === 'guide';
   const isLegacyLearn = rawPage === 'learn';
   const isLegacyHomeRedirect =
-    rawPage === 'progress' || rawPage === 'complete' || rawPage === 'practice' || rawPage === 'lookahead' || rawPage === 'finger-tricks';
+    rawPage === 'progress' || rawPage === 'complete' || rawPage === 'lookahead' || rawPage === 'finger-tricks';
   const rawView =
     input.viewState && typeof input.viewState === 'object' ? (input.viewState as Partial<NonNullable<AppState['viewState']>>) : {};
   const scrollBySection: Record<string, number> = {};
@@ -310,7 +310,7 @@ export function normalizeState(raw: unknown): AppState {
       ? 'cases'
       : isLegacyHomeRedirect
         ? 'home'
-        : rawPage === 'home' || rawPage === 'cases' || rawPage === 'settings'
+        : rawPage === 'home' || rawPage === 'cases' || rawPage === 'practice' || rawPage === 'settings'
           ? rawPage
           : defaults.page;
 

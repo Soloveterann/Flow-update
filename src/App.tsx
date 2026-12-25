@@ -20,6 +20,7 @@ import {HomePage} from './pages/HomePage';
 import {useCardSpotlight} from './hooks/useCardSpotlight';
 import {LearnListPage} from './pages/LearnListPage';
 import {NotationGuidePage} from './pages/NotationGuidePage';
+import {PracticePage} from './pages/PracticePage';
 import {SettingsPage} from './pages/SettingsPage';
 
 const INVALID_NOTATION_HINT = "Not valid notation. Use moves like R U R' U2 r M x.";
@@ -70,6 +71,9 @@ export function App() {
     setHapticFeedback,
     setOperatingMode,
     updateAlgMeta,
+    setInspectionEnabled,
+    updatePracticePrefs,
+    recordPracticeAttempt,
     importBackupState,
   } = useAppState();
 
@@ -507,6 +511,21 @@ export function App() {
               onChangeMasking={setMaskingMode}
               onChangeCrossColor={setCrossColor}
               onCopyText={handleCopyText}
+            />
+          )}
+
+          {state.page === 'practice' && (
+            <PracticePage
+              state={state}
+              onOpenCase={(cNo, slot) => openCaseDetail(cNo, slot)}
+              onOpenAdvancedCase={(caseId, slot) => openAdvancedCaseDetail(caseId, slot)}
+              onChangeMasking={setMaskingMode}
+              onChangeCrossColor={setCrossColor}
+              onChangeInspectionEnabled={setInspectionEnabled}
+              onUpdatePracticePrefs={updatePracticePrefs}
+              onRecordAttempt={recordPracticeAttempt}
+              onCopyText={handleCopyText}
+              onToast={showToast}
             />
           )}
 

@@ -174,7 +174,7 @@ describe('Coach logic, starter track, efficiency & advanced visibility', () => {
     expect(fromLookahead.starterTrackSkipped).toBe(true);
     expect(fromLookahead.showAdvancedCases).toBe(true);
 
-    expect(normalizeState({page: 'practice'}).page).toBe('home');
+    expect(normalizeState({page: 'practice'}).page).toBe('practice');
     expect(normalizeState({page: 'finger-tricks'}).page).toBe('home');
     expect(normalizeState({page: 'progress'}).page).toBe('home');
     expect(normalizeState({page: 'complete'}).page).toBe('home');

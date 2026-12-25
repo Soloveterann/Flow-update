@@ -61,6 +61,8 @@ export interface CubeStageProps {
   showActiveSlotLabel?: boolean;
   /** Placement of the "Drag to orbit" hint when slot buttons are hidden */
   orbitHintPosition?: 'bottom' | 'top-left';
+  /** Hide the passive "Drag to orbit" overlay text on very compact stages */
+  hideOrbitHint?: boolean;
 }
 
 export function CubeStage({
@@ -98,6 +100,7 @@ export function CubeStage({
   onChangeStatus,
   showActiveSlotLabel = true,
   orbitHintPosition = 'bottom',
+  hideOrbitHint = false,
 }: CubeStageProps) {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
@@ -233,7 +236,7 @@ export function CubeStage({
               </div>
             )}
           </>
-        ) : (
+        ) : hideOrbitHint ? null : (
           <div
             className={`pointer-events-none absolute bottom-2.5 inset-x-3.5 flex items-center text-[11px] ${
               showActiveSlotLabel ? 'justify-between' : 'justify-center'

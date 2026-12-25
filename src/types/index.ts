@@ -4,7 +4,7 @@ export type FaceId = 'U' | 'R' | 'F' | 'D' | 'L' | 'B';
 
 export type LearnStatus = 'Not Learned' | 'Learning' | 'Learned';
 
-export type PageId = 'home' | 'cases' | 'settings' | 'guide';
+export type PageId = 'home' | 'cases' | 'practice' | 'settings' | 'guide';
 
 export type CasesTabId = 'library' | 'advanced' | 'guide';
 

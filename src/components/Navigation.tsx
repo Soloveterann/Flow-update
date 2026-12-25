@@ -7,13 +7,14 @@ import {BrandLogo} from './BrandLogo';
 import {DesktopThemeMenu} from './DesktopThemeMenu';
 
 export interface NavItem {
-  id: 'home' | 'cases';
+  id: 'home' | 'cases' | 'practice';
   label: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   {id: 'home', label: 'Home'},
   {id: 'cases', label: 'Cases'},
+  {id: 'practice', label: 'Practice'},
 ];
 
 export function PwaHeaderInstallButton() {
@@ -228,6 +229,13 @@ export function MobileNav({currentPage, onNavigate}: {currentPage: PageId; onNav
             clipRule="evenodd"
             d="M11.2 2.9a1.25 1.25 0 0 1 1.6 0l8.35 7.15a1 1 0 0 1-.65 1.76H19v7.44A1.75 1.75 0 0 1 17.25 21H6.75A1.75 1.75 0 0 1 5 19.25v-7.44H3.5a1 1 0 0 1-.65-1.76L11.2 2.9ZM9.6 15.2a2.4 2.4 0 0 1 4.8 0V21H9.6v-5.8Z"
           />
+        </svg>
+      );
+    }
+    if (id === 'practice') {
+      return (
+        <svg {...common}>
+          <path d="M9 2a1 1 0 0 0 0 2h2v1.07A7.5 7.5 0 0 0 4.5 12.5a7.5 7.5 0 1 0 15 0 7.46 7.46 0 0 0-1.7-4.76l1.02-1.02a1 1 0 1 0-1.42-1.42l-1.06 1.06A7.46 7.46 0 0 0 13 5.07V4h2a1 1 0 1 0 0-2H9Zm3 6a1 1 0 0 1 1 1v3.38l2.12 1.27a1 1 0 1 1-1.04 1.7l-2.6-1.56A1 1 0 0 1 11 13V9a1 1 0 0 1 1-1Z" />
         </svg>
       );
     }

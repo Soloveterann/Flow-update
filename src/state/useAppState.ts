@@ -2,14 +2,18 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {makeSlotKey} from '../data/slots';
 import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} from '../data/themes';
 import {getNewMilestones} from '../domain/milestones';
+import type {PracticeCaseItem} from '../domain/practiceScrambles';
 import {playFeedbackCue} from '../domain/sound';
+import {qualityFromAttempt, updateSrsCard} from '../domain/srs';
 import {clearAllStoredData, getDefaultState, loadInitialState, recordRecentCase, saveState} from '../domain/storage';
 import type {
   AlgUserMeta,
   AppState,
+  AttemptResult,
   ColorMode,
   CrossColor,
   CasesTabId,
+  HistoryEntry,
   LearnStatus,
   MaskingMode,
   MilestoneDef,
@@ -369,6 +373,87 @@ export function useAppState() {
       return {...prev, algMeta: nextMap};
     });
   }, []);
+  const setInspectionEnabled = useCallback(
+    (inspectionEnabled: boolean) => setState(prev => ({...prev, inspectionEnabled})),
+    [],
+  );
+  const updatePracticePrefs = useCallback(
+    (patch: Partial<Pick<AppState['practice'], 'timer' | 'order' | 'randomAuf' | 'strictBlind'>>) => {
+      setState(prev => ({
+        ...prev,
+        practice: {
+          ...prev.practice,
+          ...patch,
+        },
+      }));
+    },
+    [],
+  );
+  const recordPracticeAttempt = useCallback(
+    (payload: {item: PracticeCaseItem; result: AttemptResult; durationMs: number | null; revealed: boolean}) => {
+      const {item, result, durationMs, revealed} = payload;
+      const now = new Date();
+      let unlockedMastered = false;
+
+      setState(prev => {
+        const slotKey = item.key;
+        const prevStreak = prev.practice.streaks[slotKey] ?? 0;
+        const nextStreak = result === 'correct' ? prevStreak + 1 : 0;
+        const wasMastered = Boolean(prev.practice.mastered[slotKey]);
+        const nowMastered = wasMastered || nextStreak >= 3;
+        if (!wasMastered && nowMastered) unlockedMastered = true;
+
+        const nextStreaks = {...prev.practice.streaks, [slotKey]: nextStreak};
+        const nextMastered = {...prev.practice.mastered};
+        if (nowMastered) nextMastered[slotKey] = true;
+
+        const validMs = typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 0 ? Math.round(durationMs) : null;
+        const nextElapsed = validMs !== null ? [...prev.elapsed, validMs] : prev.elapsed;
+
+        let nextHistory = prev.history;
+        let nextSrs = prev.srs;
+        if (item.kind === 'core' && item.caseNo !== null) {
+          const entry: HistoryEntry = {
+            case: item.caseNo,
+            slot: item.slot,
+            result,
+            durationMs: validMs,
+            at: now.toISOString(),
+          };
+          nextHistory = [...prev.history, entry];
+          const quality = qualityFromAttempt(result !== 'incorrect', result === 'assisted' || revealed, validMs);
+          nextSrs = {
+            ...prev.srs,
+            [slotKey]: updateSrsCard(prev.srs[slotKey], quality, now),
+          };
+        }
+
+        return {
+          ...prev,
+          attempts: prev.attempts + 1,
+          correct: prev.correct + (result === 'correct' ? 1 : 0),
+          incorrect: prev.incorrect + (result === 'incorrect' ? 1 : 0),
+          reveals: prev.reveals + (revealed ? 1 : 0),
+          elapsed: nextElapsed,
+          history: nextHistory,
+          srs: nextSrs,
+          practice: {
+            ...prev.practice,
+            streaks: nextStreaks,
+            mastered: nextMastered,
+          },
+        };
+      });
+
+      const cue = unlockedMastered
+        ? 'mastered'
+        : result === 'incorrect'
+          ? 'incorrect'
+          : 'correct';
+      playFeedbackCue(cue, {sound: soundRef.current, haptic: hapticRef.current});
+    },
+    [],
+  );
   const importBackupState = useCallback((nextState: AppState) => setState(nextState), []);
   const dismissMilestone = useCallback(() => setPendingMilestone(null), []);
 
@@ -412,6 +497,9 @@ export function useAppState() {
     setHapticFeedback,
     setOperatingMode,
     updateAlgMeta,
+    setInspectionEnabled,
+    updatePracticePrefs,
+    recordPracticeAttempt,
     importBackupState,
   };
 }

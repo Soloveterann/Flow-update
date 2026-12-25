@@ -39,11 +39,11 @@ test.describe('F2L Flow current app', () => {
     await expect(page.getByRole('heading', {name: 'Quick status'})).toBeVisible();
     const mobileNavigation = page.locator('nav[aria-label="Mobile navigation"]');
     const navigationButtons = mobileNavigation.locator('button');
-    await expect(navigationButtons).toHaveCount(2);
+    await expect(navigationButtons).toHaveCount(3);
     await expect(navigationButtons.nth(0)).toContainText('Home');
     await expect(navigationButtons.nth(1)).toContainText('Cases');
+    await expect(navigationButtons.nth(2)).toContainText('Practice');
     await expect(page.getByRole('button', {name: 'Finger Tricks', exact: true})).toHaveCount(0);
-    await expect(page.getByRole('button', {name: 'Practice', exact: true})).toHaveCount(0);
     await expect(page.getByRole('button', {name: 'Progress', exact: true})).toHaveCount(0);
 
     await page.getByRole('button', {name: 'Cases', exact: true}).last().click();
