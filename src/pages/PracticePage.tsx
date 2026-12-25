@@ -2,15 +2,13 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AlertTriangle, RotateCcw} from 'lucide-react';
 import {AUF_OPTIONS, combineAlgWithAuf, combineSetupWithAuf} from '../domain/cube';
 import {
-  generateDisguisedScramble,
-  getCachedDisguisedScramble,
-} from '../domain/disguisedScramble';
-import {
   ALL_SUBGROUPS_LABEL,
   buildShuffleOrder,
   DEFAULT_PRACTICE_FILTER,
   filterPracticeItems,
+  getCachedPrebakedScrambles,
   getSubgroupOptions,
+  pickPrebakedScramble,
   resolvePracticeSolution,
   type PracticeAttemptItem,
   type PracticeCaseItem,
@@ -52,10 +50,6 @@ function assignAuf(items: PracticeCaseItem[], randomAuf: boolean): DeckEntry[] {
   }));
 }
 
-function makeScrambleCacheKey(entry: DeckEntry, serial: number, alg: string): string {
-  return `${entry.item.key}|${entry.auf}|${alg}|${serial}`;
-}
-
 const HIDE_CUBE_STORAGE_KEY = 'f2l-practice-hide-cube';
 
 function readInitialHideCube(): boolean {
@@ -85,8 +79,6 @@ export function PracticePage({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [cardSerial, setCardSerial] = useState(0);
   const [attempts, setAttempts] = useState<PracticeAttemptItem[]>([]);
-  const [displayScramble, setDisplayScramble] = useState<string | null>(null);
-  const [scrambleLoading, setScrambleLoading] = useState(false);
   const [hideCube, setHideCube] = useState<boolean>(readInitialHideCube);
 
   const deckInitializedRef = useRef(false);
@@ -153,53 +145,17 @@ export function PracticePage({
 
   const activeEntry = deck[currentIndex] ?? null;
 
-  // Generate disguised non-inverse scramble for the active card and prefetch the next card.
-  useEffect(() => {
-    if (!activeEntry) {
-      setDisplayScramble(null);
-      setScrambleLoading(false);
-      return;
-    }
-
+  // Select a verified, pre-baked <U,R,F,D,L,B> scramble instantaneously with zero runtime solving.
+  const displayScramble = useMemo(() => {
+    if (!activeEntry) return null;
     const baseAlg = resolvePracticeSolution(activeEntry.item, state);
-    const fullSetup = combineSetupWithAuf(activeEntry.item.scrambleSetup, activeEntry.auf);
     const fullAlg = combineAlgWithAuf(baseAlg, activeEntry.auf);
-    const cacheKey = makeScrambleCacheKey(activeEntry, 0, fullAlg);
-
-    const cached = getCachedDisguisedScramble(cacheKey);
-    if (cached) {
-      setDisplayScramble(cached.scramble);
-      setScrambleLoading(false);
-    } else {
-      let cancelled = false;
-      setScrambleLoading(true);
-      generateDisguisedScramble(fullSetup, fullAlg, cacheKey)
-        .then(res => {
-          if (cancelled) return;
-          setDisplayScramble(res.scramble);
-          setScrambleLoading(false);
-        })
-        .catch(() => {
-          if (cancelled) return;
-          setScrambleLoading(false);
-        });
-
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    // Background prefetch for next card so advancing feels instantaneous.
-    const nextEntry = deck[(currentIndex + 1) % deck.length];
-    if (nextEntry && nextEntry !== activeEntry) {
-      const nextAlg = combineAlgWithAuf(resolvePracticeSolution(nextEntry.item, state), nextEntry.auf);
-      const nextSetup = combineSetupWithAuf(nextEntry.item.scrambleSetup, nextEntry.auf);
-      const nextKey = makeScrambleCacheKey(nextEntry, 0, nextAlg);
-      if (!getCachedDisguisedScramble(nextKey)) {
-        void generateDisguisedScramble(nextSetup, nextAlg, nextKey);
-      }
-    }
-  }, [activeEntry, currentIndex, deck, state.preferred]);
+    const prebakedMap = getCachedPrebakedScrambles();
+    const variants = prebakedMap?.[activeEntry.item.key];
+    const picked = pickPrebakedScramble(variants, fullAlg, activeEntry.auf, cardSerial + currentIndex);
+    if (picked) return picked;
+    return combineSetupWithAuf(activeEntry.item.scrambleSetup, activeEntry.auf);
+  }, [activeEntry, cardSerial, currentIndex, state.preferred]);
 
   const advanceNext = useCallback(() => {
     if (deck.length === 0) return;
@@ -348,7 +304,7 @@ export function PracticePage({
       item={activeEntry.item}
       auf={activeEntry.auf}
       displayScramble={displayScramble}
-      scrambleLoading={scrambleLoading}
+      scrambleLoading={false}
       attempts={attempts}
       filter={filter}
       subgroupOptions={subgroupOptions}

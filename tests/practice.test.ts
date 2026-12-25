@@ -10,8 +10,11 @@ import {
   filterPracticeItems,
   formatDurationMs,
   getSubgroupOptions,
+  mergeAufOntoScramble,
+  pickPrebakedScramble,
   resolvePracticeSolution,
   type PracticeAttemptItem,
+  type PrebakedScramblePayload,
   type RawPracticeScramblePayload,
 } from '../src/domain/practiceScrambles';
 import {getDefaultState, normalizeState} from '../src/domain/storage';
@@ -294,5 +297,67 @@ describe('disguisedScramble generator', () => {
     const {normalizeMoveSeq} = await import('../src/domain/disguisedScramble');
     expect(normalizeMoveSeq("r2' U2' R2' F2' M2' D2' L2' B2'")).toBe('r2 U2 R2 F2 M2 D2 L2 B2');
     expect(normalizeMoveSeq("R U' r2' F' R2' U2")).toBe("R U' r2 F' R2 U2");
+  });
+});
+
+describe('pre-baked rotationless practice scrambles', () => {
+  const PREBAKED_PATH = resolve(process.cwd(), 'public/assets/aistudio/f2l-prebaked-scrambles.json');
+
+  it('merges and cancels trailing U turns for all AUF options cleanly', () => {
+    expect(mergeAufOntoScramble("R U R' U", '')).toBe("R U R' U");
+    expect(mergeAufOntoScramble("R U R' U", 'U')).toBe("R U R' U2");
+    expect(mergeAufOntoScramble("R U R' U", "U'")).toBe("R U R'");
+    expect(mergeAufOntoScramble("R U R' U", 'U2')).toBe("R U R' U'");
+    expect(mergeAufOntoScramble("R U R' U2", 'U')).toBe("R U R' U'");
+    expect(mergeAufOntoScramble("R U R' U'", "U'")).toBe("R U R' U2");
+    expect(mergeAufOntoScramble("R U R'", 'U2')).toBe("R U R' U2");
+  });
+
+  it('skips variants that match the inverse of the user preferred algorithm', () => {
+    const variants = ["R U R' U'", "F' U' F U", "L U2 L'"];
+    expect(pickPrebakedScramble(variants, "U R U' R'", '', 0)).toBe("F' U' F U");
+    expect(pickPrebakedScramble(variants, "U R U' R'", '', 1)).toBe("L U2 L'");
+    expect(pickPrebakedScramble(variants, "U R U' R'", 'U', 0)).toBe("F' U' F U2");
+  });
+
+  it('ships 3 unique verified <U,R,F,D,L,B> scrambles with zero rotations for all 380 setups', async () => {
+    const {cube3x3x3} = await import('cubing/puzzles');
+    const {findCenterResetRotation, isInverseSequence, preservesUnaffectedF2LAndCross} = await import(
+      '../src/domain/disguisedScramble'
+    );
+
+    const payload = JSON.parse(readFileSync(PREBAKED_PATH, 'utf8')) as PrebakedScramblePayload;
+    const items = buildPracticeDeckItems(loadDataset());
+    const kpuzzle = await cube3x3x3.kpuzzle();
+    const allowedRe = /^[URFDLB](?:2|')?$/;
+
+    expect(Object.keys(payload.scrambles)).toHaveLength(380);
+
+    for (const item of items) {
+      const variants = payload.scrambles[item.key];
+      expect(variants, `missing variants for ${item.key}`).toBeDefined();
+      expect(variants).toHaveLength(3);
+      expect(new Set(variants).size).toBe(3);
+
+      const base = kpuzzle.defaultPattern().applyAlg(item.scrambleSetup);
+      const resetRot = findCenterResetRotation(base.patternData.CENTERS.pieces);
+      const canonical = resetRot
+        ? kpuzzle.defaultPattern().applyAlg(`${resetRot} ${item.scrambleSetup}`)
+        : base;
+      const canonData = canonical.patternData as any;
+
+      for (const scramble of variants) {
+        const tokens = scramble.split(/\s+/).filter(Boolean);
+        expect(tokens.length).toBeGreaterThan(0);
+        for (const tok of tokens) {
+          expect(allowedRe.test(tok), `disallowed move ${tok} in ${item.key}: ${scramble}`).toBe(true);
+        }
+        expect(isInverseSequence(scramble, item.solvingAlgorithm)).toBe(false);
+
+        const applied = kpuzzle.defaultPattern().applyAlg(scramble).patternData as any;
+        expect(applied.CENTERS.pieces).toEqual([0, 1, 2, 3, 4, 5]);
+        expect(preservesUnaffectedF2LAndCross(canonData, applied)).toBe(true);
+      }
+    }
   });
 });

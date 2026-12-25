@@ -1,8 +1,17 @@
 import {makeAdvancedSlotKey, makeSlotKey, SLOTS} from '../data/slots';
 import type {AppState, AttemptResult, LearnStatus, PracticeOrder, SlotName} from '../types';
+import {isInverseSequence} from './disguisedScramble';
 import {isSrsDue} from './srs';
 
 export const PRACTICE_SCRAMBLES_URL = './assets/aistudio/f2l-case-scrambles_32dbcfff.json';
+export const PREBAKED_SCRAMBLES_URL = './assets/aistudio/f2l-prebaked-scrambles.json';
+
+export interface PrebakedScramblePayload {
+  version: number;
+  variantsPerCase: number;
+  count: number;
+  scrambles: Record<string, string[]>;
+}
 
 export type PracticeScope = 'all' | 'core' | 'advanced';
 
@@ -290,24 +299,107 @@ export function computePracticeSessionStats(attempts: PracticeAttemptItem[]): Pr
   };
 }
 
+const U_TURN_VALUES: Record<string, number> = {
+  '': 0,
+  U: 1,
+  U2: 2,
+  "U'": 3,
+};
+
+const U_TURN_BY_VALUE: Record<number, string> = {
+  0: '',
+  1: 'U',
+  2: 'U2',
+  3: "U'",
+};
+
+/**
+ * Merges an optional AUF turn (`'' | 'U' | "U'" | 'U2'`) cleanly onto the end of
+ * a scramble sequence, combining or canceling any trailing U-face move.
+ */
+export function mergeAufOntoScramble(scramble: string, auf: string): string {
+  const tokens = scramble.trim().split(/\s+/).filter(Boolean);
+  const aufVal = U_TURN_VALUES[auf.trim()] ?? 0;
+  if (aufVal === 0) return tokens.join(' ');
+
+  if (tokens.length > 0) {
+    const last = tokens[tokens.length - 1];
+    if (last === 'U' || last === "U'" || last === 'U2') {
+      const combined = (U_TURN_VALUES[last] + aufVal) % 4;
+      if (combined === 0) {
+        tokens.pop();
+      } else {
+        tokens[tokens.length - 1] = U_TURN_BY_VALUE[combined];
+      }
+      return tokens.join(' ');
+    }
+  }
+
+  tokens.push(U_TURN_BY_VALUE[aufVal]);
+  return tokens.join(' ');
+}
+
+/**
+ * Picks a pre-baked `<U,R,F,D,L,B>` scramble variant for the given case,
+ * merging the active AUF and avoiding any variant that is a direct inverse of
+ * the active solving algorithm (including custom preferred algorithms).
+ */
+export function pickPrebakedScramble(
+  variants: readonly string[] | undefined,
+  alg: string,
+  auf: string,
+  seedIndex: number,
+): string | null {
+  if (!variants || variants.length === 0) return null;
+  const merged = variants.map(v => mergeAufOntoScramble(v, auf)).filter(Boolean);
+  if (merged.length === 0) return null;
+
+  const nonInverse = merged.filter(cand => !isInverseSequence(cand, alg));
+  const pool = nonInverse.length > 0 ? nonInverse : merged;
+  const idx = ((seedIndex % pool.length) + pool.length) % pool.length;
+  return pool[idx];
+}
+
 let cachedItems: PracticeCaseItem[] | null = null;
+let cachedPrebaked: Record<string, string[]> | null = null;
 let inflightPromise: Promise<PracticeCaseItem[]> | null = null;
 
 export function getCachedPracticeScrambles(): PracticeCaseItem[] | null {
   return cachedItems;
 }
 
+export function getCachedPrebakedScrambles(): Record<string, string[]> | null {
+  return cachedPrebaked;
+}
+
+export function loadPrebakedScrambles(): Promise<Record<string, string[]>> {
+  if (cachedPrebaked) return Promise.resolve(cachedPrebaked);
+  return fetch(PREBAKED_SCRAMBLES_URL).then(async res => {
+    if (!res.ok) {
+      throw new Error(`Failed to load pre-baked scrambles (${res.status}).`);
+    }
+    const payload = (await res.json()) as PrebakedScramblePayload;
+    const map = payload && typeof payload.scrambles === 'object' && payload.scrambles ? payload.scrambles : {};
+    cachedPrebaked = map;
+    return map;
+  });
+}
+
 export function loadPracticeScrambles(): Promise<PracticeCaseItem[]> {
-  if (cachedItems) return Promise.resolve(cachedItems);
+  if (cachedItems && cachedPrebaked) return Promise.resolve(cachedItems);
   if (inflightPromise) return inflightPromise;
 
-  inflightPromise = fetch(PRACTICE_SCRAMBLES_URL)
-    .then(async res => {
+  inflightPromise = Promise.all([
+    fetch(PRACTICE_SCRAMBLES_URL).then(async res => {
       if (!res.ok) {
         throw new Error(`Failed to load practice scrambles (${res.status}).`);
       }
       const payload = (await res.json()) as RawPracticeScramblePayload;
-      const built = buildPracticeDeckItems(payload);
+      return buildPracticeDeckItems(payload);
+    }),
+    loadPrebakedScrambles().catch(() => null),
+  ])
+    .then(([built]) => {
       cachedItems = built;
       return built;
     })
