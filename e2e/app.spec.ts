@@ -155,19 +155,37 @@ test.describe('F2L Flow current app', () => {
     }).not.toBe(initialScramble);
   });
 
-  test('Practice progressive Hint shows Hint +1 counter and Drill switch repeats the same case', async ({page}) => {
+  test('Practice timer updates Last/Best/Avg on stop, Hint keeps a clean label, and Drill repeats the same case', async ({page}) => {
     await boot(page, errors);
     await page.getByRole('button', {name: 'Practice', exact: true}).last().click();
 
     const active = page.locator('.pr-active-screen');
+
+    // Start and stop timer via Space -> Last, Best, Avg update immediately from '—'
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(380);
+    await page.keyboard.up('Space');
+    await page.waitForTimeout(180);
+    await page.keyboard.press('Space');
+
+    const lastBtn = active.getByRole('button', {name: /^Last\s+/});
+    const bestBtn = active.getByRole('button', {name: /^Best\s+/});
+    const avgBtn = active.getByRole('button', {name: /^Avg\s+/});
+    await expect(lastBtn).not.toContainText('—');
+    await expect(bestBtn).not.toContainText('—');
+    await expect(avgBtn).not.toContainText('—');
+
+    // Grading afterward updates the existing solve instead of duplicating it
+    await active.getByRole('button', {name: 'Got It'}).click();
+    await expect(active.getByText(/1 done/)).toBeVisible();
+
     const hintBtn = active.getByRole('button', {name: /hint/i});
     const showBtn = active.getByRole('button', {name: 'Show Solution'});
     await expect(showBtn).toBeVisible();
 
-    // First click switches label to Hint +1 with counter and reveals 1 move
+    // First click reveals 1 move in strip while keeping button label strictly 'Hint'
     await hintBtn.click();
-    await expect(hintBtn).toContainText('Hint +1');
-    await expect(hintBtn).toContainText(/^Hint \+1\s*1\/\d+$/);
+    await expect(hintBtn).toHaveText('Hint');
     await expect(active.getByText(/^1 \/ \d+$/)).toBeVisible();
 
     // Keep clicking until Show Solution flips to Hide Solution
@@ -185,7 +203,7 @@ test.describe('F2L Flow current app', () => {
     await active.getByRole('button', {name: 'Hide Solution'}).click();
     await expect(active.getByRole('button', {name: 'Show Solution'})).toBeVisible();
     await expect(hintBtn).toBeEnabled();
-    await expect(hintBtn).toContainText('Hint');
+    await expect(hintBtn).toHaveText('Hint');
 
     // Enable Drill switch, grade Got It twice, confirm same case stays locked and rep count increments
     const scrambleGrid = active.locator('.font-mono .grid').first();

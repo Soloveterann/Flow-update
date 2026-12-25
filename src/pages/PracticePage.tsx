@@ -169,6 +169,48 @@ export function PracticePage({
     }
   }, [deck.length, currentIndex, filteredItems, items, rebuildDeck, state.practice.order, onToast]);
 
+  const handleRecordTimedSolve = useCallback(
+    (result: AttemptResult, durationMs: number, revealed: boolean): string | null => {
+      if (!activeEntry) return null;
+      const at = Date.now();
+      const attemptId = `${at}-${Math.random().toString(36).slice(2, 7)}`;
+      onRecordAttempt({
+        item: activeEntry.item,
+        result,
+        durationMs,
+        revealed,
+      });
+      setAttempts(prev => [
+        ...prev,
+        {
+          id: attemptId,
+          itemKey: activeEntry.item.key,
+          label: activeEntry.item.label,
+          kind: activeEntry.item.kind,
+          caseId: activeEntry.item.caseId,
+          slot: activeEntry.item.slot,
+          auf: activeEntry.auf,
+          result,
+          durationMs,
+          revealed,
+          at,
+        },
+      ]);
+      return attemptId;
+    },
+    [activeEntry, onRecordAttempt],
+  );
+
+  const handleUpdateAttemptResult = useCallback(
+    (attemptId: string, result: AttemptResult, stayOnCard = false) => {
+      setAttempts(prev => prev.map(a => (a.id === attemptId ? {...a, result} : a)));
+      if (!stayOnCard) {
+        advanceNext();
+      }
+    },
+    [advanceNext],
+  );
+
   const handleGrade = useCallback(
     (result: AttemptResult, durationMs: number | null, revealed: boolean, stayOnCard = false) => {
       if (!activeEntry) return;
@@ -316,6 +358,8 @@ export function PracticePage({
       onChangeFilter={handleChangeFilter}
       onResetFilters={handleResetFilters}
       onGrade={handleGrade}
+      onRecordTimedSolve={handleRecordTimedSolve}
+      onUpdateAttemptResult={handleUpdateAttemptResult}
       onDeleteAttempt={handleDeleteAttempt}
       onClearAttempts={handleClearAttempts}
       onSkip={advanceNext}

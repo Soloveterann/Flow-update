@@ -164,6 +164,16 @@ export interface PracticeActiveViewProps {
     revealed: boolean,
     stayOnCard?: boolean,
   ) => void;
+  onRecordTimedSolve?: (
+    result: AttemptResult,
+    durationMs: number,
+    revealed: boolean,
+  ) => string | null;
+  onUpdateAttemptResult?: (
+    attemptId: string,
+    result: AttemptResult,
+    stayOnCard?: boolean,
+  ) => void;
   onDeleteAttempt: (attemptId: string) => void;
   onClearAttempts: () => void;
   onSkip: () => void;
@@ -195,6 +205,8 @@ export function PracticeActiveView({
   onChangeFilter,
   onResetFilters,
   onGrade,
+  onRecordTimedSolve,
+  onUpdateAttemptResult,
   onDeleteAttempt,
   onClearAttempts,
   onSkip,
@@ -319,6 +331,7 @@ export function PracticeActiveView({
     setInspectionRemainingMs(15000);
     setDrillReps([]);
     finalMsRef.current = null;
+    pendingAttemptIdRef.current = null;
   }, [item.key, cardSerial, cancelRaf, clearHold]);
 
   useEffect(
@@ -329,6 +342,15 @@ export function PracticeActiveView({
     [cancelRaf, clearHold],
   );
 
+  const pendingAttemptIdRef = useRef<string | null>(null);
+  const revealedMoveCountRef = useRef(0);
+  const everRevealedRef = useRef(false);
+  const drillModeRef = useRef(false);
+
+  revealedMoveCountRef.current = revealedMoveCount;
+  everRevealedRef.current = everRevealed;
+  drillModeRef.current = drillMode;
+
   const stopTimer = useCallback(() => {
     cancelRaf();
     const total = performance.now() - startTsRef.current;
@@ -336,11 +358,23 @@ export function PracticeActiveView({
     finalMsRef.current = clamped;
     setDisplayMs(clamped);
     setTimerPhase('stopped');
-  }, [cancelRaf]);
+
+    const usedHint = revealedMoveCountRef.current > 0 || everRevealedRef.current;
+    const effectiveResult: AttemptResult = usedHint ? 'assisted' : 'correct';
+    const recordedId = onRecordTimedSolve
+      ? onRecordTimedSolve(effectiveResult, clamped, everRevealedRef.current)
+      : null;
+    pendingAttemptIdRef.current = recordedId;
+
+    if (drillModeRef.current) {
+      setDrillReps(prev => [...prev, {result: effectiveResult, durationMs: clamped, at: Date.now()}]);
+    }
+  }, [cancelRaf, onRecordTimedSolve]);
 
   const startSolveTimer = useCallback(() => {
     cancelRaf();
     finalMsRef.current = null;
+    pendingAttemptIdRef.current = null;
     startTsRef.current = performance.now();
     setDisplayMs(0);
     setTimerPhase('running');
@@ -358,6 +392,7 @@ export function PracticeActiveView({
     cancelRaf();
     clearHold();
     finalMsRef.current = null;
+    pendingAttemptIdRef.current = null;
     setDisplayMs(0);
     setInspectionPenalty('none');
     setInspectionRemainingMs(15000);
@@ -488,6 +523,33 @@ export function PracticeActiveView({
 
   const handleGradeClick = useCallback(
     (result: AttemptResult) => {
+      const effectiveResult: AttemptResult =
+        result === 'correct' && (revealedMoveCount > 0 || everRevealed) ? 'assisted' : result;
+
+      const existingId = pendingAttemptIdRef.current;
+      if (existingId && onUpdateAttemptResult) {
+        pendingAttemptIdRef.current = null;
+        onUpdateAttemptResult(existingId, effectiveResult, drillMode);
+        if (drillMode) {
+          setDrillReps(prev =>
+            prev.length > 0
+              ? [...prev.slice(0, -1), {...prev[prev.length - 1], result: effectiveResult}]
+              : prev,
+          );
+          setRevealed(false);
+          setRevealedMoveCount(0);
+          setEverRevealed(false);
+          setBlindUnmasked(false);
+          clearHold();
+          finalMsRef.current = null;
+          setDisplayMs(0);
+          setInspectionPenalty('none');
+          setInspectionRemainingMs(15000);
+          setTimerPhase('idle');
+        }
+        return;
+      }
+
       let durationMs: number | null = null;
       if (timerEnabled) {
         if (timerPhase === 'running') {
@@ -497,8 +559,6 @@ export function PracticeActiveView({
           durationMs = finalMsRef.current;
         }
       }
-      const effectiveResult: AttemptResult =
-        result === 'correct' && (revealedMoveCount > 0 || everRevealed) ? 'assisted' : result;
       onGrade(effectiveResult, durationMs, everRevealed, drillMode);
 
       if (drillMode) {
@@ -515,7 +575,17 @@ export function PracticeActiveView({
         setTimerPhase('idle');
       }
     },
-    [timerEnabled, timerPhase, cancelRaf, clearHold, onGrade, revealedMoveCount, everRevealed, drillMode],
+    [
+      timerEnabled,
+      timerPhase,
+      cancelRaf,
+      clearHold,
+      onGrade,
+      onUpdateAttemptResult,
+      revealedMoveCount,
+      everRevealed,
+      drillMode,
+    ],
   );
 
   const drillStats = useMemo(() => {
@@ -1566,16 +1636,7 @@ export function PracticeActiveView({
               }`}
             >
               <HelpCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              {hintShown && !revealed ? (
-                <span className="inline-flex items-center gap-1 tabular-nums">
-                  <span>Hint +1</span>
-                  <span className="font-mono text-[10px] sm:text-[11px] opacity-80">
-                    {revealedMoveCount}/{solveMoves.length}
-                  </span>
-                </span>
-              ) : (
-                <span>Hint</span>
-              )}
+              <span>Hint</span>
             </button>
             <button
               type="button"
