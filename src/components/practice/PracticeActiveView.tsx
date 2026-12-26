@@ -1556,6 +1556,7 @@ export function PracticeActiveView({
                 continuous={isDrillActive}
                 loop={isDrillActive && drill.loopSets && !drill.pushMyLimit}
                 togglePlayRequest={isDrillActive ? drill.togglePlayReq : undefined}
+                stopRequest={isDrillActive ? drill.stopReq : undefined}
                 onMoveStartSync={isDrillActive ? drill.handleMoveStartSync : undefined}
                 onAnimProgress={isDrillActive ? drill.handleAnimProgress : undefined}
                 showLiveMoveBadge={isDrillActive}

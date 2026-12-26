@@ -13,6 +13,7 @@ import {
   type PracticeAttemptItem,
   type PracticeCaseItem,
   type PracticeFilter,
+  type PracticeStatusFilter,
 } from '../domain/practiceScrambles';
 import {usePracticeScrambles} from '../hooks/usePracticeScrambles';
 import type {AppState, AttemptResult, CrossColor, DrillPrefs, DrillQueueItem, MaskingMode, SlotName} from '../types';
@@ -29,6 +30,8 @@ export interface PracticePageProps {
   onChangeDeckMode: (next: PracticeDeckMode) => void;
   initialCaseKey?: string | null;
   onConsumeInitialCaseKey?: () => void;
+  initialStatusFilter?: PracticeStatusFilter | null;
+  onConsumeInitialStatusFilter?: () => void;
   onOpenCase: (caseNo: number, slot: SlotName, itemKey: string) => void;
   onOpenAdvancedCase: (caseId: string, slot: SlotName, itemKey: string) => void;
   onChangeMasking: (mode: MaskingMode) => void;
@@ -78,6 +81,8 @@ export function PracticePage({
   onChangeDeckMode,
   initialCaseKey,
   onConsumeInitialCaseKey,
+  initialStatusFilter,
+  onConsumeInitialStatusFilter,
   onOpenCase,
   onOpenAdvancedCase,
   onChangeMasking,
@@ -94,13 +99,22 @@ export function PracticePage({
 }: PracticePageProps) {
   const {items, status, error, retry} = usePracticeScrambles();
 
-  const [filter, setFilter] = useState<PracticeFilter>(DEFAULT_PRACTICE_FILTER);
+  const effectiveInitialFilter = useMemo<PracticeFilter>(
+    () =>
+      initialStatusFilter
+        ? {...DEFAULT_PRACTICE_FILTER, status: initialStatusFilter}
+        : DEFAULT_PRACTICE_FILTER,
+    // Compute initial filter once per mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [filter, setFilter] = useState<PracticeFilter>(effectiveInitialFilter);
   const initialDeckState = useMemo(() => {
     if (status !== 'ready' || items.length === 0) {
       return {deck: [] as DeckEntry[], index: 0, initialized: false, consumedKey: false};
     }
-    const initialList = filterPracticeItems(items, DEFAULT_PRACTICE_FILTER, state);
-    const pool = initialList.length > 0 ? initialList : items;
+    const initialList = filterPracticeItems(items, effectiveInitialFilter, state);
+    const pool = initialList.length > 0 ? initialList : initialStatusFilter ? [] : items;
     if (initialCaseKey) {
       const targetPool = pool.some(entry => entry.key === initialCaseKey) ? pool : items;
       const ordered = buildShuffleOrder(targetPool, state.practice.order);
@@ -127,12 +141,21 @@ export function PracticePage({
   const deckInitializedRef = useRef(initialDeckState.initialized);
   const consumedInitialKeyRef = useRef(initialDeckState.consumedKey);
 
+  const consumedInitialFilterRef = useRef(Boolean(initialStatusFilter));
+
   useEffect(() => {
     if (consumedInitialKeyRef.current) {
       consumedInitialKeyRef.current = false;
       onConsumeInitialCaseKey?.();
     }
   }, [onConsumeInitialCaseKey]);
+
+  useEffect(() => {
+    if (consumedInitialFilterRef.current) {
+      consumedInitialFilterRef.current = false;
+      onConsumeInitialStatusFilter?.();
+    }
+  }, [onConsumeInitialStatusFilter]);
 
   const subgroupOptions = useMemo(() => getSubgroupOptions(items, filter.scope), [items, filter.scope]);
 
@@ -163,7 +186,7 @@ export function PracticePage({
     if (status !== 'ready' || items.length === 0 || deckInitializedRef.current) return;
     deckInitializedRef.current = true;
     const initialList = filterPracticeItems(items, filter, state);
-    const pool = initialList.length > 0 ? initialList : items;
+    const pool = initialList.length > 0 ? initialList : filter.status !== 'all' ? [] : items;
     if (initialCaseKey) {
       const targetPool = pool.some(entry => entry.key === initialCaseKey) ? pool : items;
       const ordered = buildShuffleOrder(targetPool, state.practice.order);
@@ -173,6 +196,11 @@ export function PracticePage({
       setCurrentIndex(foundIdx >= 0 ? foundIdx : 0);
       setCardSerial(prev => prev + 1);
       onConsumeInitialCaseKey?.();
+      return;
+    }
+    if (pool.length === 0) {
+      setDeck([]);
+      setCurrentIndex(0);
       return;
     }
     rebuildDeck(pool);

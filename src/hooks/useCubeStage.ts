@@ -46,6 +46,7 @@ export interface UseCubeStageOptions {
   stepRequest?: StageStepRequest | null;
   jumpRequest?: StageJumpRequest | null;
   togglePlayRequest?: number;
+  stopRequest?: number;
   speed: number;
   /** 'mps' treats speed as moves per second (0.5–10); 'multiplier' preserves viewer scaling (default). */
   speedUnit?: 'multiplier' | 'mps';
@@ -79,6 +80,7 @@ export function useCubeStage({
   stepRequest,
   jumpRequest,
   togglePlayRequest,
+  stopRequest,
   speed,
   speedUnit = 'multiplier',
   enableKeyboardMoves,
@@ -465,6 +467,28 @@ export function useCubeStage({
       }
     }
   }, [togglePlayRequest]);
+
+  const prevStopRef = useRef(stopRequest);
+  useEffect(() => {
+    if (
+      stopRequest === undefined ||
+      stopRequest === 0 ||
+      prevStopRef.current === undefined
+    ) {
+      prevStopRef.current = stopRequest;
+      return;
+    }
+    if (stopRequest !== prevStopRef.current) {
+      prevStopRef.current = stopRequest;
+      clearPlayTimer();
+      stopAnimations();
+      clearManualMoves();
+      setPlaying(false);
+      displayIndexRef.current = indexRef.current;
+      onIndexChangeRef.current?.(indexRef.current);
+      syncVisuals();
+    }
+  }, [stopRequest]);
 
   const prevStepRef = useRef<number | null>(null);
   useEffect(() => {

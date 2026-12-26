@@ -1,14 +1,37 @@
-import {useMemo} from 'react';
-import {ArrowRight, Check, CircleDashed, Clock, History, Infinity as InfinityIcon, Layers} from 'lucide-react';
+import {lazy, Suspense, useEffect, useMemo, useState} from 'react';
+import {
+  ArrowRight,
+  Check,
+  CircleDashed,
+  Clock,
+  History,
+  Infinity as InfinityIcon,
+  Layers,
+  ListChecks,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
 import {F2L_CASES, getCaseByNumber} from '../data/cases';
 import {makeAdvancedSlotKey} from '../data/slots';
+import {countDueReviewSlots, getTodayActivity} from '../domain/activity';
 import {getTargetSolveSlotCached} from '../domain/algorithmArchive';
-import {computeNextUp, countAdvancedLearned} from '../domain/coach';
+import {
+  computeNextUp,
+  countAdvancedLearned,
+  summarizeDrillBests,
+  type DrillBestEntry,
+} from '../domain/coach';
+import {consumeDrillNewBestFlare} from '../domain/drill';
 import {useAlgorithmArchive} from '../hooks/useAlgorithmArchive';
 import type {AppState, LearnStatus, PageId, RecentCaseEntry, SlotName} from '../types';
 import {AnimNum} from '../components/AnimNum';
 import {BrandLogo} from '../components/BrandLogo';
 import {CaseThumbnail} from '../components/CaseThumbnail';
+import {Core4DFallback} from '../components/home/Core4DFallback';
+import {DrillBestsPanel} from '../components/home/DrillBestsPanel';
+import {TodayHudPanel} from '../components/home/TodayHudPanel';
+
+const Core4DScene = lazy(() => import('../components/home/Core4DScene'));
 
 export interface HomePageProps {
   state: AppState;
@@ -18,6 +41,10 @@ export interface HomePageProps {
   onOpenCasesWithStatus: (status: 'all' | LearnStatus) => void;
   onOpenAdvancedList?: () => void;
   onDrillCase?: (caseNo: number, slot: SlotName) => void;
+  onReviewDue?: () => void;
+  onContinueDrillQueue?: () => void;
+  onOpenPractice?: () => void;
+  onSaveDailyGoal?: (goal: number) => void;
 }
 
 const STARTER_CASE_NOS = [1, 2, 3, 4] as const;
@@ -26,26 +53,14 @@ function shortSlot(slot: SlotName): string {
   return slot.replace('Front ', 'F').replace('Back ', 'B').replace('Right', 'R').replace('Left', 'L');
 }
 
-function statusMeta(status: LearnStatus): {label: string; dotClass: string; textStyle: string} {
+function statusMeta(status: LearnStatus): {label: string; textStyle: string} {
   if (status === 'Learned') {
-    return {
-      label: 'Learned',
-      dotClass: 'll-dot-learned',
-      textStyle: 'var(--st-learned)',
-    };
+    return {label: 'Learned', textStyle: 'var(--st-learned)'};
   }
   if (status === 'Learning') {
-    return {
-      label: 'Learning',
-      dotClass: 'll-dot-learning',
-      textStyle: 'var(--st-learning)',
-    };
+    return {label: 'Learning', textStyle: 'var(--st-learning)'};
   }
-  return {
-    label: 'Not Learned',
-    dotClass: 'll-dot-not-learned',
-    textStyle: 'var(--st-not-learned)',
-  };
+  return {label: 'Not Learned', textStyle: 'var(--st-not-learned)'};
 }
 
 export function HomePage({
@@ -56,25 +71,50 @@ export function HomePage({
   onOpenCasesWithStatus,
   onOpenAdvancedList,
   onDrillCase,
+  onReviewDue,
+  onContinueDrillQueue,
+  onOpenPractice,
+  onSaveDailyGoal,
 }: HomePageProps) {
   const recentEntries = state.recentCases || [];
   const hasAdvancedRecent = recentEntries.some(r => r.kind === 'advanced');
   const {archive, status: archiveStatus} = useAlgorithmArchive(hasAdvancedRecent);
+  const [flareToken, setFlareToken] = useState(0);
+
+  // Trigger a single burst on the 4D core if a new clean drill best was recorded
+  useEffect(() => {
+    if (consumeDrillNewBestFlare()) {
+      setFlareToken(Date.now());
+    }
+  }, []);
 
   const nextUp = useMemo(() => computeNextUp(state), [state]);
+  const dueSlotCount = useMemo(() => countDueReviewSlots(state.srs), [state.srs]);
+  const todayActivity = useMemo(
+    () => getTodayActivity(state.history || [], state.drillRepsByDay, state.dailyGoal),
+    [state.history, state.drillRepsByDay, state.dailyGoal],
+  );
+  const drillBests = useMemo(
+    () => summarizeDrillBests(state, 3),
+    [state.drillBestSpeeds, state.preferred, state.custom],
+  );
+
+  const coreStatuses = useMemo<LearnStatus[]>(
+    () => F2L_CASES.map(c => state.learnStatus[c.case] || 'Not Learned'),
+    [state.learnStatus],
+  );
 
   const coreCounts = useMemo(() => {
     let learned = 0;
     let learning = 0;
     let notLearned = 0;
-    for (const c of F2L_CASES) {
-      const st = state.learnStatus[c.case] || 'Not Learned';
+    for (const st of coreStatuses) {
       if (st === 'Learned') learned += 1;
       else if (st === 'Learning') learning += 1;
       else notLearned += 1;
     }
     return {learned, learning, notLearned, total: F2L_CASES.length};
-  }, [state.learnStatus]);
+  }, [coreStatuses]);
 
   const advancedLearned = useMemo(
     () => countAdvancedLearned(state.advancedLearnStatus),
@@ -83,6 +123,28 @@ export function HomePage({
 
   const learnedPct = (coreCounts.learned / coreCounts.total) * 100;
   const learningPct = (coreCounts.learning / coreCounts.total) * 100;
+  const learnedPctRounded = Math.round(learnedPct);
+  const queueCount = (state.drillQueue || []).length;
+
+  const openNextUpTarget = () => {
+    if (nextUp.kind === 'slow-drill' && onDrillCase) {
+      onDrillCase(nextUp.caseNo, nextUp.slot);
+    } else if (nextUp.kind === 'advanced' && nextUp.advancedId) {
+      onOpenAdvancedCase(nextUp.advancedId, nextUp.slot);
+    } else {
+      onOpenCase(nextUp.caseNo, nextUp.slot);
+    }
+  };
+
+  const handleDrillBestEntry = (entry: DrillBestEntry) => {
+    if (entry.caseNo !== null && entry.slot !== null && onDrillCase) {
+      onDrillCase(entry.caseNo, entry.slot);
+    } else if (onContinueDrillQueue) {
+      onContinueDrillQueue();
+    } else {
+      onNavigate('practice');
+    }
+  };
 
   const renderRecentCard = (entry: RecentCaseEntry) => {
     if (entry.kind === 'core') {
@@ -184,14 +246,206 @@ export function HomePage({
   };
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto">
-      {/* Brand Logo Hero Card */}
-      <section className="t-card p-5 sm:p-6 flex items-center justify-center">
-        <BrandLogo variant="hero" />
-      </section>
+    <div className="space-y-5 max-w-6xl mx-auto">
+      {/* Compact Header (replaces large hero logo card) */}
+      <header className="home-hud-header">
+        <div className="flex items-center gap-3 min-w-0">
+          <BrandLogo variant="nav" />
+          <span className="hidden sm:inline t-muted text-xs" aria-hidden="true">·</span>
+          <span className="hidden sm:inline text-xs t-muted tabular-nums whitespace-nowrap">
+            <span className="font-semibold t-text"><AnimNum value={coreCounts.learned} /></span> / {coreCounts.total} learned
+            <span aria-hidden="true"> · </span>
+            <span className="font-mono font-semibold t-accent"><AnimNum value={learnedPctRounded} suffix="%" /></span>
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenCasesWithStatus('all')}
+          className="text-xs font-semibold t-accent hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 min-h-[36px]"
+        >
+          <span>All 41 cases</span>
+          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
+      </header>
+
+      {/* Centerpiece Orbit Grid: 4D Core surrounded by Glass HUD Panels */}
+      <div className="home-orbit-grid">
+        {/* Centerpiece: 4D Tesseract Core (renders first on mobile) */}
+        <section
+          className="home-orbit-center home-core4d-wrap"
+          aria-label="4D F2L Core"
+        >
+          <div className="home-core4d-aura">
+            {flareToken > 0 && <div key={flareToken} className="home-core4d-flare" aria-hidden="true" />}
+            <Suspense
+              fallback={
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={openNextUpTarget}
+                  onKeyDown={ev => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                      ev.preventDefault();
+                      openNextUpTarget();
+                    }
+                  }}
+                  aria-label={`Open Next up: ${nextUp.title}`}
+                  className="home-core4d-stage cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-accent)]"
+                >
+                  <Core4DFallback statuses={coreStatuses} />
+                </div>
+              }
+            >
+              <Core4DScene
+                statuses={coreStatuses}
+                theme={state.theme}
+                colorMode={state.colorMode}
+                flareToken={flareToken}
+                onActivate={openNextUpTarget}
+                ariaLabel={`4D core showing ${coreCounts.learned} learned, ${coreCounts.learning} learning, ${coreCounts.notLearned} not learned. Tap to open Next up: ${nextUp.title}`}
+              />
+            </Suspense>
+          </div>
+
+          <div className="mt-1 flex flex-col items-center gap-1.5 text-center">
+            <span className="text-xs t-canvas-muted">
+              Tap core to open <span className="font-semibold t-text">{nextUp.title}</span>
+            </span>
+            <div className="flex items-center justify-center gap-3 text-[11px] t-canvas-muted tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{backgroundColor: 'var(--st-learned-line)'}}
+                  aria-hidden="true"
+                />
+                <span>{coreCounts.learned} learned</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0 home-core-dot-learning"
+                  style={{backgroundColor: 'var(--st-learning-line)'}}
+                  aria-hidden="true"
+                />
+                <span>{coreCounts.learning} learning</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0 opacity-45"
+                  style={{backgroundColor: 'var(--st-not-learned-line)'}}
+                  aria-hidden="true"
+                />
+                <span>{coreCounts.notLearned} new</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Left Flank: Next up + Quick actions */}
+        <div className="home-orbit-left">
+          <section
+            className="home-hud-panel p-4 sm:p-5 flex flex-col gap-3.5"
+            style={{'--hud-delay': '60ms'} as React.CSSProperties}
+            aria-label="Next up recommendation"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-sm font-bold tracking-tight t-text">Next up</h2>
+              <span className="text-xs t-muted tabular-nums">{shortSlot(nextUp.slot)}</span>
+            </div>
+            <div className="space-y-1">
+              <div className="text-lg font-bold tracking-tight t-text font-mono leading-tight">
+                {nextUp.title}
+              </div>
+              <p className="text-xs t-muted leading-relaxed">{nextUp.reason}</p>
+            </div>
+            <button
+              type="button"
+              onClick={openNextUpTarget}
+              className="t-btn-primary min-h-[44px] px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap w-full sm:w-auto self-start"
+            >
+              {nextUp.kind === 'slow-drill' ? (
+                <>
+                  <InfinityIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Drill now</span>
+                </>
+              ) : (
+                <>
+                  <span>Open case</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </section>
+
+          <section
+            className="home-hud-panel p-4 sm:p-5 flex flex-col gap-2.5"
+            style={{'--hud-delay': '120ms'} as React.CSSProperties}
+            aria-label="Quick actions"
+          >
+            <h2 className="text-sm font-bold tracking-tight t-text mb-0.5">Quick actions</h2>
+            <button
+              type="button"
+              onClick={() => (onReviewDue ? onReviewDue() : onNavigate('practice'))}
+              className="home-quick-btn w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <RotateCcw className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
+                <span className="truncate">Review due</span>
+              </span>
+              <span className="t-muted font-mono tabular-nums shrink-0">
+                {dueSlotCount} due
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => (onContinueDrillQueue ? onContinueDrillQueue() : onNavigate('practice'))}
+              className="home-quick-btn w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <ListChecks className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
+                <span className="truncate">Continue drill queue</span>
+              </span>
+              <span className="t-muted font-mono tabular-nums shrink-0">
+                {queueCount > 0 ? `${queueCount} queued` : 'Open'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => (onOpenPractice ? onOpenPractice() : onNavigate('practice'))}
+              className="home-quick-btn w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <Play className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
+                <span className="truncate">Practice</span>
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 t-muted shrink-0" aria-hidden="true" />
+            </button>
+          </section>
+        </div>
+
+        {/* Right Flank: Today + Drill bests */}
+        <div className="home-orbit-right">
+          <TodayHudPanel
+            today={todayActivity}
+            onSaveDailyGoal={goal => onSaveDailyGoal?.(goal)}
+            style={{'--hud-delay': '100ms'} as React.CSSProperties}
+          />
+          <DrillBestsPanel
+            summary={drillBests}
+            onDrillEntry={handleDrillBestEntry}
+            onOpenDrill={() => (onContinueDrillQueue ? onContinueDrillQueue() : onNavigate('practice'))}
+            style={{'--hud-delay': '160ms'} as React.CSSProperties}
+          />
+        </div>
+      </div>
 
       {/* Quick Status Overview (Core 41 clickable breakdown + quiet Advanced tally) */}
-      <section className="t-card p-5 sm:p-6 space-y-4" aria-label="Quick status overview">
+      <section
+        className="home-hud-panel p-5 sm:p-6 space-y-4"
+        style={{'--hud-delay': '200ms'} as React.CSSProperties}
+        aria-label="Quick status overview"
+      >
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="text-base sm:text-lg font-bold tracking-tight t-text">Quick status</h1>
           <button
@@ -204,7 +458,6 @@ export function HomePage({
           </button>
         </div>
 
-        {/* Thin segmented bar matching floor pedestal colors */}
         <div
           className="h-2 rounded-full t-progress-track overflow-hidden flex"
           role="img"
@@ -234,7 +487,7 @@ export function HomePage({
               <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               Learned
             </span>
-            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none">
+            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none font-mono">
               <AnimNum value={coreCounts.learned} />
             </span>
           </button>
@@ -248,7 +501,7 @@ export function HomePage({
               <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               Learning
             </span>
-            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none">
+            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none font-mono">
               <AnimNum value={coreCounts.learning} />
             </span>
           </button>
@@ -262,7 +515,7 @@ export function HomePage({
               <CircleDashed className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               To Learn
             </span>
-            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none">
+            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none font-mono">
               <AnimNum value={coreCounts.notLearned} />
             </span>
           </button>
@@ -281,45 +534,6 @@ export function HomePage({
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
-      </section>
-
-      {/* Next up coach recommendation (reviews always take priority over slow drill bests) */}
-      <section className="t-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3" aria-label="Next up recommendation">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-semibold uppercase tracking-wider t-muted">Next up</span>
-            <span className="text-xs font-bold t-text">{nextUp.title}</span>
-            <span className="t-well px-1.5 py-0.5 text-[11px] font-semibold t-muted rounded-[var(--t-radius-btn)]">
-              {shortSlot(nextUp.slot)}
-            </span>
-          </div>
-          <p className="text-xs t-muted leading-snug">{nextUp.reason}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (nextUp.kind === 'slow-drill' && onDrillCase) {
-              onDrillCase(nextUp.caseNo, nextUp.slot);
-            } else if (nextUp.kind === 'advanced' && nextUp.advancedId) {
-              onOpenAdvancedCase(nextUp.advancedId, nextUp.slot);
-            } else {
-              onOpenCase(nextUp.caseNo, nextUp.slot);
-            }
-          }}
-          className="t-btn-primary min-h-[44px] px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
-        >
-          {nextUp.kind === 'slow-drill' ? (
-            <>
-              <InfinityIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Drill now</span>
-            </>
-          ) : (
-            <>
-              <span>Open case</span>
-              <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            </>
-          )}
-        </button>
       </section>
 
       {/* Recently Viewed Cases (or Starter cases for first-time learners) */}

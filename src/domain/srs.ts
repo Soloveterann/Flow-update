@@ -7,11 +7,13 @@ export const MIN_SRS_EASE = 1.3;
 export const DEFAULT_SLOW_SOLVE_MS = 6000;
 export const SLOW_SOLVE_MULTIPLIER = 1.25;
 export const MIN_SOLVES_FOR_ADAPTIVE_THRESHOLD = 5;
+export const MAX_SOLVES_FOR_ADAPTIVE_THRESHOLD = 12;
 const DAY_MS = 86_400_000;
 
 /**
- * Returns the average duration (ms) of the user's last 5 timed non-incorrect
- * solves for the given core F2L case, or null if fewer than 5 exist.
+ * Returns the average duration (ms) of up to the user's last 12 correct,
+ * unassisted, unrevealed timed solves for the given core F2L case, or null
+ * if fewer than 5 qualify. Legacy entries without `revealed` count as unrevealed.
  */
 export function getCaseRecentTimedAverageMs(
   history: HistoryEntry[] | undefined,
@@ -19,9 +21,16 @@ export function getCaseRecentTimedAverageMs(
 ): number | null {
   if (!Array.isArray(history) || history.length === 0) return null;
   const recent: number[] = [];
-  for (let i = history.length - 1; i >= 0 && recent.length < MIN_SOLVES_FOR_ADAPTIVE_THRESHOLD; i -= 1) {
+  for (let i = history.length - 1; i >= 0 && recent.length < MAX_SOLVES_FOR_ADAPTIVE_THRESHOLD; i -= 1) {
     const entry = history[i];
-    if (!entry || entry.case !== caseNo || entry.result === 'incorrect') continue;
+    if (
+      !entry ||
+      entry.case !== caseNo ||
+      entry.result !== 'correct' ||
+      entry.revealed === true
+    ) {
+      continue;
+    }
     if (typeof entry.durationMs === 'number' && Number.isFinite(entry.durationMs) && entry.durationMs > 0) {
       recent.push(entry.durationMs);
     }
@@ -33,7 +42,8 @@ export function getCaseRecentTimedAverageMs(
 
 /**
  * Returns the adaptive slow-solve threshold (ms) for a case:
- * 1.25x the user's average over their last 5 timed solves, or 6000ms fallback.
+ * 1.25x the user's average over up to their last 12 correct, unassisted,
+ * unrevealed timed solves, or 6000ms fallback until 5 qualify.
  */
 export function getCaseSlowThresholdMs(
   history: HistoryEntry[] | undefined,

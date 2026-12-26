@@ -593,3 +593,68 @@ export function sumDrillTotalReps(map: Record<string, number> | undefined): numb
   }
   return total;
 }
+
+const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function localDayKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Sanitizes a persisted map of local YYYY-MM-DD day key -> completed drill reps. */
+export function sanitizeDrillRepsByDay(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, number> = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    const k = key.trim();
+    if (!DAY_KEY_RE.test(k) || typeof val !== 'number' || !Number.isFinite(val)) continue;
+    const count = Math.floor(val);
+    if (count > 0) result[k] = count;
+  }
+  return result;
+}
+
+/** Adds completed drill reps to the given local calendar date (defaults to today). */
+export function addDrillRepsByDay(
+  prev: Record<string, number> | undefined,
+  reps: number,
+  date: Date = new Date(),
+): Record<string, number> {
+  const delta = Math.floor(reps);
+  const current = prev ?? {};
+  if (!Number.isFinite(delta) || delta <= 0) return current;
+  const key = localDayKey(date);
+  return {
+    ...current,
+    [key]: (current[key] ?? 0) + delta,
+  };
+}
+
+export const DRILL_NEW_BEST_FLARE_KEY = 'f2lDrillNewBestFlareAt';
+
+/** Records a pending one-shot flare signal so the Home 4D core bursts on next visit. */
+export function markDrillNewBestFlare(timestamp: number = Date.now()): void {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(DRILL_NEW_BEST_FLARE_KEY, String(timestamp));
+    }
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
+/** Consumes and clears the pending new-best flare signal (returns true at most once per best). */
+export function consumeDrillNewBestFlare(): boolean {
+  try {
+    if (typeof sessionStorage === 'undefined') return false;
+    const raw = sessionStorage.getItem(DRILL_NEW_BEST_FLARE_KEY);
+    if (!raw) return false;
+    sessionStorage.removeItem(DRILL_NEW_BEST_FLARE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+

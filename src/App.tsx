@@ -25,6 +25,7 @@ import {NotationGuidePage} from './pages/NotationGuidePage';
 import {PracticePage} from './pages/PracticePage';
 import {SettingsPage} from './pages/SettingsPage';
 import type {PracticeDeckMode} from './components/practice/PracticeActiveView';
+import type {PracticeStatusFilter} from './domain/practiceScrambles';
 
 const PRACTICE_MODE_STORAGE_KEY = 'f2l-practice-deck-mode';
 
@@ -96,6 +97,7 @@ export function App() {
     recordPracticeAttempt,
     recordDrillBestSpeed,
     recordDrillReps,
+    setDailyGoal,
     updateDrillPrefs,
     setDrillQueue,
     importBackupState,
@@ -108,6 +110,7 @@ export function App() {
   const [practiceDeckMode, setPracticeDeckModeState] = useState<PracticeDeckMode>(readInitialPracticeMode);
   const [practiceReturn, setPracticeReturn] = useState<PracticeReturnOrigin | null>(null);
   const [restorePracticeCaseKey, setRestorePracticeCaseKey] = useState<string | null>(null);
+  const [initialPracticeStatusFilter, setInitialPracticeStatusFilter] = useState<PracticeStatusFilter | null>(null);
 
   const setPracticeDeckMode = useCallback((next: PracticeDeckMode) => {
     setPracticeDeckModeState(next);
@@ -607,6 +610,27 @@ export function App() {
                 setRestorePracticeCaseKey(`${cNo}|${slot}`);
                 navigate('practice');
               }}
+              onReviewDue={() => {
+                setPracticeDeckMode('trainer');
+                setInitialPracticeStatusFilter('weak');
+                navigate('practice');
+              }}
+              onContinueDrillQueue={() => {
+                setPracticeDeckMode('drill');
+                const firstKey = state.drillQueue?.[0]?.itemKey;
+                if (firstKey) {
+                  setRestorePracticeCaseKey(firstKey);
+                }
+                navigate('practice');
+              }}
+              onOpenPractice={() => {
+                setPracticeDeckMode('trainer');
+                navigate('practice');
+              }}
+              onSaveDailyGoal={goal => {
+                setDailyGoal(goal);
+                showToast(`Daily goal set to ${goal} reps`, 'success');
+              }}
             />
           )}
 
@@ -685,6 +709,8 @@ export function App() {
               onChangeDeckMode={setPracticeDeckMode}
               initialCaseKey={restorePracticeCaseKey}
               onConsumeInitialCaseKey={() => setRestorePracticeCaseKey(null)}
+              initialStatusFilter={initialPracticeStatusFilter}
+              onConsumeInitialStatusFilter={() => setInitialPracticeStatusFilter(null)}
               onOpenCase={handleOpenCaseFromPractice}
               onOpenAdvancedCase={handleOpenAdvancedCaseFromPractice}
               onChangeMasking={setMaskingMode}

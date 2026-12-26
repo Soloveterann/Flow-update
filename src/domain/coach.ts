@@ -130,31 +130,9 @@ export interface SlowDrillSuggestion {
   bestMps: number;
 }
 
-/**
- * Finds the core case/slot with the lowest saved best drill speed strictly
- * below `thresholdMps` (default 3 MPS). Returns null if none qualify.
- */
-export function findSlowestDrillCase(
-  state: Pick<AppState, 'drillBestSpeeds' | 'preferred' | 'custom'>,
-  thresholdMps: number = SLOW_DRILL_BEST_THRESHOLD_MPS,
-): SlowDrillSuggestion | null {
-  const bests = state.drillBestSpeeds;
-  if (!bests) return null;
-
-  const slowEntries = Object.entries(bests)
-    .filter(
-      ([alg, mps]) =>
-        alg.trim().length > 0 &&
-        typeof mps === 'number' &&
-        Number.isFinite(mps) &&
-        mps > 0 &&
-        mps < thresholdMps,
-    )
-    .sort((a, b) => a[1] - b[1]);
-
-  if (slowEntries.length === 0) return null;
-
-  // Build reverse index from trimmed algorithm string to core (caseNo, slot)
+function buildAlgToCoreCaseIndex(
+  state: Pick<AppState, 'preferred' | 'custom'>,
+): Map<string, {caseNo: number; slot: SlotName}> {
   const algToCase = new Map<string, {caseNo: number; slot: SlotName}>();
   for (const c of F2L_CASES) {
     for (const slot of SLOTS) {
@@ -182,7 +160,34 @@ export function findSlowestDrillCase(
       }
     }
   }
+  return algToCase;
+}
 
+/**
+ * Finds the core case/slot with the lowest saved best drill speed strictly
+ * below `thresholdMps` (default 3 MPS). Returns null if none qualify.
+ */
+export function findSlowestDrillCase(
+  state: Pick<AppState, 'drillBestSpeeds' | 'preferred' | 'custom'>,
+  thresholdMps: number = SLOW_DRILL_BEST_THRESHOLD_MPS,
+): SlowDrillSuggestion | null {
+  const bests = state.drillBestSpeeds;
+  if (!bests) return null;
+
+  const slowEntries = Object.entries(bests)
+    .filter(
+      ([alg, mps]) =>
+        alg.trim().length > 0 &&
+        typeof mps === 'number' &&
+        Number.isFinite(mps) &&
+        mps > 0 &&
+        mps < thresholdMps,
+    )
+    .sort((a, b) => a[1] - b[1]);
+
+  if (slowEntries.length === 0) return null;
+
+  const algToCase = buildAlgToCoreCaseIndex(state);
   for (const [rawAlg, bestMps] of slowEntries) {
     const alg = rawAlg.trim();
     const match = algToCase.get(alg);
@@ -197,6 +202,71 @@ export function findSlowestDrillCase(
   }
 
   return null;
+}
+
+export interface DrillBestEntry {
+  alg: string;
+  bestMps: number;
+  caseNo: number | null;
+  slot: SlotName | null;
+  label: string;
+}
+
+export interface DrillBestsSummary {
+  fastest: DrillBestEntry[];
+  slowest: DrillBestEntry | null;
+  totalCount: number;
+}
+
+/**
+ * Summarizes saved clean drill bests into the top `fastestLimit` (default 3)
+ * fastest entries and the slowest distinct entry (null if already in fastest).
+ */
+export function summarizeDrillBests(
+  state: Pick<AppState, 'drillBestSpeeds' | 'preferred' | 'custom'>,
+  fastestLimit = 3,
+): DrillBestsSummary {
+  const bests = state.drillBestSpeeds;
+  if (!bests) return {fastest: [], slowest: null, totalCount: 0};
+
+  const valid = Object.entries(bests)
+    .filter(
+      ([alg, mps]) =>
+        alg.trim().length > 0 &&
+        typeof mps === 'number' &&
+        Number.isFinite(mps) &&
+        mps > 0,
+    )
+    .map(([alg, bestMps]) => ({alg: alg.trim(), bestMps}))
+    .sort((a, b) => b.bestMps - a.bestMps || a.alg.localeCompare(b.alg));
+
+  if (valid.length === 0) return {fastest: [], slowest: null, totalCount: 0};
+
+  const algToCase = buildAlgToCoreCaseIndex(state);
+  const toEntry = ({alg, bestMps}: {alg: string; bestMps: number}): DrillBestEntry => {
+    const match = algToCase.get(alg);
+    if (match) {
+      return {
+        alg,
+        bestMps,
+        caseNo: match.caseNo,
+        slot: match.slot,
+        label: `F2L-${match.caseNo}`,
+      };
+    }
+    return {
+      alg,
+      bestMps,
+      caseNo: null,
+      slot: null,
+      label: alg.length > 18 ? `${alg.slice(0, 17)}…` : alg,
+    };
+  };
+
+  const limit = Math.max(1, Math.floor(fastestLimit));
+  const fastest = valid.slice(0, limit).map(toEntry);
+  const slowest = valid.length > limit ? toEntry(valid[valid.length - 1]) : null;
+  return {fastest, slowest, totalCount: valid.length};
 }
 
 export function computeNextUp(

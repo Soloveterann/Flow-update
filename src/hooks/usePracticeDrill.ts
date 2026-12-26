@@ -104,6 +104,7 @@ export function usePracticeDrill({
   const [setComplete, setSetComplete] = useState(false);
   const [seqId, setSeqId] = useState(0);
   const [togglePlayReq, setTogglePlayReq] = useState(0);
+  const [stopReq, setStopReq] = useState(0);
   const [stageUnavailable, setStageUnavailable] = useState(false);
   const [countdownLeft, setCountdownLeft] = useState<number | null>(null);
   const [awaitingClean, setAwaitingClean] = useState(false);
@@ -689,6 +690,7 @@ export function usePracticeDrill({
     setIsPlaying(false);
     setAutoPlay(false);
     setAwaitingClean(false);
+    setStopReq(prev => prev + 1);
     setSummaryOpen(true);
   }, [clearPendingTimers]);
 
@@ -962,6 +964,7 @@ export function usePracticeDrill({
     setComplete,
     seqId,
     togglePlayReq,
+    stopReq,
     speed,
     bestMps: activeBestMps,
     newBestFlash,

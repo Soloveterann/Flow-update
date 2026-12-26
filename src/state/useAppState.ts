@@ -4,7 +4,14 @@ import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} fr
 import {getNewMilestones} from '../domain/milestones';
 import type {PracticeCaseItem} from '../domain/practiceScrambles';
 import {playFeedbackCue} from '../domain/sound';
-import {addDrillReps, applyDrillBestSpeed, DEFAULT_DRILL_PREFS} from '../domain/drill';
+import {clampDailyGoal} from '../domain/activity';
+import {
+  addDrillReps,
+  addDrillRepsByDay,
+  applyDrillBestSpeed,
+  DEFAULT_DRILL_PREFS,
+  markDrillNewBestFlare,
+} from '../domain/drill';
 import {getCaseSlowThresholdMs, qualityFromAttempt, updateSrsCard} from '../domain/srs';
 import {clearAllStoredData, getDefaultState, loadInitialState, recordRecentCase, saveState} from '../domain/storage';
 import type {
@@ -437,6 +444,7 @@ export function useAppState() {
             durationMs: validMs,
             ...(validRecMs !== null ? {recognitionMs: validRecMs} : {}),
             ...(validExecMs !== null ? {executionMs: validExecMs} : {}),
+            revealed: Boolean(revealed),
             at: now.toISOString(),
           };
           nextHistory = [...prev.history, entry];
@@ -482,15 +490,21 @@ export function useAppState() {
     setState(prev => {
       const {next, isNewBest} = applyDrillBestSpeed(prev.drillBestSpeeds, alg, mps);
       if (!isNewBest) return prev;
+      markDrillNewBestFlare();
       return {...prev, drillBestSpeeds: next};
     });
   }, []);
   const recordDrillReps = useCallback((alg: string, reps: number) => {
     setState(prev => {
       const next = addDrillReps(prev.drillTotalReps, alg, reps);
-      if (next === prev.drillTotalReps) return prev;
-      return {...prev, drillTotalReps: next};
+      const nextByDay = addDrillRepsByDay(prev.drillRepsByDay, reps);
+      if (next === prev.drillTotalReps && nextByDay === prev.drillRepsByDay) return prev;
+      return {...prev, drillTotalReps: next, drillRepsByDay: nextByDay};
     });
+  }, []);
+  const setDailyGoal = useCallback((goal: number) => {
+    const clamped = clampDailyGoal(goal);
+    setState(prev => (prev.dailyGoal === clamped ? prev : {...prev, dailyGoal: clamped}));
   }, []);
   const updateDrillPrefs = useCallback((patch: Partial<DrillPrefs>) => {
     setState(prev => ({
@@ -555,6 +569,7 @@ export function useAppState() {
     recordPracticeAttempt,
     recordDrillBestSpeed,
     recordDrillReps,
+    setDailyGoal,
     updateDrillPrefs,
     setDrillQueue,
     importBackupState,

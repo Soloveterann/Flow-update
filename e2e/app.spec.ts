@@ -266,15 +266,17 @@ test.describe('F2L Flow current app', () => {
     await expect(autoBtn).toHaveAttribute('aria-pressed', 'true');
     await expect(drillPanel.getByText(`Rep 1 of ${cycle}`)).toBeVisible();
 
-    const speedSlider = drillPanel.getByRole('slider', {name: 'Drill playback speed'});
+    const speedSlider = drillPanel.getByRole('slider', {name: 'Drill speed in moves per second'});
     await speedSlider.fill('2.5');
-    await expect(drillPanel.getByText('2.5×')).toBeVisible();
+    await expect(drillPanel.getByText('2.5 MPS')).toBeVisible();
+    await expect(drillPanel.getByText('Half turns play slightly slower.')).toBeVisible();
 
     // Switching into Drill must NOT auto-play
     await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
 
     await drillPanel.getByRole('button', {name: 'Play'}).click();
-    await expect(drillPanel.getByRole('button', {name: 'Pause'})).toBeVisible();
+    await expect(drillPanel.getByText(/Starting in \d…/)).toBeVisible();
+    await expect(drillPanel.getByRole('button', {name: 'Pause'})).toBeVisible({timeout: 6_000});
     await expect(drillPanel.locator('[aria-current="step"]')).toBeVisible({timeout: 5_000});
 
     await drillPanel.getByRole('button', {name: 'Pause'}).click();
@@ -392,4 +394,82 @@ test.describe('F2L Flow current app', () => {
     await panel.getByRole('button', {name: 'Stop metronome'}).click();
     await expect(panel.getByRole('button', {name: 'Start metronome'})).toBeVisible();
   });
+
+  test('Drill End session stops the 3D cube immediately even when Loop sets is enabled', async ({page}) => {
+    await boot(page, errors);
+    await page.getByRole('button', {name: 'Practice', exact: true}).last().click();
+
+    const modeTabs = page.getByRole('tablist', {name: 'Practice tool mode'});
+    await modeTabs.getByRole('tab', {name: 'Drill'}).click();
+
+    const drillPanel = page.getByLabel('Muscle-memory drill controls');
+    await expect(drillPanel).toBeVisible();
+
+    // Enable Loop sets in Drill Options and play at 10 MPS so a full cycle completes quickly
+    await page.getByRole('button', {name: 'Drill Options'}).click();
+    const drillMenu = page.getByRole('menu', {name: 'Drill Options'});
+    await drillMenu.getByRole('switch', {name: 'Loop sets'}).click();
+    await expect(drillMenu.getByRole('switch', {name: 'Loop sets'})).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+
+    const speedSlider = drillPanel.getByRole('slider', {name: 'Drill speed in moves per second'});
+    await speedSlider.fill('10');
+    await expect(drillPanel.getByText('10 MPS')).toBeVisible();
+
+    await drillPanel.getByRole('button', {name: 'Play'}).click();
+    await expect(drillPanel.getByRole('button', {name: 'Pause'})).toBeVisible({timeout: 6_000});
+
+    // Wait for at least one looped cycle to finish so End session becomes enabled while still looping
+    const endBtn = drillPanel.getByRole('button', {name: 'End session'});
+    await expect(endBtn).toBeEnabled({timeout: 15_000});
+    await expect(drillPanel.getByRole('button', {name: 'Pause'})).toBeVisible();
+
+    await endBtn.click();
+    const summaryDialog = page.getByRole('dialog', {name: 'Drill session summary'});
+    await expect(summaryDialog).toBeVisible();
+    await expect(page.locator('.cs-live-move.is-visible')).toHaveCount(0);
+
+    // Dismissing the summary leaves Drill stopped (Play shown, live step & cube stay still)
+    await summaryDialog.getByRole('button', {name: /Done & Reset Session/i}).click();
+    await expect(summaryDialog).toHaveCount(0);
+    await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
+
+    const repBefore = await drillPanel.getByText(/^Rep \d+ of \d+$/).textContent();
+    await page.waitForTimeout(700);
+    await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
+    await expect(page.locator('.cs-live-move.is-visible')).toHaveCount(0);
+    await expect(drillPanel.getByText(/^Rep \d+ of \d+$/)).toHaveText(repBefore ?? '');
+  });
+
+  test('Home renders futuristic 4D core dashboard, edits daily goal, and routes Quick actions', async ({page}) => {
+    await boot(page, errors);
+
+    await expect(page.getByRole('region', {name: '4D F2L Core'})).toBeVisible();
+    await expect(page.locator('.home-core4d-stage')).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Next up recommendation'})).toBeVisible();
+    await expect(page.getByRole('region', {name: "Today's activity"})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Quick actions'})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Drill best speeds'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Quick status'})).toBeVisible();
+
+    // No horizontal overflow
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow).toBe(false);
+
+    // Inline daily goal edit on Home Today panel persists
+    await page.getByRole('button', {name: /Edit daily goal/i}).click();
+    const goalInput = page.getByRole('spinbutton', {name: 'Daily rep goal'});
+    await goalInput.fill('35');
+    await page.getByRole('button', {name: 'Save', exact: true}).click();
+    await expect(page.getByRole('button', {name: /Edit daily goal \(currently 35 reps\)/i})).toBeVisible();
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), STATE_KEY);
+    expect(saved?.dailyGoal).toBe(35);
+
+    // Review due routes to Practice with Weak / Due filter (even with 0 due cases)
+    await page.getByRole('button', {name: /Review due/i}).click();
+    await expect(
+      page.locator('.pr-active-screen').or(page.getByText('No matching cases')),
+    ).toBeVisible();
+  });
 });
+

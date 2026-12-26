@@ -198,6 +198,7 @@ export interface HistoryEntry {
   durationMs: number | null;
   recognitionMs?: number | null;
   executionMs?: number | null;
+  revealed?: boolean;
   rotations?: number;
   at: string;
 }
@@ -279,6 +280,7 @@ export interface AppState {
   recentCases?: RecentCaseEntry[];
   drillBestSpeeds?: Record<string, number>;
   drillTotalReps?: Record<string, number>;
+  drillRepsByDay?: Record<string, number>;
   drillPrefs?: DrillPrefs;
   drillQueue?: DrillQueueItem[];
 }

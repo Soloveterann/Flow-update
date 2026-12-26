@@ -38,6 +38,66 @@ export function countsByDay(history: HistoryEntry[]): Map<string, number> {
   return map;
 }
 
+/** Combines Practice graded attempts and Drill reps keyed by local YYYY-MM-DD day. */
+export function combinedCountsByDay(
+  history: HistoryEntry[],
+  drillRepsByDay?: Record<string, number>,
+): Map<string, number> {
+  const map = countsByDay(history);
+  if (drillRepsByDay) {
+    for (const [key, rawCount] of Object.entries(drillRepsByDay)) {
+      if (typeof rawCount !== 'number' || !Number.isFinite(rawCount) || rawCount <= 0) continue;
+      const count = Math.floor(rawCount);
+      map.set(key, (map.get(key) ?? 0) + count);
+    }
+  }
+  return map;
+}
+
+/** Counts how many SM-2 slot cards are currently due or overdue for review. */
+export function countDueReviewSlots(
+  srs: Record<string, SrsCardState> | undefined,
+  now: Date = new Date(),
+): number {
+  if (!srs) return 0;
+  let due = 0;
+  for (const card of Object.values(srs)) {
+    const delta = dueDeltaDays(card, now);
+    if (delta !== null && delta >= 0) due += 1;
+  }
+  return due;
+}
+
+export interface TodayActivitySummary {
+  practiceReps: number;
+  drillReps: number;
+  totalReps: number;
+  goal: number;
+  pct: number;
+  streak: StreakInfo;
+}
+
+/** Summarizes today's Practice + Drill reps against daily goal and combined streak. */
+export function getTodayActivity(
+  history: HistoryEntry[],
+  drillRepsByDay: Record<string, number> | undefined,
+  dailyGoal: number,
+  now: Date = new Date(),
+): TodayActivitySummary {
+  const todayKey = dayKey(now);
+  const practiceCounts = countsByDay(history);
+  const practiceReps = practiceCounts.get(todayKey) ?? 0;
+  const rawDrill = drillRepsByDay?.[todayKey];
+  const drillReps = typeof rawDrill === 'number' && Number.isFinite(rawDrill) && rawDrill > 0 ? Math.floor(rawDrill) : 0;
+  const totalReps = practiceReps + drillReps;
+  const goal = clampDailyGoal(dailyGoal);
+  const pct = Math.min(100, Math.round((totalReps / goal) * 100));
+  const combined = combinedCountsByDay(history, drillRepsByDay);
+  const streak = computeStreak(combined, now);
+  return {practiceReps, drillReps, totalReps, goal, pct, streak};
+}
+
+
 export interface StreakInfo {
   current: number;
   best: number;

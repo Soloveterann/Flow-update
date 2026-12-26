@@ -73,6 +73,7 @@ const KNOWN_KEYS = [
   'srs',
   'drillBestSpeeds',
   'drillTotalReps',
+  'drillRepsByDay',
   'drillPrefs',
   'drillQueue',
 ];

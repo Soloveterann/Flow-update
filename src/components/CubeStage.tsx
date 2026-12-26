@@ -33,6 +33,7 @@ export interface CubeStageProps {
   stepRequest?: StageStepRequest | null;
   jumpRequest?: StageJumpRequest | null;
   togglePlayRequest?: number;
+  stopRequest?: number;
   speed: number;
   speedUnit?: 'multiplier' | 'mps';
   heightClass?: string;
@@ -87,6 +88,7 @@ export function CubeStage({
   stepRequest,
   jumpRequest,
   togglePlayRequest,
+  stopRequest,
   speed,
   speedUnit,
   heightClass = 'cd-stage-height',
@@ -214,6 +216,7 @@ export function CubeStage({
     stepRequest,
     jumpRequest,
     togglePlayRequest,
+    stopRequest,
     speed,
     speedUnit,
     enableKeyboardMoves,

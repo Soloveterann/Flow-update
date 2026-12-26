@@ -267,41 +267,53 @@ describe('adaptive review speed threshold and recognition timing persistence', (
     caseNo: number,
     durationMs: number | null,
     result: HistoryEntry['result'] = 'correct',
+    revealed?: boolean,
   ): HistoryEntry => ({
     case: caseNo,
     slot: 'Front Right',
     result,
     durationMs,
+    ...(revealed !== undefined ? {revealed} : {}),
     at: '2026-12-26T10:00:00.000Z',
   });
 
-  it('uses 6000ms fallback until 5 timed non-incorrect solves exist, then uses 1.25x last-5 average', () => {
-    const fourSolves: HistoryEntry[] = [
-      makeEntry(7, 2000),
-      makeEntry(7, 2200),
-      makeEntry(7, 1800),
-      makeEntry(7, 2000),
-      makeEntry(7, 5000, 'incorrect'), // ignored
-      makeEntry(8, 1000), // different case ignored
-      makeEntry(7, null), // untimed ignored
+  it('uses 6000ms fallback until 5 qualifying solves exist, then averages up to the last 12 correct, unassisted, unrevealed solves', () => {
+    const fourQualifying: HistoryEntry[] = [
+      makeEntry(7, 2000), // legacy entry (revealed undefined) counts
+      makeEntry(7, 2200, 'correct', false),
+      makeEntry(7, 1800, 'correct', false),
+      makeEntry(7, 2000, 'correct', false),
+      makeEntry(7, 5000, 'incorrect', false), // ignored: incorrect
+      makeEntry(7, 4500, 'assisted', false), // ignored: assisted
+      makeEntry(7, 4000, 'correct', true), // ignored: revealed
+      makeEntry(8, 1000, 'correct', false), // ignored: different case
+      makeEntry(7, null, 'correct', false), // ignored: untimed
     ];
-    expect(getCaseRecentTimedAverageMs(fourSolves, 7)).toBeNull();
-    expect(getCaseSlowThresholdMs(fourSolves, 7)).toBe(DEFAULT_SLOW_SOLVE_MS);
-    expect(qualityFromAttempt(true, false, 5500, getCaseSlowThresholdMs(fourSolves, 7))).toBe(5);
-    expect(qualityFromAttempt(true, false, 6500, getCaseSlowThresholdMs(fourSolves, 7))).toBe(4);
+    expect(getCaseRecentTimedAverageMs(fourQualifying, 7)).toBeNull();
+    expect(getCaseSlowThresholdMs(fourQualifying, 7)).toBe(DEFAULT_SLOW_SOLVE_MS);
+    expect(qualityFromAttempt(true, false, 5500, getCaseSlowThresholdMs(fourQualifying, 7))).toBe(5);
+    expect(qualityFromAttempt(true, false, 6500, getCaseSlowThresholdMs(fourQualifying, 7))).toBe(4);
 
-    // 5+ solves: only the last 5 timed non-incorrect solves count
-    const sevenSolves: HistoryEntry[] = [
-      makeEntry(7, 10000), // dropped from window
-      makeEntry(7, 9000), // dropped from window
-      makeEntry(7, 2000),
-      makeEntry(7, 2000),
-      makeEntry(7, 2400),
-      makeEntry(7, 1600),
-      makeEntry(7, 2000),
+    // Between 5 and 12 qualifying solves: averages all qualifying solves (e.g., 6)
+    const sixQualifying: HistoryEntry[] = [
+      ...fourQualifying,
+      makeEntry(7, 2400, 'correct', false),
+      makeEntry(7, 1600), // legacy unrevealed
     ];
-    expect(getCaseRecentTimedAverageMs(sevenSolves, 7)).toBe(2000);
-    const threshold = getCaseSlowThresholdMs(sevenSolves, 7);
+    expect(getCaseRecentTimedAverageMs(sixQualifying, 7)).toBe(2000);
+    expect(getCaseSlowThresholdMs(sixQualifying, 7)).toBe(2500);
+
+    // More than 12 qualifying solves: only the last 12 qualifying solves count
+    const fourteenQualifying: HistoryEntry[] = [
+      makeEntry(7, 10000, 'correct', false), // dropped (>12th)
+      makeEntry(7, 9000, 'correct', false), // dropped (>12th)
+      ...Array.from({length: 12}, () => makeEntry(7, 2000, 'correct', false)),
+      makeEntry(7, 8000, 'correct', true), // ignored: revealed
+      makeEntry(7, 7000, 'assisted', false), // ignored: assisted
+      makeEntry(7, 6000, 'incorrect', false), // ignored: incorrect
+    ];
+    expect(getCaseRecentTimedAverageMs(fourteenQualifying, 7)).toBe(2000);
+    const threshold = getCaseSlowThresholdMs(fourteenQualifying, 7);
     expect(threshold).toBe(2500);
     expect(qualityFromAttempt(true, false, 2400, threshold)).toBe(5);
     expect(qualityFromAttempt(true, false, 2500, threshold)).toBe(5);
@@ -310,9 +322,13 @@ describe('adaptive review speed threshold and recognition timing persistence', (
     expect(qualityFromAttempt(false, false, 1200, threshold)).toBe(1);
   });
 
-  it('defaults recognitionTiming to false on legacy saves and preserves split times in backups', () => {
-    const legacy = normalizeState({practice: {timer: true}});
+  it('defaults recognitionTiming to false on legacy saves and preserves split times and revealed flag in backups', () => {
+    const legacy = normalizeState({
+      practice: {timer: true},
+      history: [{case: 1, slot: 'Front Right', result: 'correct', durationMs: 2400, at: '2026-12-20T10:00:00.000Z'}],
+    });
     expect(legacy.practice.recognitionTiming).toBe(false);
+    expect(legacy.history[0].revealed).toBeUndefined();
 
     const base = getDefaultState();
     base.practice.recognitionTiming = true;
@@ -324,7 +340,16 @@ describe('adaptive review speed threshold and recognition timing persistence', (
         durationMs: 2150,
         recognitionMs: 850,
         executionMs: 1300,
+        revealed: false,
         at: '2026-12-26T10:05:00.000Z',
+      },
+      {
+        case: 3,
+        slot: 'Front Right',
+        result: 'assisted',
+        durationMs: 3100,
+        revealed: true,
+        at: '2026-12-26T10:06:00.000Z',
       },
     ];
     const parsed = parseBackupJson(JSON.stringify(buildBackupPayload(base)));
@@ -333,5 +358,7 @@ describe('adaptive review speed threshold and recognition timing persistence', (
     expect(parsed.state.practice.recognitionTiming).toBe(true);
     expect(parsed.state.history[0].recognitionMs).toBe(850);
     expect(parsed.state.history[0].executionMs).toBe(1300);
+    expect(parsed.state.history[0].revealed).toBe(false);
+    expect(parsed.state.history[1].revealed).toBe(true);
   });
 });

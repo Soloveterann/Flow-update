@@ -16,6 +16,7 @@ import {
   sanitizeDrillBestSpeeds,
   sanitizeDrillPrefs,
   sanitizeDrillQueue,
+  sanitizeDrillRepsByDay,
   sanitizeDrillTotalReps,
 } from './drill';
 import {getDefaultRecognitionStats, normalizeRecognitionStats} from './flashcard';
@@ -137,6 +138,7 @@ export function getDefaultState(): AppState {
     recentCases: [],
     drillBestSpeeds: {},
     drillTotalReps: {},
+    drillRepsByDay: {},
     drillPrefs: {...DEFAULT_DRILL_PREFS},
     drillQueue: [],
   };
@@ -403,6 +405,7 @@ export function normalizeState(raw: unknown): AppState {
     recentCases: sanitizeRecentCases(input.recentCases),
     drillBestSpeeds: sanitizeDrillBestSpeeds(input.drillBestSpeeds),
     drillTotalReps: sanitizeDrillTotalReps(input.drillTotalReps),
+    drillRepsByDay: sanitizeDrillRepsByDay(input.drillRepsByDay),
     drillPrefs: sanitizeDrillPrefs(input.drillPrefs),
     drillQueue: sanitizeDrillQueue(input.drillQueue),
   };
