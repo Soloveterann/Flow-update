@@ -36,7 +36,7 @@ test.describe('F2L Flow current app', () => {
   test('Home exposes the current primary navigation, not removed destinations', async ({page}) => {
     await boot(page, errors);
 
-    await expect(page.getByRole('heading', {name: 'Quick status'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Master F2L'})).toBeVisible();
     const mobileNavigation = page.locator('nav[aria-label="Mobile navigation"]');
     const navigationButtons = mobileNavigation.locator('button');
     await expect(navigationButtons).toHaveCount(3);
@@ -296,7 +296,7 @@ test.describe('F2L Flow current app', () => {
 
     // Leaving Practice for Home and returning preserves Drill mode (never resets to Trainer)
     await page.getByRole('button', {name: 'Home', exact: true}).last().click();
-    await expect(page.getByRole('heading', {name: 'Quick status'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Master F2L'})).toBeVisible();
     await page.getByRole('button', {name: 'Practice', exact: true}).last().click();
     await expect(modeTabs.getByRole('tab', {name: 'Drill'})).toHaveAttribute('aria-selected', 'true');
     await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
@@ -441,35 +441,25 @@ test.describe('F2L Flow current app', () => {
     await expect(drillPanel.getByText(/^Rep \d+ of \d+$/)).toHaveText(repBefore ?? '');
   });
 
-  test('Home renders futuristic 4D core dashboard, edits daily goal, and routes Quick actions', async ({page}) => {
+  test('Home renders the hero, progress, recommendation, and recent cases', async ({page}) => {
     await boot(page, errors);
 
-    await expect(page.getByRole('region', {name: '4D F2L Core'})).toBeVisible();
-    await expect(page.locator('.home-core4d-stage')).toBeVisible();
-    await expect(page.getByRole('region', {name: 'Next up recommendation'})).toBeVisible();
-    await expect(page.getByRole('region', {name: "Today's activity"})).toBeVisible();
-    await expect(page.getByRole('region', {name: 'Quick actions'})).toBeVisible();
-    await expect(page.getByRole('region', {name: 'Drill best speeds'})).toBeVisible();
-    await expect(page.getByRole('heading', {name: 'Quick status'})).toBeVisible();
+    const hero = page.getByRole('region', {name: 'Master F2L'});
+    await expect(hero).toBeVisible();
+    await expect(hero.getByRole('heading', {name: 'Master F2L'})).toBeVisible();
+    await expect(hero.getByRole('img', {name: /Rubik's cube/})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Overall Progress'})).toBeVisible();
+    await expect(page.getByRole('progressbar', {name: /of 41 cases learned/})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Case learning status counts'})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Recommended Next'})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Recent Cases'})).toBeVisible();
 
     // No horizontal overflow
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(overflow).toBe(false);
 
-    // Inline daily goal edit on Home Today panel persists
-    await page.getByRole('button', {name: /Edit daily goal/i}).click();
-    const goalInput = page.getByRole('spinbutton', {name: 'Daily rep goal'});
-    await goalInput.fill('35');
-    await page.getByRole('button', {name: 'Save', exact: true}).click();
-    await expect(page.getByRole('button', {name: /Edit daily goal \(currently 35 reps\)/i})).toBeVisible();
-    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), STATE_KEY);
-    expect(saved?.dailyGoal).toBe(35);
-
-    // Review due routes to Practice with Weak / Due filter (even with 0 due cases)
-    await page.getByRole('button', {name: /Review due/i}).click();
-    await expect(
-      page.locator('.pr-active-screen').or(page.getByText('No matching cases')),
-    ).toBeVisible();
+    // Overall progress takes the user directly to the case library.
+    await page.getByRole('button', {name: /41 Cases/}).click();
+    await expect(page.getByRole('heading', {name: 'F2L Cases'})).toBeVisible();
   });
 });
-
