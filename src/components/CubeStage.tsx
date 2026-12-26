@@ -1,5 +1,6 @@
-import {useState, type ReactNode} from 'react';
+import {useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {Check, Undo2} from 'lucide-react';
+import {getMoveFaceGroup} from '../domain/drill';
 import {useCubeStage, type CameraPreset} from '../hooks/useCubeStage';
 import type {
   CrossColor,
@@ -45,6 +46,13 @@ export interface CubeStageProps {
   resetCameraSignal?: string | number;
   cameraPresetRequest?: {id: number; preset: CameraPreset} | null;
   loop?: boolean;
+  /** Chain every move back-to-back with zero delay and smooth symmetric easing */
+  continuous?: boolean;
+  /** Synchronous callback invoked right as a move starts (before WebGL renders that frame) */
+  onMoveStartSync?: (nextDisplayIndex: number) => void;
+  /** Optional callback fired each time continuous loop playback completes a full cycle and wraps */
+  onLoopCycle?: () => void;
+  onGlUnavailable?: (unavailable: boolean) => void;
   onAnimProgress?: (token: string, progress: number) => void;
   onUserOrbit?: () => void;
   /** Optional SVG/visual layer rendered behind the transparent 3D cube canvas for physical occlusion */
@@ -63,6 +71,8 @@ export interface CubeStageProps {
   orbitHintPosition?: 'bottom' | 'top-left';
   /** Hide the passive "Drag to orbit" overlay text on very compact stages */
   hideOrbitHint?: boolean;
+  /** Show a floating live move chip in the top-left of the stage during active turns */
+  showLiveMoveBadge?: boolean;
 }
 
 export function CubeStage({
@@ -89,6 +99,10 @@ export function CubeStage({
   resetCameraSignal,
   cameraPresetRequest,
   loop,
+  continuous,
+  onMoveStartSync,
+  onLoopCycle,
+  onGlUnavailable,
   onAnimProgress,
   onUserOrbit,
   behindOverlay,
@@ -101,9 +115,76 @@ export function CubeStage({
   showActiveSlotLabel = true,
   orbitHintPosition = 'bottom',
   hideOrbitHint = false,
+  showLiveMoveBadge = false,
 }: CubeStageProps) {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+
+  const liveBadgeRef = useRef<HTMLDivElement | null>(null);
+  const liveTokenRef = useRef<HTMLSpanElement | null>(null);
+  const liveHideTimerRef = useRef<number | null>(null);
+  const onAnimProgressRef = useRef(onAnimProgress);
+  const onPlayingChangeRef = useRef(onPlayingChange);
+  const showLiveMoveBadgeRef = useRef(showLiveMoveBadge);
+  onAnimProgressRef.current = onAnimProgress;
+  onPlayingChangeRef.current = onPlayingChange;
+  showLiveMoveBadgeRef.current = showLiveMoveBadge;
+
+  const hideLiveBadge = useCallback(() => {
+    if (liveHideTimerRef.current !== null) {
+      window.clearTimeout(liveHideTimerRef.current);
+      liveHideTimerRef.current = null;
+    }
+    const badge = liveBadgeRef.current;
+    if (badge) {
+      badge.classList.remove('is-visible');
+      badge.style.setProperty('--turn-progress', '0');
+    }
+  }, []);
+
+  useEffect(() => {
+    hideLiveBadge();
+  }, [sequence.id, showLiveMoveBadge, hideLiveBadge]);
+
+  useEffect(() => hideLiveBadge, [hideLiveBadge]);
+
+  const handleStageAnimProgress = useCallback(
+    (token: string, progress: number) => {
+      if (showLiveMoveBadgeRef.current) {
+        const badge = liveBadgeRef.current;
+        const tokEl = liveTokenRef.current;
+        if (badge && tokEl) {
+          if (liveHideTimerRef.current !== null) {
+            window.clearTimeout(liveHideTimerRef.current);
+            liveHideTimerRef.current = null;
+          }
+          const clamped = Math.max(0, Math.min(1, progress));
+          badge.setAttribute('data-face', getMoveFaceGroup(token));
+          badge.style.setProperty('--turn-progress', String(clamped));
+          if (tokEl.textContent !== token) tokEl.textContent = token;
+          badge.classList.add('is-visible');
+          if (clamped >= 1) {
+            liveHideTimerRef.current = window.setTimeout(() => {
+              liveHideTimerRef.current = null;
+              liveBadgeRef.current?.classList.remove('is-visible');
+            }, 90);
+          }
+        }
+      }
+      onAnimProgressRef.current?.(token, progress);
+    },
+    [],
+  );
+
+  const handleStagePlayingChange = useCallback(
+    (playing: boolean) => {
+      if (!playing) {
+        hideLiveBadge();
+      }
+      onPlayingChangeRef.current?.(playing);
+    },
+    [hideLiveBadge],
+  );
 
   const {
     containerRef,
@@ -127,7 +208,7 @@ export function CubeStage({
     focusSlots,
     sequence,
     onIndexChange,
-    onPlayingChange,
+    onPlayingChange: handleStagePlayingChange,
     stepRequest,
     jumpRequest,
     togglePlayRequest,
@@ -137,7 +218,11 @@ export function CubeStage({
     resetCameraSignal,
     cameraPresetRequest,
     loop,
-    onAnimProgress,
+    continuous,
+    onMoveStartSync,
+    onLoopCycle,
+    onGlUnavailable,
+    onAnimProgress: handleStageAnimProgress,
     onUserOrbit,
     onKeyboardStep,
     onKeyboardTogglePlay,
@@ -160,6 +245,18 @@ export function CubeStage({
       >
         {behindOverlay}
         <div ref={containerRef} className="relative z-[1] w-full h-full" />
+
+        {showLiveMoveBadge && (
+          <div ref={liveBadgeRef} className="cs-live-move" aria-hidden="true">
+            <div className="cs-live-move-row">
+              <span className="cs-live-move-dot" />
+              <span ref={liveTokenRef} />
+            </div>
+            <div className="cs-live-move-track">
+              <div className="cs-live-move-fill" />
+            </div>
+          </div>
+        )}
 
         <CubeStageErrorFallback
           glError={glError}

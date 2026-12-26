@@ -22,6 +22,24 @@ import {LearnListPage} from './pages/LearnListPage';
 import {NotationGuidePage} from './pages/NotationGuidePage';
 import {PracticePage} from './pages/PracticePage';
 import {SettingsPage} from './pages/SettingsPage';
+import type {PracticeDeckMode} from './components/practice/PracticeActiveView';
+
+const PRACTICE_MODE_STORAGE_KEY = 'f2l-practice-deck-mode';
+
+function readInitialPracticeMode(): PracticeDeckMode {
+  try {
+    const raw = window.localStorage.getItem(PRACTICE_MODE_STORAGE_KEY);
+    if (raw === 'trainer' || raw === 'drill' || raw === 'metronome') return raw;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'trainer';
+}
+
+interface PracticeReturnOrigin {
+  mode: PracticeDeckMode;
+  caseKey: string;
+}
 
 const INVALID_NOTATION_HINT = "Not valid notation. Use moves like R U R' U2 r M x.";
 
@@ -81,6 +99,116 @@ export function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const [practiceDeckMode, setPracticeDeckModeState] = useState<PracticeDeckMode>(readInitialPracticeMode);
+  const [practiceReturn, setPracticeReturn] = useState<PracticeReturnOrigin | null>(null);
+  const [restorePracticeCaseKey, setRestorePracticeCaseKey] = useState<string | null>(null);
+
+  const setPracticeDeckMode = useCallback((next: PracticeDeckMode) => {
+    setPracticeDeckModeState(next);
+    try {
+      window.localStorage.setItem(PRACTICE_MODE_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage quota/privacy failures
+    }
+  }, []);
+
+  const handleNavigate = useCallback(
+    (page: Parameters<typeof navigate>[0]) => {
+      setPracticeReturn(null);
+      navigate(page);
+    },
+    [navigate],
+  );
+
+  const handleOpenCaseFromLibrary = useCallback(
+    (caseNo: number, slot: SlotName) => {
+      setPracticeReturn(null);
+      openCaseDetail(caseNo, slot);
+    },
+    [openCaseDetail],
+  );
+
+  const handleOpenAdvancedCaseFromLibrary = useCallback(
+    (caseId: string, slot: SlotName) => {
+      setPracticeReturn(null);
+      openAdvancedCaseDetail(caseId, slot);
+    },
+    [openAdvancedCaseDetail],
+  );
+
+  const handleOpenCaseFromPractice = useCallback(
+    (caseNo: number, slot: SlotName, itemKey: string) => {
+      setPracticeReturn({mode: practiceDeckMode, caseKey: itemKey});
+      openCaseDetail(caseNo, slot);
+    },
+    [practiceDeckMode, openCaseDetail],
+  );
+
+  const handleOpenAdvancedCaseFromPractice = useCallback(
+    (caseId: string, slot: SlotName, itemKey: string) => {
+      setPracticeReturn({mode: practiceDeckMode, caseKey: itemKey});
+      openAdvancedCaseDetail(caseId, slot);
+    },
+    [practiceDeckMode, openAdvancedCaseDetail],
+  );
+
+  const handleBackFromCaseDetail = useCallback(() => {
+    if (practiceReturn) {
+      const origin = practiceReturn;
+      setPracticeReturn(null);
+      setPracticeDeckMode(origin.mode);
+      setRestorePracticeCaseKey(origin.caseKey);
+      setState(prev => ({
+        ...prev,
+        page: 'practice',
+        caseDetail: false,
+        advancedDetail: false,
+      }));
+      return;
+    }
+    setState(prev => ({
+      ...prev,
+      caseDetail: false,
+      viewState: {
+        scrollBySection: prev.viewState?.scrollBySection || {},
+        casesLastView: 'list',
+        compactLayout: Boolean(prev.viewState?.compactLayout),
+      },
+    }));
+  }, [practiceReturn, setPracticeDeckMode, setState]);
+
+  const handleBackFromAdvancedDetail = useCallback(() => {
+    if (practiceReturn) {
+      const origin = practiceReturn;
+      setPracticeReturn(null);
+      setPracticeDeckMode(origin.mode);
+      setRestorePracticeCaseKey(origin.caseKey);
+      setState(prev => ({
+        ...prev,
+        page: 'practice',
+        caseDetail: false,
+        advancedDetail: false,
+      }));
+      return;
+    }
+    setState(prev => ({
+      ...prev,
+      advancedDetail: false,
+      viewState: {
+        scrollBySection: prev.viewState?.scrollBySection || {},
+        casesLastView: 'list',
+        compactLayout: Boolean(prev.viewState?.compactLayout),
+      },
+    }));
+  }, [practiceReturn, setPracticeDeckMode, setState]);
+
+  const backToPracticeLabel = practiceReturn
+    ? practiceReturn.mode === 'drill'
+      ? 'Drill'
+      : practiceReturn.mode === 'metronome'
+        ? 'Metronome'
+        : 'Practice'
+    : null;
 
   const showToast = useCallback((text: string, tone: ToastState['tone'] = 'neutral') => {
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
@@ -324,7 +452,7 @@ export function App() {
           theme={state.theme}
           colorMode={state.colorMode}
           glassLevel={state.glassLevel}
-          onNavigate={navigate}
+          onNavigate={handleNavigate}
           onSelectTheme={setTheme}
           onSelectColorMode={setColorMode}
           onToggleColorMode={toggleColorMode}
@@ -393,11 +521,12 @@ export function App() {
           {state.page === 'home' && (
             <HomePage
               state={state}
-              onNavigate={navigate}
-              onOpenCase={(cNo, slot) => openCaseDetail(cNo, slot || 'Front Right')}
-              onOpenAdvancedCase={(caseId, slot) => openAdvancedCaseDetail(caseId, slot || 'Front Right')}
+              onNavigate={handleNavigate}
+              onOpenCase={(cNo, slot) => handleOpenCaseFromLibrary(cNo, slot || 'Front Right')}
+              onOpenAdvancedCase={(caseId, slot) => handleOpenAdvancedCaseFromLibrary(caseId, slot || 'Front Right')}
               onOpenCasesWithStatus={openCasesWithStatus}
               onOpenAdvancedList={() => {
+                setPracticeReturn(null);
                 setCasesTab('advanced');
                 navigate('cases');
               }}
@@ -411,7 +540,7 @@ export function App() {
                   state={state}
                   compact={Boolean(state.viewState?.compactLayout)}
                   onChangeCompact={setCompactLayout}
-                  onSelectCase={(caseId, s) => openAdvancedCaseDetail(caseId, s)}
+                  onSelectCase={(caseId, s) => handleOpenAdvancedCaseFromLibrary(caseId, s)}
                   onChangeGroup={grp => setState(prev => ({...prev, advancedGroup: grp}))}
                   onChangeSearch={q => setState(prev => ({...prev, advancedSearch: q}))}
                   onChangeSort={sort => setState(prev => ({...prev, advancedSort: sort}))}
@@ -429,7 +558,7 @@ export function App() {
                   statusFilter={learnStatusFilter}
                   onChangeStatusFilter={setLearnStatusFilter}
                   onChangeCompact={setCompactLayout}
-                  onSelectCase={(cNo, s) => openCaseDetail(cNo, s)}
+                  onSelectCase={(cNo, s) => handleOpenCaseFromLibrary(cNo, s)}
                   onChangeGroup={grp => setState(prev => ({...prev, learnGroup: grp}))}
                   onChangeSearch={q => setState(prev => ({...prev, learnSearch: q}))}
                   onChangeSort={sort => setState(prev => ({...prev, learnSort: sort}))}
@@ -441,17 +570,8 @@ export function App() {
           {state.page === 'cases' && state.caseDetail && (
             <CaseDetailPage
               state={state}
-              onBackToList={() =>
-                setState(prev => ({
-                  ...prev,
-                  caseDetail: false,
-                  viewState: {
-                    scrollBySection: prev.viewState?.scrollBySection || {},
-                    casesLastView: 'list',
-                    compactLayout: Boolean(prev.viewState?.compactLayout),
-                  },
-                }))
-              }
+              backToPracticeLabel={backToPracticeLabel}
+              onBackToList={handleBackFromCaseDetail}
               onChangeCase={cNo =>
                 setState(prev => ({
                   ...prev,
@@ -479,17 +599,8 @@ export function App() {
           {state.page === 'cases' && state.advancedDetail && (
             <AdvancedCaseDetailPage
               state={state}
-              onBackToList={() =>
-                setState(prev => ({
-                  ...prev,
-                  advancedDetail: false,
-                  viewState: {
-                    scrollBySection: prev.viewState?.scrollBySection || {},
-                    casesLastView: 'list',
-                    compactLayout: Boolean(prev.viewState?.compactLayout),
-                  },
-                }))
-              }
+              backToPracticeLabel={backToPracticeLabel}
+              onBackToList={handleBackFromAdvancedDetail}
               onChangeCase={caseId =>
                 setState(prev => ({
                   ...prev,
@@ -517,8 +628,12 @@ export function App() {
           {state.page === 'practice' && (
             <PracticePage
               state={state}
-              onOpenCase={(cNo, slot) => openCaseDetail(cNo, slot)}
-              onOpenAdvancedCase={(caseId, slot) => openAdvancedCaseDetail(caseId, slot)}
+              deckMode={practiceDeckMode}
+              onChangeDeckMode={setPracticeDeckMode}
+              initialCaseKey={restorePracticeCaseKey}
+              onConsumeInitialCaseKey={() => setRestorePracticeCaseKey(null)}
+              onOpenCase={handleOpenCaseFromPractice}
+              onOpenAdvancedCase={handleOpenAdvancedCaseFromPractice}
               onChangeMasking={setMaskingMode}
               onChangeCrossColor={setCrossColor}
               onChangeInspectionEnabled={setInspectionEnabled}
@@ -551,7 +666,7 @@ export function App() {
         </div>
       </main>
 
-      <MobileNav currentPage={state.page} onNavigate={navigate} />
+      <MobileNav currentPage={state.page} onNavigate={handleNavigate} />
       <PwaOverlays />
       <ThemeSheetOverlay
         theme={state.theme}

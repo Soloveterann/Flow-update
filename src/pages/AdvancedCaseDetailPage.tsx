@@ -16,13 +16,18 @@ import type {
   StageStepRequest,
 } from '../types';
 import {CaseDetailAlgorithms} from '../components/learn/CaseDetailAlgorithms';
-import {CaseDetailPlayer, CaseDetailPlayerDetails} from '../components/learn/CaseDetailPlayer';
+import {
+  CaseDetailPlayer,
+  CaseDetailPlayerDetails,
+  useCaseDetailMoveSync,
+} from '../components/learn/CaseDetailPlayer';
 import {useDockHeightVar} from '../hooks/useDockHeightVar';
 import {useLinkedScrollHandoff} from '../hooks/useLinkedScrollHandoff';
 import {useMediaQuery} from '../hooks/useMediaQuery';
 
 export interface AdvancedCaseDetailPageProps {
   state: AppState;
+  backToPracticeLabel?: string | null;
   onBackToList: () => void;
   onChangeCase: (caseId: string) => void;
   onChangeSlot: (slot: SlotName) => void;
@@ -40,6 +45,7 @@ export interface AdvancedCaseDetailPageProps {
 
 export function AdvancedCaseDetailPage({
   state,
+  backToPracticeLabel,
   onBackToList,
   onChangeCase,
   onChangeSlot,
@@ -100,6 +106,11 @@ export function AdvancedCaseDetailPage({
       : {id, base: setupText, moves: tokenizeMoves(solveText), autoPlay};
 
   const [sequence, setSequence] = useState<CubeSequence>(() => buildSequence(1, false));
+  const {onMoveStartSync, onAnimProgress, onRegisterMoveButton} = useCaseDetailMoveSync(
+    sequence.moves,
+    moveIndex,
+    playing,
+  );
 
   useEffect(() => {
     setSelectedAlg(null);
@@ -117,11 +128,16 @@ export function AdvancedCaseDetailPage({
         <div className="cd-header">
           <button
             type="button"
-            aria-label="Back to Advanced F2L"
+            aria-label={backToPracticeLabel ? `Back to ${backToPracticeLabel}` : 'Back to Advanced F2L'}
             onClick={onBackToList}
-            className="cd-icon-btn t-btn-secondary"
+            className={
+              backToPracticeLabel
+                ? 't-btn-secondary min-h-[38px] lg:min-h-[44px] px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap'
+                : 'cd-icon-btn t-btn-secondary'
+            }
           >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {backToPracticeLabel && <span>{backToPracticeLabel}</span>}
           </button>
           <h1 className="cd-h1 t-canvas-title">Advanced F2L</h1>
         </div>
@@ -139,11 +155,16 @@ export function AdvancedCaseDetailPage({
         <div className="cd-header">
           <button
             type="button"
-            aria-label="Back to Advanced F2L"
+            aria-label={backToPracticeLabel ? `Back to ${backToPracticeLabel}` : 'Back to Advanced F2L'}
             onClick={onBackToList}
-            className="cd-icon-btn t-btn-secondary"
+            className={
+              backToPracticeLabel
+                ? 't-btn-secondary min-h-[38px] lg:min-h-[44px] px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap'
+                : 'cd-icon-btn t-btn-secondary'
+            }
           >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {backToPracticeLabel && <span>{backToPracticeLabel}</span>}
           </button>
           <h1 className="cd-h1 t-canvas-title">Advanced F2L</h1>
         </div>
@@ -201,15 +222,28 @@ export function AdvancedCaseDetailPage({
     <div ref={screenRef} className="cd-screen cd-screen-split">
       <div className="cd-top">
         <div className="cd-header">
-          <button
-            type="button"
-            aria-label="Back to advanced cases"
-            title="Back to advanced cases"
-            onClick={onBackToList}
-            className="cd-icon-btn t-btn-secondary"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          </button>
+          {backToPracticeLabel ? (
+            <button
+              type="button"
+              aria-label={`Back to ${backToPracticeLabel}`}
+              title={`Back to ${backToPracticeLabel}`}
+              onClick={onBackToList}
+              className="t-btn-secondary min-h-[38px] lg:min-h-[44px] px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{backToPracticeLabel}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-label="Back to advanced cases"
+              title="Back to advanced cases"
+              onClick={onBackToList}
+              className="cd-icon-btn t-btn-secondary"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
           <div className="cd-title">
             <h1 className="cd-h1 t-canvas-title">{caseInfo.name}</h1>
             <p className="cd-sub t-canvas-muted truncate">{caseInfo.subgroup}</p>
@@ -270,6 +304,9 @@ export function AdvancedCaseDetailPage({
           onChangeMasking={onChangeMasking}
           onChangeCrossColor={onChangeCrossColor}
           renderDetails={isDesktop}
+          onMoveStartSync={onMoveStartSync}
+          onAnimProgress={onAnimProgress}
+          onRegisterMoveButton={onRegisterMoveButton}
         />
 
         <div className="cd-scroll-pane">
@@ -282,6 +319,7 @@ export function AdvancedCaseDetailPage({
               onChangeMode={setMode}
               onCopyText={onCopyText}
               onJumpToIndex={index => setJumpRequest({id: requestId(), index})}
+              onRegisterMoveButton={onRegisterMoveButton}
             />
           )}
 

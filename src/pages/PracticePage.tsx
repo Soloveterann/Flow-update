@@ -16,7 +16,7 @@ import {
 } from '../domain/practiceScrambles';
 import {usePracticeScrambles} from '../hooks/usePracticeScrambles';
 import type {AppState, AttemptResult, CrossColor, MaskingMode, SlotName} from '../types';
-import {PracticeActiveView} from '../components/practice/PracticeActiveView';
+import {PracticeActiveView, type PracticeDeckMode} from '../components/practice/PracticeActiveView';
 
 interface DeckEntry {
   item: PracticeCaseItem;
@@ -25,8 +25,12 @@ interface DeckEntry {
 
 export interface PracticePageProps {
   state: AppState;
-  onOpenCase: (caseNo: number, slot: SlotName) => void;
-  onOpenAdvancedCase: (caseId: string, slot: SlotName) => void;
+  deckMode: PracticeDeckMode;
+  onChangeDeckMode: (next: PracticeDeckMode) => void;
+  initialCaseKey?: string | null;
+  onConsumeInitialCaseKey?: () => void;
+  onOpenCase: (caseNo: number, slot: SlotName, itemKey: string) => void;
+  onOpenAdvancedCase: (caseId: string, slot: SlotName, itemKey: string) => void;
   onChangeMasking: (mode: MaskingMode) => void;
   onChangeCrossColor: (color: CrossColor) => void;
   onChangeInspectionEnabled: (enabled: boolean) => void;
@@ -62,6 +66,10 @@ function readInitialHideCube(): boolean {
 
 export function PracticePage({
   state,
+  deckMode,
+  onChangeDeckMode,
+  initialCaseKey,
+  onConsumeInitialCaseKey,
   onOpenCase,
   onOpenAdvancedCase,
   onChangeMasking,
@@ -107,13 +115,25 @@ export function PracticePage({
     [state.practice.order, state.practice.randomAuf],
   );
 
-  // Open straight into the live trainer once scrambles finish loading.
+  // Open straight into the live trainer once scrambles finish loading, restoring any exact case key on Back.
   useEffect(() => {
     if (status !== 'ready' || items.length === 0 || deckInitializedRef.current) return;
     deckInitializedRef.current = true;
     const initialList = filterPracticeItems(items, filter, state);
-    rebuildDeck(initialList.length > 0 ? initialList : items);
-  }, [status, items, filter, state, rebuildDeck]);
+    const pool = initialList.length > 0 ? initialList : items;
+    if (initialCaseKey) {
+      const targetPool = pool.some(entry => entry.key === initialCaseKey) ? pool : items;
+      const ordered = buildShuffleOrder(targetPool, state.practice.order);
+      const nextDeck = assignAuf(ordered, Boolean(state.practice.randomAuf));
+      const foundIdx = nextDeck.findIndex(entry => entry.item.key === initialCaseKey);
+      setDeck(nextDeck);
+      setCurrentIndex(foundIdx >= 0 ? foundIdx : 0);
+      setCardSerial(prev => prev + 1);
+      onConsumeInitialCaseKey?.();
+      return;
+    }
+    rebuildDeck(pool);
+  }, [status, items, filter, state, initialCaseKey, onConsumeInitialCaseKey, rebuildDeck]);
 
   const handleChangeFilter = useCallback(
     (next: PracticeFilter) => {
@@ -290,9 +310,9 @@ export function PracticePage({
   const handleOpenCaseDetail = useCallback(
     (item: PracticeCaseItem) => {
       if (item.kind === 'core' && item.caseNo !== null) {
-        onOpenCase(item.caseNo, item.slot);
+        onOpenCase(item.caseNo, item.slot, item.key);
       } else {
-        onOpenAdvancedCase(item.caseId, item.slot);
+        onOpenAdvancedCase(item.caseId, item.slot, item.key);
       }
     },
     [onOpenCase, onOpenAdvancedCase],
@@ -345,6 +365,8 @@ export function PracticePage({
   return (
     <PracticeActiveView
       state={state}
+      deckMode={deckMode}
+      onChangeDeckMode={onChangeDeckMode}
       item={activeEntry.item}
       auf={activeEntry.auf}
       displayScramble={displayScramble}

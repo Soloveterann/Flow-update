@@ -127,10 +127,11 @@ test.describe('F2L Flow current app', () => {
     // Timer defaults to On
     await expect(page.getByRole('button', {name: /Hold to arm timer/i})).toBeVisible();
 
-    // Options popover floats cleanly without being trapped in flow
-    await page.getByRole('button', {name: 'Practice options and filters'}).click();
-    const menu = page.getByRole('menu', {name: 'Practice options'});
+    // Options popover floats cleanly without being trapped in flow and is labeled with active mode
+    await page.getByRole('button', {name: 'Trainer Options'}).click();
+    const menu = page.getByRole('menu', {name: 'Trainer Options'});
     await expect(menu).toBeVisible();
+    await expect(menu.getByText('Trainer Options', {exact: true})).toBeVisible();
     const position = await menu.evaluate(el => window.getComputedStyle(el).position);
     expect(position).toBe('absolute');
 
@@ -205,24 +206,102 @@ test.describe('F2L Flow current app', () => {
     await expect(hintBtn).toBeEnabled();
     await expect(hintBtn).toHaveText('Hint');
 
-    // Enable Drill switch, grade Got It twice, confirm same case stays locked and rep count increments
-    const scrambleGrid = active.locator('.font-mono .grid').first();
-    const lockedScramble = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean).join(' ');
-    const drillSwitch = active.getByRole('switch', {name: 'Drill'});
-    await drillSwitch.click();
-    await expect(drillSwitch).toHaveAttribute('aria-checked', 'true');
-    await expect(active.getByText('Rep 0')).toBeVisible();
+    // Old nested Drill switch inside Trainer is gone; Drill is its own top-level tab
+    await expect(active.getByRole('switch', {name: 'Drill'})).toHaveCount(0);
+    const modeTabs = page.getByRole('tablist', {name: 'Practice tool mode'});
+    await expect(modeTabs.getByRole('tab', {name: 'Trainer'}).locator('svg')).toBeVisible();
+    await expect(modeTabs.getByRole('tab', {name: 'Drill'}).locator('svg')).toBeVisible();
+    await expect(modeTabs.getByRole('tab', {name: /Metronome/}).locator('svg')).toBeVisible();
 
-    await active.getByRole('button', {name: 'Got It'}).click();
-    await expect(active.getByText('Rep 1')).toBeVisible();
-    const afterRep1 = (await scrambleGrid.locator('span').allTextContents()).map(t => t.trim()).filter(Boolean).join(' ');
-    expect(afterRep1).toBe(lockedScramble);
+    await modeTabs.getByRole('tab', {name: 'Drill'}).click();
+    await expect(modeTabs.getByRole('tab', {name: 'Drill'})).toHaveAttribute('aria-selected', 'true');
 
-    await active.getByRole('button', {name: 'Missed'}).click();
-    await expect(active.getByText('Rep 2')).toBeVisible();
+    const drillPanel = page.getByLabel('Muscle-memory drill controls');
+    await expect(drillPanel).toBeVisible();
+    await expect(drillPanel.getByText(/^Rep 1 of \d+$/)).toBeVisible();
+    await expect(drillPanel.getByText(/^\d+ cycle$/)).toBeVisible();
+    await expect(drillPanel.getByRole('progressbar', {name: 'Drill set progress'})).toBeVisible();
 
-    await active.getByRole('button', {name: 'Reset drill reps'}).click();
-    await expect(active.getByText('Rep 0')).toBeVisible();
+    // Top card always shows Setup moves (Case state only; no Solved/Case switch)
+    await expect(active.getByText('Setup moves', {exact: true})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Copy setup'})).toBeVisible();
+    await expect(drillPanel.getByRole('radiogroup', {name: 'Drill starting state'})).toHaveCount(0);
+
+    // Inline favorite-aware algorithm selector sits inside the Drill panel
+    await expect(drillPanel.getByRole('button', {name: /^Drill algorithm:/})).toBeVisible();
+
+    // Dedicated Drill Options popover contains Loop sets and Move tick (no Timer or Blind recall)
+    await page.getByRole('button', {name: 'Drill Options'}).click();
+    const drillMenu = page.getByRole('menu', {name: 'Drill Options'});
+    await expect(drillMenu).toBeVisible();
+    await expect(drillMenu.getByText('Drill Options', {exact: true})).toBeVisible();
+    await expect(drillMenu.getByRole('switch', {name: 'Loop sets'})).toHaveAttribute('aria-checked', 'false');
+    await expect(drillMenu.getByRole('switch', {name: 'Move tick'})).toHaveAttribute('aria-checked', 'false');
+    await expect(drillMenu.getByRole('radiogroup', {name: 'Timer mode'})).toHaveCount(0);
+    await expect(drillMenu.getByRole('switch', {name: 'Blind recall'})).toHaveCount(0);
+    await drillMenu.getByRole('switch', {name: 'Loop sets'}).click();
+    await expect(drillMenu.getByRole('switch', {name: 'Loop sets'})).toHaveAttribute('aria-checked', 'true');
+    await drillMenu.getByRole('switch', {name: 'Loop sets'}).click();
+    await page.keyboard.press('Escape');
+    await expect(drillMenu).toHaveCount(0);
+
+    const repsGroup = drillPanel.getByRole('group', {name: 'Drill reps'});
+    const autoBtn = repsGroup.getByRole('button', {name: /^Auto \(\d+\)$/});
+    const autoText = (await autoBtn.textContent()) ?? '';
+    const cycleMatch = autoText.match(/\((\d+)\)/);
+    const cycle = cycleMatch ? Number(cycleMatch[1]) : 1;
+    await expect(autoBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Typing a non-multiple rounds UP to the next full cycle multiple
+    const nonMultiple = cycle + 1;
+    const expectedRounded = cycle * 2;
+    const customInput = repsGroup.getByRole('textbox', {name: 'Custom reps'});
+    await customInput.fill(String(nonMultiple));
+    await customInput.press('Enter');
+    await expect(drillPanel.getByText(`Rep 1 of ${expectedRounded}`)).toBeVisible();
+    await expect(drillPanel.getByText(`Rounded ${nonMultiple} → ${expectedRounded}`)).toBeVisible();
+
+    // Switching back to Auto restores 1× cycle
+    await autoBtn.click();
+    await expect(autoBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(drillPanel.getByText(`Rep 1 of ${cycle}`)).toBeVisible();
+
+    const speedSlider = drillPanel.getByRole('slider', {name: 'Drill playback speed'});
+    await speedSlider.fill('2.5');
+    await expect(drillPanel.getByText('2.5×')).toBeVisible();
+
+    // Switching into Drill must NOT auto-play
+    await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
+
+    await drillPanel.getByRole('button', {name: 'Play'}).click();
+    await expect(drillPanel.getByRole('button', {name: 'Pause'})).toBeVisible();
+    await expect(drillPanel.locator('[aria-current="step"]')).toBeVisible({timeout: 5_000});
+
+    await drillPanel.getByRole('button', {name: 'Pause'}).click();
+    await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
+
+    await drillPanel.getByRole('button', {name: 'Restart drill set'}).click();
+    await expect(drillPanel.getByText(`Rep 1 of ${cycle}`)).toBeVisible();
+
+    // Clicking Case from Drill opens Case Detail with Back to Drill, returning to exact mode & case
+    const drillCaseBadge = (await active.locator('span.t-btn-accent-soft').first().textContent())?.trim() || '';
+    await page.getByRole('button', {name: /Open .* walkthrough/i}).click();
+    await expect(page.locator('.cd-screen')).toBeVisible();
+    await page.getByRole('button', {name: 'Back to Drill'}).click();
+    await expect(modeTabs.getByRole('tab', {name: 'Drill'})).toHaveAttribute('aria-selected', 'true');
+    await expect(active.locator('span.t-btn-accent-soft').first()).toHaveText(drillCaseBadge);
+    await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
+
+    // Leaving Practice for Home and returning preserves Drill mode (never resets to Trainer)
+    await page.getByRole('button', {name: 'Home', exact: true}).last().click();
+    await expect(page.getByRole('heading', {name: 'Quick status'})).toBeVisible();
+    await page.getByRole('button', {name: 'Practice', exact: true}).last().click();
+    await expect(modeTabs.getByRole('tab', {name: 'Drill'})).toHaveAttribute('aria-selected', 'true');
+    await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
+
+    // Returning to Trainer tab cleanly restores quiz controls
+    await modeTabs.getByRole('tab', {name: 'Trainer'}).click();
+    await expect(active.getByRole('button', {name: 'Show Solution'})).toBeVisible();
   });
 
   test('Practice Lookahead Trainer defaults to Cube Net, shows tab icons, and uses dedicated Options', async ({page}) => {
@@ -232,8 +311,9 @@ test.describe('F2L Flow current app', () => {
     const active = page.locator('.pr-active-screen');
     const modeTabs = page.getByRole('tablist', {name: 'Practice tool mode'});
     await expect(modeTabs).toBeVisible();
-    // Both mode tabs display icons
+    // All three mode tabs display icons
     await expect(modeTabs.getByRole('tab', {name: 'Trainer'}).locator('svg')).toBeVisible();
+    await expect(modeTabs.getByRole('tab', {name: 'Drill'}).locator('svg')).toBeVisible();
     await expect(modeTabs.getByRole('tab', {name: /Metronome/}).locator('svg')).toBeVisible();
     await modeTabs.getByRole('tab', {name: /Metronome/}).click();
 
@@ -268,9 +348,10 @@ test.describe('F2L Flow current app', () => {
     await expect(panel.getByRole('switch', {name: /Haptic/i})).toHaveCount(0);
 
     // Dedicated Metronome Options popover (Cube Net default, Scramble length, Haptic pulse)
-    await page.getByRole('button', {name: 'Lookahead Trainer options'}).click();
-    const menu = page.getByRole('menu', {name: 'Metronome options'});
+    await page.getByRole('button', {name: 'Metronome Options'}).click();
+    const menu = page.getByRole('menu', {name: 'Metronome Options'});
     await expect(menu).toBeVisible();
+    await expect(menu.getByText('Metronome Options', {exact: true})).toBeVisible();
     await expect(menu.getByRole('radio', {name: 'Cube Net'})).toHaveAttribute('aria-checked', 'true');
 
     await menu.getByRole('radio', {name: '25'}).click();

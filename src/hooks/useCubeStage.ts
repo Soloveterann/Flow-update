@@ -25,6 +25,7 @@ import {
   mountCubeStageRuntime,
   type TurnAnimState,
 } from '../components/three/cubeStageRuntime';
+import {getDrillTokenDurationMs} from '../domain/drill';
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -51,6 +52,13 @@ export interface UseCubeStageOptions {
   resetCameraSignal?: string | number;
   cameraPresetRequest?: {id: number; preset: CameraPreset} | null;
   loop?: boolean;
+  /** Chain every move back-to-back with zero delay and smooth symmetric easing */
+  continuous?: boolean;
+  /** Synchronous callback invoked right as a move starts (before WebGL renders that frame) */
+  onMoveStartSync?: (nextDisplayIndex: number) => void;
+  /** Optional callback fired each time continuous loop playback completes a full cycle and wraps */
+  onLoopCycle?: () => void;
+  onGlUnavailable?: (unavailable: boolean) => void;
   onAnimProgress?: (token: string, progress: number) => void;
   onUserOrbit?: () => void;
   onKeyboardStep?: (dir: -1 | 1) => void;
@@ -75,6 +83,10 @@ export function useCubeStage({
   resetCameraSignal,
   cameraPresetRequest,
   loop = false,
+  continuous = false,
+  onMoveStartSync,
+  onLoopCycle,
+  onGlUnavailable,
   onAnimProgress,
   onUserOrbit,
   onKeyboardStep,
@@ -103,6 +115,10 @@ export function useCubeStage({
   const onAnimProgressRef = useRef(onAnimProgress);
   const onUserOrbitRef = useRef(onUserOrbit);
   const loopRef = useRef(loop);
+  const continuousRef = useRef(continuous);
+  const onMoveStartSyncRef = useRef(onMoveStartSync);
+  const onLoopCycleRef = useRef(onLoopCycle);
+  const onGlUnavailableRef = useRef(onGlUnavailable);
   const onKeyboardStepRef = useRef(onKeyboardStep);
   const onKeyboardTogglePlayRef = useRef(onKeyboardTogglePlay);
   const mountedRef = useRef(true);
@@ -121,6 +137,10 @@ export function useCubeStage({
   onAnimProgressRef.current = onAnimProgress;
   onUserOrbitRef.current = onUserOrbit;
   loopRef.current = loop;
+  continuousRef.current = continuous;
+  onMoveStartSyncRef.current = onMoveStartSync;
+  onLoopCycleRef.current = onLoopCycle;
+  onGlUnavailableRef.current = onGlUnavailable;
   onKeyboardStepRef.current = onKeyboardStep;
   onKeyboardTogglePlayRef.current = onKeyboardTogglePlay;
 
@@ -163,6 +183,7 @@ export function useCubeStage({
 
   const setDisplayIndex = (idx: number) => {
     displayIndexRef.current = idx;
+    onMoveStartSyncRef.current?.(idx);
     onIndexChangeRef.current?.(idx);
   };
 
@@ -187,6 +208,7 @@ export function useCubeStage({
     onDone: () => void,
     durationOverride?: number,
     reverse?: boolean,
+    easingOverride?: TurnAnimState['easing'],
   ) => {
     const parsed = parseMove(token);
     const model = modelRef.current;
@@ -210,8 +232,7 @@ export function useCubeStage({
       if (parsed.layers.includes(coord)) model.turnPivot.attach(cubie.group);
     }
     const deg = reverse ? -parsed.degrees : parsed.degrees;
-    const durationMs =
-      durationOverride ?? Math.max(110, 580 / Math.max(0.25, speedRef.current));
+    const durationMs = durationOverride ?? getDrillTokenDurationMs(token, speedRef.current);
     animRef.current = {
       token,
       axis: parsed.axis,
@@ -219,6 +240,7 @@ export function useCubeStage({
       targetRad: THREE.MathUtils.degToRad(deg),
       elapsedMs: 0,
       durationMs,
+      easing: easingOverride ?? 'ease-out',
       onProgress: (tok, p) => {
         if (!mountedRef.current) return;
         onAnimProgressRef.current?.(tok, p);
@@ -281,16 +303,28 @@ export function useCubeStage({
     }
     const currentIdx = indexRef.current;
     const token = moves[currentIdx];
+    // Lock the highlight synchronously onto the exact move starting its turn right now
     setDisplayIndex(currentIdx + 1);
     animateTurn(
       token,
       () => {
         const nextIdx = currentIdx + 1;
         indexRef.current = nextIdx;
-        if (displayIndexRef.current !== nextIdx) setDisplayIndex(nextIdx);
+        if (displayIndexRef.current !== nextIdx) {
+          setDisplayIndex(nextIdx);
+        }
         if (!playingRef.current) return;
         if (nextIdx >= seqRef.current.moves.length) {
           if (loopRef.current && seqRef.current.moves.length > 0) {
+            if (continuousRef.current) {
+              onLoopCycleRef.current?.();
+              cubeStateRef.current = computeCubeStateAt(seqRef.current.base, seqRef.current.moves, 0);
+              indexRef.current = 0;
+              displayIndexRef.current = 0;
+              syncVisuals();
+              runPlaybackLoop();
+              return;
+            }
             const loopGap = Math.max(240, 620 / Math.max(0.25, speedRef.current));
             playTimerRef.current = window.setTimeout(() => {
               if (!playingRef.current) return;
@@ -304,11 +338,16 @@ export function useCubeStage({
           setPlaying(false);
           return;
         }
-        const gap = Math.max(40, 240 / Math.max(0.25, speedRef.current));
+        if (continuousRef.current) {
+          runPlaybackLoop();
+          return;
+        }
+        const gap = Math.max(40, 180 / Math.max(0.25, speedRef.current));
         playTimerRef.current = window.setTimeout(() => runPlaybackLoop(), gap);
       },
       undefined,
       false,
+      'linear',
     );
   };
 
@@ -354,6 +393,10 @@ export function useCubeStage({
   }, [retryCount]);
 
   useEffect(() => {
+    onGlUnavailableRef.current?.(Boolean(glError));
+  }, [glError]);
+
+  useEffect(() => {
     syncVisuals();
   }, [activeSlot, crossColor, maskingMode, focusSlotsKey]);
 
@@ -379,13 +422,26 @@ export function useCubeStage({
 
   const prevToggleRef = useRef(togglePlayRequest);
   useEffect(() => {
-    if (togglePlayRequest !== undefined && togglePlayRequest !== prevToggleRef.current) {
+    if (
+      togglePlayRequest === undefined ||
+      togglePlayRequest === 0 ||
+      prevToggleRef.current === undefined
+    ) {
+      prevToggleRef.current = togglePlayRequest;
+      return;
+    }
+    if (togglePlayRequest !== prevToggleRef.current) {
       prevToggleRef.current = togglePlayRequest;
       clearManualMoves();
       if (playingRef.current) {
         setPlaying(false);
         clearPlayTimer();
-      } else if (!animRef.current) {
+      } else if (animRef.current) {
+        // In continuous mode, let the finishing turn chain straight into the next move
+        if (continuousRef.current) {
+          setPlaying(true);
+        }
+      } else {
         if (indexRef.current >= seqRef.current.moves.length) {
           cubeStateRef.current = computeCubeStateAt(seqRef.current.base, seqRef.current.moves, 0);
           setIndex(0);
@@ -414,17 +470,17 @@ export function useCubeStage({
       const token = seqRef.current.moves[targetIdx];
       cubeStateRef.current = computeCubeStateAt(seqRef.current.base, seqRef.current.moves, indexRef.current);
       setDisplayIndex(targetIdx);
-      animateTurn(token, () => setIndex(targetIdx), undefined, true);
+      animateTurn(token, () => setIndex(targetIdx), undefined, true, 'linear');
     } else if (!animRef.current && indexRef.current < seqRef.current.moves.length) {
       cubeStateRef.current = computeCubeStateAt(seqRef.current.base, seqRef.current.moves, indexRef.current);
       const curIdx = indexRef.current;
       const token = seqRef.current.moves[curIdx];
       setDisplayIndex(curIdx + 1);
-      animateTurn(token, () => setIndex(curIdx + 1), undefined, false);
+      animateTurn(token, () => setIndex(curIdx + 1), undefined, false, 'linear');
     }
   }, [stepRequest?.id]);
 
-  // Smoothly rescale any active turn duration when speed changes mid-animation (no jump or reset)
+  // Smoothly rescale any active turn duration when speed changes mid-animation (preserving wall-clock angle)
   useEffect(() => {
     const prevSpeed = prevSpeedRef.current;
     prevSpeedRef.current = speed;
@@ -432,8 +488,14 @@ export function useCubeStage({
     if (!anim || prevSpeed <= 0 || speed <= 0 || prevSpeed === speed) return;
     const ratio = prevSpeed / speed;
     if (anim.durationMs <= 0) return;
-    anim.elapsedMs *= ratio;
+    const now = performance.now();
+    const curElapsed = anim.startTs !== undefined ? Math.max(0, now - anim.startTs) : anim.elapsedMs;
+    const nextElapsed = curElapsed * ratio;
+    anim.elapsedMs = nextElapsed;
     anim.durationMs *= ratio;
+    if (anim.startTs !== undefined) {
+      anim.startTs = now - nextElapsed;
+    }
   }, [speed]);
 
   const prevJumpRef = useRef<number | null>(null);

@@ -3,6 +3,7 @@ import {applyMoves, createSolvedCube, tokenizeMoves, type CubeStickerMap, type O
 import type {CrossColor, LearnStatus, MaskingMode, SlotName} from '../../types';
 import {createCubeModel, isSoftwareGl, setupLighting, type CubeModelHandle} from './cubeModel';
 import {createStatusPedestal} from './statusPedestal';
+import {easeSnapTurn} from '../../domain/drill';
 
 const CUBE_CAMERA_FOV_DEG = 34;
 const CUBE_CAMERA_NEAR = 0.1;
@@ -41,6 +42,9 @@ export interface TurnAnimState {
   targetRad: number;
   elapsedMs: number;
   durationMs: number;
+  /** Wall-clock timestamp (performance.now()) when this turn began rotating. */
+  startTs?: number;
+  easing?: 'ease-out' | 'smooth' | 'snap' | 'linear';
   onProgress?: (token: string, progress: number) => void;
   onComplete: () => void;
 }
@@ -52,21 +56,42 @@ export interface TurnAnimStepResult {
   stage: 'preload' | 'active' | 'complete';
   stageProgress: number;
   completed: boolean;
+  overshootMs: number;
 }
 
-export function stepTurnAnimation(anim: TurnAnimState, dtMs: number): TurnAnimStepResult {
+export function stepTurnAnimation(
+  anim: TurnAnimState,
+  dtMs: number,
+  nowMs?: number,
+): TurnAnimStepResult {
   const safeDt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
-  anim.elapsedMs += safeDt;
   const safeDuration = Number.isFinite(anim.durationMs) && anim.durationMs > 0 ? anim.durationMs : 1;
 
+  if (nowMs !== undefined && Number.isFinite(nowMs)) {
+    if (anim.startTs === undefined || !Number.isFinite(anim.startTs)) {
+      anim.startTs = nowMs - safeDt;
+    }
+    anim.elapsedMs = Math.max(0, nowMs - anim.startTs);
+  } else {
+    anim.elapsedMs += safeDt;
+  }
+
   const linearProgress = Math.min(1, Math.max(0, anim.elapsedMs / safeDuration));
-  const eased = 1 - (1 - linearProgress) ** 3;
+  const eased =
+    anim.easing === 'linear'
+      ? linearProgress
+      : anim.easing === 'snap'
+        ? easeSnapTurn(linearProgress)
+        : anim.easing === 'smooth'
+          ? 0.5 - 0.5 * Math.cos(Math.PI * linearProgress)
+          : 1 - (1 - linearProgress) ** 3;
   const rotationRad = Number.isFinite(anim.targetRad) ? anim.targetRad * eased : 0;
   const turnProgress =
     Number.isFinite(rotationRad) && Number.isFinite(anim.targetRad) && anim.targetRad !== 0
       ? Math.min(1, Math.max(0, Math.abs(rotationRad / anim.targetRad)))
       : 0;
-  const completed = linearProgress >= 1;
+  const completed = anim.elapsedMs >= safeDuration;
+  const overshootMs = completed ? Math.max(0, anim.elapsedMs - safeDuration) : 0;
   return {
     rotationRad,
     linearProgress,
@@ -74,6 +99,7 @@ export function stepTurnAnimation(anim: TurnAnimState, dtMs: number): TurnAnimSt
     stage: completed ? 'complete' : 'active',
     stageProgress: linearProgress,
     completed,
+    overshootMs,
   };
 }
 
@@ -234,16 +260,39 @@ export function mountCubeStageRuntime({
     camera.position.set(pose.cameraPos[0], pose.cameraPos[1], pose.cameraPos[2]);
     camera.lookAt(pose.lookAt[0], pose.lookAt[1], pose.lookAt[2]);
 
-    const anim = animRef.current;
-    if (anim) {
-      const step = stepTurnAnimation(anim, dt * 1000);
+    const nowMs = performance.now();
+    let anim = animRef.current;
+    let remainingOvershoot = 0;
+    // Allow chained turns to carry exact wall-clock overshoot and render already rotating on frame 1
+    let safety = 0;
+    while (anim && safety < 4) {
+      safety += 1;
+      if (anim.startTs === undefined && remainingOvershoot > 0) {
+        anim.startTs = nowMs - remainingOvershoot;
+      }
+      const step = stepTurnAnimation(anim, safety === 1 ? dt * 1000 : 0, nowMs);
       model.turnPivot.rotation[anim.axis] = step.rotationRad;
       anim.onProgress?.(anim.token, step.linearProgress);
       if (step.completed) {
+        remainingOvershoot = step.overshootMs;
         animRef.current = null;
         anim.onComplete();
+        const nextAnim = animRef.current as TurnAnimState | null;
+        anim = nextAnim;
+        if (nextAnim) {
+          activeMotion = true;
+          // Ensure a chained move is visibly rotated on the very first frame its highlight appears
+          if (remainingOvershoot < 8) {
+            nextAnim.startTs = nowMs - Math.min(nextAnim.durationMs * 0.12, 12);
+            const kick = stepTurnAnimation(nextAnim, 0, nowMs);
+            model.turnPivot.rotation[nextAnim.axis] = kick.rotationRad;
+            nextAnim.onProgress?.(nextAnim.token, kick.linearProgress);
+            break;
+          }
+        }
       } else {
         activeMotion = true;
+        break;
       }
     }
 

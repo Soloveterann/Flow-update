@@ -1,6 +1,7 @@
-import type {RefObject} from 'react';
+import {useCallback, useEffect, useRef, type RefObject} from 'react';
 import {ChevronLeft, ChevronRight, Copy, Pause, Play, RotateCcw} from 'lucide-react';
 import {chunkMoveTriggers, countMoves} from '../../domain/cube';
+import {getMoveFaceGroup} from '../../domain/drill';
 import type {
   AppState,
   CrossColor,
@@ -45,6 +46,9 @@ export interface CaseDetailPlayerProps {
   learnStatus?: LearnStatus;
   onChangeStatus?: (status: LearnStatus) => void;
   renderDetails?: boolean;
+  onMoveStartSync?: (nextDisplayIndex: number) => void;
+  onAnimProgress?: (token: string, progress: number) => void;
+  onRegisterMoveButton?: (index: number, el: HTMLButtonElement | null) => void;
 }
 
 export interface CaseDetailPlayerDetailsProps {
@@ -55,6 +59,94 @@ export interface CaseDetailPlayerDetailsProps {
   onChangeMode: (mode: 'solve' | 'setup') => void;
   onCopyText: (text: string) => void;
   onJumpToIndex: (index: number) => void;
+  onRegisterMoveButton?: (index: number, el: HTMLButtonElement | null) => void;
+}
+
+export function useCaseDetailMoveSync(
+  moves: CubeSequence['moves'],
+  moveIndex: number,
+  playing: boolean,
+) {
+  const btnMapRef = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const activeIdxRef = useRef(-1);
+  const hasSyncedPlayingRef = useRef(false);
+  const lastMovesRef = useRef(moves);
+  const movesLenRef = useRef(moves.length);
+  movesLenRef.current = moves.length;
+
+  const applyHighlight = useCallback((displayIndex: number) => {
+    const currentIdx = displayIndex - 1;
+    const len = movesLenRef.current;
+    const nextIdx =
+      len === 0 ? -1 : currentIdx < 0 ? 0 : currentIdx + 1 < len ? currentIdx + 1 : -1;
+    activeIdxRef.current = currentIdx;
+    btnMapRef.current.forEach((btn, idx) => {
+      const isCurrent = idx === currentIdx;
+      const isDone = idx < currentIdx;
+      const isNext = !isCurrent && !isDone && idx === nextIdx;
+      btn.classList.toggle('is-current', isCurrent);
+      btn.classList.toggle('is-done', isDone);
+      btn.classList.toggle('is-next', isNext);
+      if (isCurrent) {
+        btn.setAttribute('aria-current', 'step');
+      } else {
+        if (btn.hasAttribute('aria-current')) btn.removeAttribute('aria-current');
+        if (btn.style.getPropertyValue('--turn-progress') !== '0') {
+          btn.style.setProperty('--turn-progress', '0');
+        }
+      }
+    });
+
+    if (currentIdx >= 0) {
+      const activeBtn = btnMapRef.current.get(currentIdx);
+      const strip = activeBtn?.closest('.cd-moves');
+      if (activeBtn && strip instanceof HTMLElement && strip.scrollWidth > strip.clientWidth) {
+        const stripRect = strip.getBoundingClientRect();
+        const btnRect = activeBtn.getBoundingClientRect();
+        const targetLeft =
+          strip.scrollLeft + (btnRect.left - stripRect.left) - strip.clientWidth / 2 + btnRect.width / 2;
+        const maxLeft = strip.scrollWidth - strip.clientWidth;
+        strip.scrollLeft = Math.max(0, Math.min(maxLeft, targetLeft));
+      }
+    }
+  }, []);
+
+  const onMoveStartSync = useCallback(
+    (displayIndex: number) => {
+      hasSyncedPlayingRef.current = displayIndex > 0;
+      applyHighlight(displayIndex);
+      const activeBtn = btnMapRef.current.get(displayIndex - 1);
+      if (activeBtn) activeBtn.style.setProperty('--turn-progress', '0');
+    },
+    [applyHighlight],
+  );
+
+  const onAnimProgress = useCallback((_token: string, progress: number) => {
+    const activeIdx = activeIdxRef.current;
+    if (activeIdx < 0) return;
+    const activeBtn = btnMapRef.current.get(activeIdx);
+    if (!activeBtn) return;
+    const clamped = Math.max(0, Math.min(1, progress));
+    activeBtn.style.setProperty('--turn-progress', String(clamped));
+  }, []);
+
+  const onRegisterMoveButton = useCallback((index: number, el: HTMLButtonElement | null) => {
+    if (el) btnMapRef.current.set(index, el);
+    else btnMapRef.current.delete(index);
+  }, []);
+
+  useEffect(() => {
+    const movesChanged = lastMovesRef.current !== moves;
+    lastMovesRef.current = moves;
+    if (movesChanged || !playing || !hasSyncedPlayingRef.current) {
+      if (movesChanged || !playing) {
+        hasSyncedPlayingRef.current = false;
+      }
+      applyHighlight(moveIndex);
+    }
+  }, [moves, moveIndex, playing, applyHighlight]);
+
+  return {onMoveStartSync, onAnimProgress, onRegisterMoveButton};
 }
 
 export function CaseDetailPlayerDetails({
@@ -65,6 +157,7 @@ export function CaseDetailPlayerDetails({
   onChangeMode,
   onCopyText,
   onJumpToIndex,
+  onRegisterMoveButton,
 }: CaseDetailPlayerDetailsProps) {
   const chunks = chunkMoveTriggers(moves);
   const moveCount = countMoves(moves);
@@ -115,14 +208,26 @@ export function CaseDetailPlayerDetails({
             >
               {chunk.moves.map((move, offset) => {
                 const index = chunk.startIndex + offset;
-                const stepState = index === moveIndex - 1 ? 'is-current' : index < moveIndex - 1 ? 'is-done' : '';
+                const currentIdx = moveIndex - 1;
+                const nextIdx =
+                  moves.length === 0 ? -1 : currentIdx < 0 ? 0 : currentIdx + 1 < moves.length ? currentIdx + 1 : -1;
+                const stepState =
+                  index === currentIdx
+                    ? 'is-current'
+                    : index < currentIdx
+                      ? 'is-done'
+                      : index === nextIdx
+                        ? 'is-next'
+                        : '';
                 return (
                   <button
                     key={`${index}-${move}`}
+                    ref={onRegisterMoveButton ? el => onRegisterMoveButton(index, el) : undefined}
+                    data-face={getMoveFaceGroup(move)}
                     type="button"
                     onClick={() => onJumpToIndex(index + 1)}
                     title={`Jump to step ${index + 1}: ${move}`}
-                    className={`cd-move ${stepState}`}
+                    className={onRegisterMoveButton ? 'cd-move' : `cd-move ${stepState}`}
                   >
                     {move}
                   </button>
@@ -171,6 +276,9 @@ export function CaseDetailPlayer({
   learnStatus,
   onChangeStatus,
   renderDetails = true,
+  onMoveStartSync,
+  onAnimProgress,
+  onRegisterMoveButton,
 }: CaseDetailPlayerProps) {
   const moves = sequence.moves;
 
@@ -191,6 +299,9 @@ export function CaseDetailPlayer({
           onChangeStatus={onChangeStatus}
           sequence={sequence}
           onSelectSlot={onChangeSlot}
+          onMoveStartSync={onMoveStartSync}
+          onAnimProgress={onAnimProgress}
+          showLiveMoveBadge
           onIndexChange={onChangeIndex}
           onPlayingChange={onPlayingChange}
           stepRequest={stepRequest}
@@ -267,6 +378,7 @@ export function CaseDetailPlayer({
           onChangeMode={onChangeMode}
           onCopyText={onCopyText}
           onJumpToIndex={onJumpToIndex}
+          onRegisterMoveButton={onRegisterMoveButton}
         />
       )}
     </section>
