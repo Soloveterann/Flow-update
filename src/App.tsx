@@ -624,7 +624,6 @@ export function App() {
                 navigate('practice');
               }}
               onOpenPractice={() => {
-                setPracticeDeckMode('trainer');
                 navigate('practice');
               }}
               onSaveDailyGoal={goal => {
