@@ -453,8 +453,11 @@ let sharedCubeGeometries: SharedCubeGeometries | null = null;
 
 function getSharedCubeGeometries(): SharedCubeGeometries {
   if (sharedCubeGeometries) return sharedCubeGeometries;
-  // Individual rounded ABS cubie blocks + compact center spider core keep turning layers crisply separated
-  const coreGeo = new RoundedBoxGeometry(0.968, 0.968, 0.968, 2, 0.065);
+  // Individual dark ABS cubie blocks + compact center spider core keep turning layers crisply separated.
+  // Use lightweight BoxGeometry on software WebGL (SwiftShader) and 1-segment RoundedBoxGeometry on hardware GPUs.
+  const coreGeo = isSoftwareGl()
+    ? new THREE.BoxGeometry(0.968, 0.968, 0.968)
+    : new RoundedBoxGeometry(0.968, 0.968, 0.968, 1, 0.065);
   const sphereGeo = new THREE.SphereGeometry(0.86, 18, 18);
   const realisticStickerGeometries: THREE.BufferGeometry[] = [];
   const flatStickerGeometries: THREE.BufferGeometry[] = [];
