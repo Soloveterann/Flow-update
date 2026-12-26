@@ -246,7 +246,7 @@ export function CubeStage({
         {behindOverlay}
         <div ref={containerRef} className="relative z-[1] w-full h-full" />
 
-        {showLiveMoveBadge && (
+        {showLiveMoveBadge && !onSelectSlot && (
           <div ref={liveBadgeRef} className="cs-live-move" aria-hidden="true">
             <div className="cs-live-move-row">
               <span className="cs-live-move-dot" />
@@ -273,7 +273,65 @@ export function CubeStage({
 
         {onSelectSlot ? (
           <>
-            {SLOT_BUTTON_POSITIONS.map(({slot, positionClass, alignClass}) => {
+            <div className="pointer-events-none absolute inset-y-1.5 left-1.5 sm:inset-y-2 sm:left-2 z-10 flex flex-col justify-between items-center">
+              {(['Back Left', 'Front Left'] as const).map(slot => {
+                const selected = activeSlot === slot;
+                const badge = slotBadges?.[slot];
+                const orderClass = slot === 'Back Left' ? 'order-1' : 'order-3';
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    onPointerDown={ev => ev.stopPropagation()}
+                    onClick={() => onSelectSlot(slot)}
+                    aria-pressed={selected}
+                    aria-label={`Select ${slot} slot${badge?.label ? ` (${badge.label})` : ''}`}
+                    className={`cs-slot-hit pointer-events-auto justify-center ${orderClass}`}
+                  >
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-1 text-[10.5px] sm:px-2.5 sm:py-1 sm:text-[11px] whitespace-nowrap transition-all select-none ${
+                        selected ? 't-btn-accent-soft font-semibold shadow-sm' : 't-well-btn font-medium'
+                      }`}
+                      style={{
+                        borderRadius: 'var(--t-radius-btn)',
+                        border: selected
+                          ? '1px solid color-mix(in srgb, var(--t-accent) 55%, transparent)'
+                          : '1px solid var(--t-border-subtle)',
+                        backdropFilter: 'blur(var(--t-glass-blur))',
+                        WebkitBackdropFilter: 'blur(var(--t-glass-blur))',
+                      }}
+                    >
+                      <span>{slot}</span>
+                      {badge?.mastered ? (
+                        <Check className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                      ) : badge?.label ? (
+                        <span className="font-mono text-[9.5px] opacity-80 tabular-nums">{badge.label}</span>
+                      ) : null}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {showLiveMoveBadge && (
+                <div
+                  ref={liveBadgeRef}
+                  className="cs-live-move is-middle-left order-2"
+                  aria-hidden="true"
+                >
+                  <div className="cs-live-move-row">
+                    <span className="cs-live-move-dot" />
+                    <span ref={liveTokenRef} />
+                  </div>
+                  <div className="cs-live-move-track">
+                    <div className="cs-live-move-fill" />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {SLOT_BUTTON_POSITIONS.filter(
+              pos => pos.slot === 'Back Right' || pos.slot === 'Front Right',
+            ).map(({slot, positionClass, alignClass}) => {
               const selected = activeSlot === slot;
               const badge = slotBadges?.[slot];
               return (

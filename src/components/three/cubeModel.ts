@@ -288,28 +288,43 @@ export interface CubeModelHandle {
   dispose: () => void;
 }
 
-export function createCubeModel(): CubeModelHandle {
-  const cubeRoot = new THREE.Group();
-  const turnPivot = new THREE.Group();
-  cubeRoot.add(turnPivot);
+interface SharedCubeGeometries {
+  coreGeo: THREE.BoxGeometry;
+  sphereGeo: THREE.SphereGeometry;
+  stickerGeometries: THREE.BufferGeometry[];
+}
 
+let sharedCubeGeometries: SharedCubeGeometries | null = null;
+
+function getSharedCubeGeometries(): SharedCubeGeometries {
+  if (sharedCubeGeometries) return sharedCubeGeometries;
   const coreGeo = new THREE.BoxGeometry(0.815, 0.815, 0.815);
-  const coreMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#090B10'),
-    roughness: 0.78,
-    metalness: 0.04,
-  });
   const sphereGeo = new THREE.SphereGeometry(1.32, 20, 20);
-  const sphereMesh = new THREE.Mesh(sphereGeo, coreMat);
-  cubeRoot.add(sphereMesh);
-
-  const bezelMat = new THREE.MeshBasicMaterial({color: new THREE.Color('#05070B')});
   const stickerGeometries: THREE.BufferGeometry[] = [];
   for (let rw = 0; rw < 3; rw++) {
     for (let cl = 0; cl < 3; cl++) {
       stickerGeometries.push(createStickerGeometry(rw, cl));
     }
   }
+  sharedCubeGeometries = {coreGeo, sphereGeo, stickerGeometries};
+  return sharedCubeGeometries;
+}
+
+export function createCubeModel(): CubeModelHandle {
+  const cubeRoot = new THREE.Group();
+  const turnPivot = new THREE.Group();
+  cubeRoot.add(turnPivot);
+
+  const {coreGeo, sphereGeo, stickerGeometries} = getSharedCubeGeometries();
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#090B10'),
+    roughness: 0.78,
+    metalness: 0.04,
+  });
+  const sphereMesh = new THREE.Mesh(sphereGeo, coreMat);
+  cubeRoot.add(sphereMesh);
+
+  const bezelMat = new THREE.MeshBasicMaterial({color: new THREE.Color('#05070B')});
 
   const cubies: CubieEntry[] = [];
   const disposableMats: THREE.Material[] = [];
@@ -393,11 +408,8 @@ export function createCubeModel(): CubeModelHandle {
   };
 
   const dispose = () => {
-    coreGeo.dispose();
-    sphereGeo.dispose();
     coreMat.dispose();
     bezelMat.dispose();
-    for (const geo of stickerGeometries) geo.dispose();
     for (const mat of disposableMats) mat.dispose();
   };
 

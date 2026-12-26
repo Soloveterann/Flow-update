@@ -201,7 +201,6 @@ export function mountCubeStageRuntime({
 
   updateSize();
   model.syncState(initialState, initialSlot, initialCrossColor, initialMaskingMode, initialFocusSlots);
-  if (!softwareGl) renderer.compile(scene, camera);
 
   let rafId = 0;
   let fenceTimer = 0;
@@ -209,6 +208,20 @@ export function mountCubeStageRuntime({
   let needsAnother = false;
   let hasRenderedOnce = false;
   let lastTs = performance.now();
+
+  if (!softwareGl) {
+    const initialCur = orbitCurRef.current;
+    const initPose = buildCameraPoseForOrbit(
+      initialCur,
+      container.clientWidth || Math.max(1, Math.round((camera.aspect || 1) * 300)),
+      container.clientHeight || 300,
+    );
+    camera.position.set(initPose.cameraPos[0], initPose.cameraPos[1], initPose.cameraPos[2]);
+    camera.lookAt(initPose.lookAt[0], initPose.lookAt[1], initPose.lookAt[2]);
+    renderer.render(scene, camera);
+    hasRenderedOnce = true;
+    onFirstRender();
+  }
 
   const waitSoftwareSync = (cb: () => void) => {
     const gl = renderer.getContext();
@@ -334,7 +347,9 @@ export function mountCubeStageRuntime({
   };
 
   onScheduleRenderBind(scheduleRender);
-  scheduleRender();
+  if (!hasRenderedOnce) {
+    scheduleRender();
+  }
 
   const observer = new ResizeObserver(() => {
     updateSize();

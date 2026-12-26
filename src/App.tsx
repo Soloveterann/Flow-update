@@ -1,6 +1,8 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {makeSlotKey} from './data/slots';
+import {loadAlgorithmArchive} from './domain/algorithmArchive';
 import {isValidNotation} from './domain/cube';
+import {loadPracticeScrambles} from './domain/practiceScrambles';
 import {recordRecentCase} from './domain/storage';
 import {useAppState} from './state/useAppState';
 import type {DialogConfig, SlotName, ToastState} from './types';
@@ -387,16 +389,53 @@ export function App() {
   const scrollBySectionRef = useRef(state.viewState?.scrollBySection || {});
   scrollBySectionRef.current = state.viewState?.scrollBySection || {};
 
+  const [visitedCoreList, setVisitedCoreList] = useState(false);
+  const [visitedAdvancedList, setVisitedAdvancedList] = useState(false);
+  const activeCasesTab = state.casesTab || 'library';
+
   useEffect(() => {
+    if (isCasesListView) {
+      if (activeCasesTab === 'advanced') setVisitedAdvancedList(true);
+      else if (activeCasesTab === 'library') setVisitedCoreList(true);
+    }
+  }, [isCasesListView, activeCasesTab]);
+
+  // Silently warm Practice & Advanced data caches during browser idle so tab switches never show loading screens
+  useEffect(() => {
+    let cancelled = false;
+    const warmCaches = () => {
+      if (cancelled) return;
+      loadPracticeScrambles().catch(() => {});
+      loadAlgorithmArchive().catch(() => {});
+    };
+    const ric = (window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: {timeout: number}) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }).requestIdleCallback;
+    const cic = (window as Window & {
+      cancelIdleCallback?: (id: number) => void;
+    }).cancelIdleCallback;
+    if (typeof ric === 'function') {
+      const id = ric(warmCaches, {timeout: 1200});
+      return () => {
+        cancelled = true;
+        cic?.(id);
+      };
+    }
+    const timer = window.setTimeout(warmCaches, 500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
     const targetY = isDetailView ? 0 : scrollBySectionRef.current[pageStageKey] ?? 0;
-    const raf = window.requestAnimationFrame(() => {
-      try {
-        window.scrollTo({top: targetY, left: 0, behavior: 'instant' as ScrollBehavior});
-      } catch {
-        window.scrollTo(0, targetY);
-      }
-    });
-    return () => window.cancelAnimationFrame(raf);
+    try {
+      window.scrollTo({top: targetY, left: 0, behavior: 'instant' as ScrollBehavior});
+    } catch {
+      window.scrollTo(0, targetY);
+    }
   }, [pageStageKey, isDetailView]);
 
   useEffect(() => {
@@ -430,8 +469,6 @@ export function App() {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [pageStageKey, isCasesListView, isGuideView]);
-
-  const activeCasesTab = state.casesTab || 'library';
 
   return (
     <div
@@ -514,6 +551,37 @@ export function App() {
                 : 'pt-5 sm:pt-8 pb-24 md:pb-16'
         }`}
       >
+        {(visitedCoreList || (isCasesListView && activeCasesTab === 'library')) && (
+          <div className={isCasesListView && activeCasesTab === 'library' ? 'page-stage' : 'hidden'}>
+            <LearnListPage
+              state={state}
+              compact={Boolean(state.viewState?.compactLayout)}
+              statusFilter={learnStatusFilter}
+              onChangeStatusFilter={setLearnStatusFilter}
+              onChangeCompact={setCompactLayout}
+              onSelectCase={(cNo, s) => handleOpenCaseFromLibrary(cNo, s)}
+              onChangeGroup={grp => setState(prev => ({...prev, learnGroup: grp}))}
+              onChangeSearch={q => setState(prev => ({...prev, learnSearch: q}))}
+              onChangeSort={sort => setState(prev => ({...prev, learnSort: sort}))}
+            />
+          </div>
+        )}
+
+        {(visitedAdvancedList || (isCasesListView && activeCasesTab === 'advanced')) && (
+          <div className={isCasesListView && activeCasesTab === 'advanced' ? 'page-stage' : 'hidden'}>
+            <AdvancedListPage
+              state={state}
+              compact={Boolean(state.viewState?.compactLayout)}
+              onChangeCompact={setCompactLayout}
+              onSelectCase={(caseId, s) => handleOpenAdvancedCaseFromLibrary(caseId, s)}
+              onChangeGroup={grp => setState(prev => ({...prev, advancedGroup: grp}))}
+              onChangeSearch={q => setState(prev => ({...prev, advancedSearch: q}))}
+              onChangeSort={sort => setState(prev => ({...prev, advancedSort: sort}))}
+            />
+          </div>
+        )}
+
+        {!(isCasesListView && (activeCasesTab === 'library' || activeCasesTab === 'advanced')) && (
         <div
           key={pageStageKey}
           className={`page-stage ${isGuideView ? 'flex-1 min-h-0 flex flex-col' : ''}`}
@@ -533,37 +601,13 @@ export function App() {
             />
           )}
 
-          {isCasesListView && (
-            <div className={isGuideView ? 'ng-cases-shell' : ''}>
-              {state.casesTab === 'advanced' ? (
-                <AdvancedListPage
-                  state={state}
-                  compact={Boolean(state.viewState?.compactLayout)}
-                  onChangeCompact={setCompactLayout}
-                  onSelectCase={(caseId, s) => handleOpenAdvancedCaseFromLibrary(caseId, s)}
-                  onChangeGroup={grp => setState(prev => ({...prev, advancedGroup: grp}))}
-                  onChangeSearch={q => setState(prev => ({...prev, advancedSearch: q}))}
-                  onChangeSort={sort => setState(prev => ({...prev, advancedSort: sort}))}
-                />
-              ) : state.casesTab === 'guide' ? (
-                <NotationGuidePage
-                  state={state}
-                  onChangeMasking={setMaskingMode}
-                  onChangeCrossColor={setCrossColor}
-                />
-              ) : (
-                <LearnListPage
-                  state={state}
-                  compact={Boolean(state.viewState?.compactLayout)}
-                  statusFilter={learnStatusFilter}
-                  onChangeStatusFilter={setLearnStatusFilter}
-                  onChangeCompact={setCompactLayout}
-                  onSelectCase={(cNo, s) => handleOpenCaseFromLibrary(cNo, s)}
-                  onChangeGroup={grp => setState(prev => ({...prev, learnGroup: grp}))}
-                  onChangeSearch={q => setState(prev => ({...prev, learnSearch: q}))}
-                  onChangeSort={sort => setState(prev => ({...prev, learnSort: sort}))}
-                />
-              )}
+          {isCasesListView && activeCasesTab === 'guide' && (
+            <div className="ng-cases-shell">
+              <NotationGuidePage
+                state={state}
+                onChangeMasking={setMaskingMode}
+                onChangeCrossColor={setCrossColor}
+              />
             </div>
           )}
 
@@ -664,6 +708,7 @@ export function App() {
             />
           )}
         </div>
+        )}
       </main>
 
       <MobileNav currentPage={state.page} onNavigate={handleNavigate} />

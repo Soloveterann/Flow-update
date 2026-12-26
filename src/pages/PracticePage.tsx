@@ -83,13 +83,44 @@ export function PracticePage({
   const {items, status, error, retry} = usePracticeScrambles();
 
   const [filter, setFilter] = useState<PracticeFilter>(DEFAULT_PRACTICE_FILTER);
-  const [deck, setDeck] = useState<DeckEntry[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [cardSerial, setCardSerial] = useState(0);
+  const initialDeckState = useMemo(() => {
+    if (status !== 'ready' || items.length === 0) {
+      return {deck: [] as DeckEntry[], index: 0, initialized: false, consumedKey: false};
+    }
+    const initialList = filterPracticeItems(items, DEFAULT_PRACTICE_FILTER, state);
+    const pool = initialList.length > 0 ? initialList : items;
+    if (initialCaseKey) {
+      const targetPool = pool.some(entry => entry.key === initialCaseKey) ? pool : items;
+      const ordered = buildShuffleOrder(targetPool, state.practice.order);
+      const nextDeck = assignAuf(ordered, Boolean(state.practice.randomAuf));
+      const foundIdx = nextDeck.findIndex(entry => entry.item.key === initialCaseKey);
+      return {deck: nextDeck, index: foundIdx >= 0 ? foundIdx : 0, initialized: true, consumedKey: true};
+    }
+    const ordered = buildShuffleOrder(pool, state.practice.order);
+    return {
+      deck: assignAuf(ordered, Boolean(state.practice.randomAuf)),
+      index: 0,
+      initialized: true,
+      consumedKey: false,
+    };
+    // Intentionally compute initial deck only once per mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [deck, setDeck] = useState<DeckEntry[]>(initialDeckState.deck);
+  const [currentIndex, setCurrentIndex] = useState(initialDeckState.index);
+  const [cardSerial, setCardSerial] = useState(initialDeckState.initialized ? 1 : 0);
   const [attempts, setAttempts] = useState<PracticeAttemptItem[]>([]);
   const [hideCube, setHideCube] = useState<boolean>(readInitialHideCube);
 
-  const deckInitializedRef = useRef(false);
+  const deckInitializedRef = useRef(initialDeckState.initialized);
+  const consumedInitialKeyRef = useRef(initialDeckState.consumedKey);
+
+  useEffect(() => {
+    if (consumedInitialKeyRef.current) {
+      consumedInitialKeyRef.current = false;
+      onConsumeInitialCaseKey?.();
+    }
+  }, [onConsumeInitialCaseKey]);
 
   const subgroupOptions = useMemo(() => getSubgroupOptions(items, filter.scope), [items, filter.scope]);
 
@@ -115,7 +146,7 @@ export function PracticePage({
     [state.practice.order, state.practice.randomAuf],
   );
 
-  // Open straight into the live trainer once scrambles finish loading, restoring any exact case key on Back.
+  // Open straight into the live trainer once scrambles finish loading on a cold cache.
   useEffect(() => {
     if (status !== 'ready' || items.length === 0 || deckInitializedRef.current) return;
     deckInitializedRef.current = true;
