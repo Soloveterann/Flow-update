@@ -198,7 +198,7 @@ function getThumbKey(
   focusSlots?: SlotName[],
 ): string {
   const focusKey = focusSlots && focusSlots.length > 0 ? focusSlots.slice().sort().join(',') : '';
-  return `v13|${cubeStyle}|${caseNo}|${setup}|${slot}|${crossColor}|${maskingMode}|${focusKey}`;
+  return `v14|${cubeStyle}|${caseNo}|${setup}|${slot}|${crossColor}|${maskingMode}|${focusKey}`;
 }
 
 function shadeHex(hex: string, factor: number): string {

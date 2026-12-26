@@ -1,12 +1,14 @@
 import {useMemo} from 'react';
 import {
   ArrowRight,
+  BarChart3,
   Check,
   ChevronRight,
   CircleDashed,
   Clock,
   Layers,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import {F2L_CASES, getCaseByNumber} from '../data/cases';
 import {makeAdvancedSlotKey} from '../data/slots';
@@ -112,6 +114,7 @@ export function HomePage({
   onOpenCasesWithStatus,
   onDrillCase,
 }: HomePageProps) {
+  const isBrick = state.theme === 'brick-studio';
   const recentEntries = state.recentCases || [];
   const nextUp = useMemo(() => computeNextUp(state), [state]);
   const hasAdvancedRecent = recentEntries.some(r => r.kind === 'advanced');
@@ -272,10 +275,19 @@ export function HomePage({
       <section className="hv-hero" aria-label="Master F2L">
         <div className="min-w-0 flex flex-col justify-center">
           <p className="hv-eyebrow">F2L Journey</p>
-          <h1 className="hv-title">Master F2L</h1>
+          <h1 className="hv-title">
+            {isBrick ? (
+              <>
+                Master <span className="bs-hero-f2l">F2L</span>
+              </>
+            ) : (
+              'Master F2L'
+            )}
+          </h1>
           <p className="hv-subtitle">
             Learn all 41 cases and build faster, smoother solves.
           </p>
+          {isBrick && <span className="bs-hero-bar" aria-hidden="true" />}
         </div>
 
         <HeroOrbitCube theme={state.theme} colorMode={state.colorMode} />
@@ -284,13 +296,24 @@ export function HomePage({
       {/* 2. Overall Progress Glass Card */}
       <section className="hv-glass-card p-4 sm:p-5 space-y-3" aria-label="Overall Progress">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[15px] sm:text-base font-bold tracking-tight t-text">
-            Overall Progress
+          <h2 className="inline-flex items-center gap-2 text-[15px] sm:text-base font-bold tracking-tight t-text">
+            {isBrick && (
+              <BarChart3
+                className="w-5 h-5 shrink-0"
+                style={{color: '#ffd500', fill: 'rgba(255, 213, 0, 0.25)'}}
+                aria-hidden="true"
+              />
+            )}
+            <span>Overall Progress</span>
           </h2>
           <button
             type="button"
             onClick={() => onOpenCasesWithStatus('all')}
-            className="inline-flex items-center gap-0.5 text-[13px] sm:text-sm font-semibold t-accent hover:underline cursor-pointer whitespace-nowrap min-h-[44px] -my-2.5 pl-2"
+            className={`inline-flex items-center gap-0.5 text-[13px] sm:text-sm font-semibold whitespace-nowrap cursor-pointer ${
+              isBrick
+                ? 'bs-cases-pill-btn'
+                : 't-accent hover:underline min-h-[44px] -my-2.5 pl-2'
+            }`}
           >
             <span>{coreCounts.total} Cases</span>
             <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -381,12 +404,20 @@ export function HomePage({
         aria-label="Recommended Next"
         onClick={openNextUpTarget}
       >
-        <RecommendedWaveDecor />
+        {isBrick ? (
+          <span className="bs-next-bracket" aria-hidden="true" />
+        ) : (
+          <RecommendedWaveDecor />
+        )}
 
         <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-6">
           <div className="min-w-0 flex-1 flex flex-col items-start">
             <span className="inline-flex items-center gap-1.5 text-[13px] sm:text-sm font-semibold t-accent">
-              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {isBrick ? (
+                <Star className="w-4 h-4 shrink-0 fill-current" aria-hidden="true" />
+              ) : (
+                <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
               <span>Recommended Next</span>
             </span>
 
@@ -411,7 +442,15 @@ export function HomePage({
             </button>
           </div>
 
-          <div className="shrink-0 flex items-center justify-center pr-0.5 sm:pr-2">
+          <div className={`shrink-0 flex items-center justify-center pr-0.5 sm:pr-2 ${isBrick ? 'bs-next-cube-stage' : ''}`}>
+            {isBrick && <span className="bs-next-plate" aria-hidden="true" />}
+            {isBrick && (
+              <>
+                <span className="bs-mini-brick bs-mini-red" aria-hidden="true" />
+                <span className="bs-mini-brick bs-mini-blue" aria-hidden="true" />
+                <span className="bs-mini-brick bs-mini-yellow" aria-hidden="true" />
+              </>
+            )}
             {nextUpVisual.setup ? (
               <CaseThumbnail
                 caseNo={nextUpVisual.caseKey}
@@ -421,12 +460,12 @@ export function HomePage({
                 crossColor={state.crossColor}
                 maskingMode={state.maskingMode}
                 focusSlots={nextUpVisual.focusSlots}
-                className="w-[104px] h-[104px] sm:w-[136px] sm:h-[136px] shrink-0 drop-shadow-[0_14px_26px_rgba(0,0,0,0.5)]"
+                className="relative z-10 w-[104px] h-[104px] sm:w-[136px] sm:h-[136px] shrink-0 drop-shadow-[0_14px_26px_rgba(0,0,0,0.55)]"
               />
             ) : archiveStatus === 'loading' || archiveStatus === 'idle' ? (
-              <div className="w-[104px] h-[104px] sm:w-[136px] sm:h-[136px] t-well rounded-2xl" aria-hidden="true" />
+              <div className="relative z-10 w-[104px] h-[104px] sm:w-[136px] sm:h-[136px] t-well rounded-2xl" aria-hidden="true" />
             ) : (
-              <span className="t-well w-[96px] h-[96px] sm:w-[120px] sm:h-[120px] rounded-2xl flex items-center justify-center t-accent">
+              <span className="relative z-10 t-well w-[96px] h-[96px] sm:w-[120px] sm:h-[120px] rounded-2xl flex items-center justify-center t-accent">
                 <Layers className="w-10 h-10" aria-hidden="true" />
               </span>
             )}

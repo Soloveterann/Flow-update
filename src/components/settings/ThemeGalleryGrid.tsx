@@ -80,7 +80,7 @@ export function ThemeGalleryGrid({
                       className="absolute -top-[5px] left-2 right-2 flex items-center justify-between pointer-events-none"
                       aria-hidden="true"
                     >
-                      {['#E3000B', '#FFD500', '#006CB7', '#00A650'].map(c => (
+                      {['#00A650', '#FFD500', '#006CB7', '#E3000B'].map(c => (
                         <span
                           key={c}
                           className="h-[5px] w-3.5 rounded-t-[2px]"

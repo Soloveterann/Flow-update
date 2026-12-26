@@ -106,17 +106,77 @@ export function ThemeBackdrop({theme, colorMode}: ThemeBackdropProps) {
   }
 
   if (theme === 'brick-studio') {
-    const studStyle: CSSProperties = {
-      backgroundImage: isLight
-        ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.45) 18%, rgba(148,163,184,0.22) 22%, rgba(100,116,139,0.08) 25%, transparent 30%)'
-        : 'radial-gradient(circle at 50% 42%, rgba(148,163,184,0.22) 0%, rgba(71,85,105,0.16) 18%, rgba(0,0,0,0.42) 24%, rgba(0,0,0,0.12) 27%, transparent 32%)',
-      backgroundSize: '34px 34px',
-      backgroundPosition: '17px 17px',
-    };
+    const studStyle: CSSProperties = isLight
+      ? {
+          backgroundColor: '#d4dce7',
+          backgroundImage:
+            'radial-gradient(circle at 50% 44%, rgba(255,255,255,0.92) 0%, rgba(226,232,240,0.6) 17%, rgba(100,116,139,0.28) 23%, rgba(100,116,139,0.08) 28%, transparent 33%)',
+          backgroundSize: '36px 36px',
+          backgroundPosition: '18px 18px',
+        }
+      : {
+          backgroundColor: '#13161b',
+          backgroundImage:
+            'radial-gradient(ellipse 85% 65% at 62% 16%, rgba(255,213,0,0.065), transparent 60%), radial-gradient(circle at 50% 42%, rgba(56,64,77,0.48) 0%, rgba(36,41,50,0.5) 16%, rgba(6,8,11,0.66) 24%, rgba(0,0,0,0.18) 29%, transparent 34%)',
+          backgroundSize: '100% 100%, 34px 34px',
+          backgroundPosition: '0 0, 17px 17px',
+        };
     return (
       <>
         <div className="fixed inset-0 -z-10 pointer-events-none" aria-hidden="true" style={studStyle} />
-        {glowOverlay}
+        {/* Molded colorful corner bricks echoing the Brick Studio workshop edge frame */}
+        <svg
+          viewBox="0 0 430 932"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          style={{opacity: isLight ? 0.55 : 0.92}}
+          aria-hidden="true"
+        >
+          {/* Top-left peeking green & crimson bricks */}
+          <g transform="translate(-26, 26) rotate(-14)">
+            <rect x="0" y="14" width="46" height="58" rx="4" fill="#0d7a3a" />
+            <rect x="0" y="0" width="46" height="22" rx="4" fill="#17a64f" />
+            <ellipse cx="14" cy="11" rx="7" ry="4" fill="#23c15f" />
+            <ellipse cx="32" cy="11" rx="7" ry="4" fill="#23c15f" />
+          </g>
+          {/* Mid-left blue brick peek */}
+          <g transform="translate(-14, 304) rotate(-26)">
+            <rect x="0" y="10" width="54" height="24" rx="3" fill="#084b8f" />
+            <polygon points="0,10 18,0 54,0 36,10" fill="#1178d6" />
+            <ellipse cx="18" cy="5" rx="6" ry="2.8" fill="#3196ef" />
+            <ellipse cx="36" cy="5" rx="6" ry="2.8" fill="#3196ef" />
+          </g>
+          {/* Bottom-left blue & red brick cluster */}
+          <g transform="translate(-18, 742) rotate(12)">
+            <rect x="0" y="18" width="56" height="44" rx="4" fill="#074480" />
+            <polygon points="0,18 18,4 64,4 46,18" fill="#1178d6" />
+            <ellipse cx="22" cy="11" rx="7" ry="3.2" fill="#369bf0" />
+            <ellipse cx="42" cy="11" rx="7" ry="3.2" fill="#369bf0" />
+          </g>
+          <g transform="translate(-24, 798) rotate(-8)">
+            <rect x="0" y="12" width="52" height="52" rx="4" fill="#8b0d13" />
+            <polygon points="0,12 16,0 58,0 42,12" fill="#d92027" />
+          </g>
+          {/* Bottom-right green & yellow brick cluster */}
+          <g transform="translate(388, 760) rotate(-18)">
+            <rect x="0" y="12" width="58" height="48" rx="4" fill="#075c2a" />
+            <polygon points="0,12 16,0 60,0 44,12" fill="#14a54e" />
+            <ellipse cx="20" cy="6" rx="6.5" ry="3" fill="#2cc768" />
+          </g>
+          <g transform="translate(394, 818) rotate(14)">
+            <rect x="0" y="10" width="52" height="54" rx="4" fill="#a87200" />
+            <polygon points="0,10 14,0 56,0 42,10" fill="#ffd200" />
+          </g>
+        </svg>
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            background: isLight
+              ? 'radial-gradient(ellipse 90% 90% at 50% 45%, transparent 55%, rgba(15,23,42,0.14) 100%)'
+              : 'radial-gradient(ellipse 90% 88% at 50% 45%, transparent 52%, rgba(0,0,0,0.52) 100%)',
+          }}
+        />
       </>
     );
   }

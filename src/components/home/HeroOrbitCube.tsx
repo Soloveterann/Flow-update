@@ -140,6 +140,146 @@ function createBaseDialTexture(accent: AccentPalette, isLight: boolean): THREE.C
   return tex;
 }
 
+interface BrickPropsHandle {
+  group: THREE.Group;
+  floatingBricks: Array<{mesh: THREE.Group; baseY: number; phase: number; speed: number; rotZ: number}>;
+  dispose: () => void;
+}
+
+/** Builds a procedural dark studded baseplate + floating/resting colorful molded ABS bricks for Brick Studio. */
+function buildBrickStudioHeroProps(isLight: boolean): BrickPropsHandle {
+  const group = new THREE.Group();
+  const geometries: THREE.BufferGeometry[] = [];
+  const materials: THREE.Material[] = [];
+
+  // 1. Dark charcoal (or cool slate in light mode) studded baseplate under the cube
+  const plateW = 5.6;
+  const plateD = 4.6;
+  const plateH = 0.34;
+  const plateGeo = new THREE.BoxGeometry(plateW, plateH, plateD);
+  const plateMat = new THREE.MeshStandardMaterial({
+    color: isLight ? 0xcfd7e3 : 0x1a1e24,
+    roughness: isLight ? 0.48 : 0.62,
+    metalness: 0.06,
+    envMapIntensity: isLight ? 0.7 : 0.52,
+  });
+  geometries.push(plateGeo);
+  materials.push(plateMat);
+
+  const plateGroup = new THREE.Group();
+  plateGroup.position.set(-0.15, -1.96, 0.2);
+  plateGroup.rotation.set(0.08, 0.52, 0.02);
+  const plateMesh = new THREE.Mesh(plateGeo, plateMat);
+  plateMesh.position.y = -plateH / 2;
+  plateGroup.add(plateMesh);
+
+  // Subtle recessed underside lip for molded depth
+  const plateRimGeo = new THREE.BoxGeometry(plateW + 0.06, 0.08, plateD + 0.06);
+  const plateRimMat = new THREE.MeshStandardMaterial({
+    color: isLight ? 0x94a3b8 : 0x0d1014,
+    roughness: 0.72,
+    metalness: 0.05,
+  });
+  geometries.push(plateRimGeo);
+  materials.push(plateRimMat);
+  const plateRim = new THREE.Mesh(plateRimGeo, plateRimMat);
+  plateRim.position.y = -plateH + 0.02;
+  plateGroup.add(plateRim);
+
+  // Instanced cylindrical studs across the top of the baseplate
+  const cols = 8;
+  const rows = 7;
+  const spacing = 0.62;
+  const studGeo = new THREE.CylinderGeometry(0.19, 0.2, 0.14, 16);
+  const studMat = new THREE.MeshStandardMaterial({
+    color: isLight ? 0xdbe2ec : 0x242931,
+    roughness: isLight ? 0.36 : 0.46,
+    metalness: 0.08,
+    envMapIntensity: isLight ? 0.85 : 0.65,
+  });
+  geometries.push(studGeo);
+  materials.push(studMat);
+  const studInst = new THREE.InstancedMesh(studGeo, studMat, cols * rows);
+  const dummy = new THREE.Object3D();
+  let idx = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      dummy.position.set((c - (cols - 1) / 2) * spacing, 0.07, (r - (rows - 1) / 2) * spacing);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      studInst.setMatrixAt(idx++, dummy.matrix);
+    }
+  }
+  studInst.instanceMatrix.needsUpdate = true;
+  studInst.computeBoundingSphere();
+  plateGroup.add(studInst);
+  group.add(plateGroup);
+
+  // Shared stud geometry for scattered molded bricks
+  const brickStudGeo = new THREE.CylinderGeometry(0.155, 0.165, 0.13, 14);
+  geometries.push(brickStudGeo);
+
+  const makeBrick = (sx: number, sz: number, height: number, hex: number) => {
+    const bGroup = new THREE.Group();
+    const cell = 0.5;
+    const bodyGeo = new THREE.BoxGeometry(sx * cell - 0.02, height, sz * cell - 0.02);
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: hex,
+      roughness: 0.26,
+      metalness: 0.02,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: 0.8,
+    });
+    geometries.push(bodyGeo);
+    materials.push(bodyMat);
+
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    bGroup.add(body);
+
+    for (let ix = 0; ix < sx; ix++) {
+      for (let iz = 0; iz < sz; iz++) {
+        const sMesh = new THREE.Mesh(brickStudGeo, bodyMat);
+        sMesh.position.set((ix - (sx - 1) / 2) * cell, height / 2 + 0.06, (iz - (sz - 1) / 2) * cell);
+        bGroup.add(sMesh);
+      }
+    }
+    return bGroup;
+  };
+
+  // Scattered blue, red, and yellow molded ABS bricks matching the mockup composition
+  const blueBrick = makeBrick(3, 2, 0.42, 0x0b73c9);
+  blueBrick.position.set(2.58, 1.35, -0.55);
+  blueBrick.rotation.set(0.32, -0.62, -0.24);
+  group.add(blueBrick);
+
+  const redBrick = makeBrick(2, 2, 0.42, 0xd82027);
+  redBrick.position.set(3.25, -0.25, 0.45);
+  redBrick.rotation.set(0.24, -0.78, 0.22);
+  group.add(redBrick);
+
+  const yellowBrick = makeBrick(2, 2, 0.46, 0xffd000);
+  yellowBrick.position.set(2.55, -1.48, 1.55);
+  yellowBrick.rotation.set(0.18, 0.56, -0.06);
+  group.add(yellowBrick);
+
+  const floatingBricks = [
+    {mesh: blueBrick, baseY: 1.35, phase: 0.2, speed: 1.25, rotZ: -0.24},
+    {mesh: redBrick, baseY: -0.25, phase: 1.9, speed: 1.05, rotZ: 0.22},
+    {mesh: yellowBrick, baseY: -1.48, phase: 3.1, speed: 0.9, rotZ: -0.06},
+  ];
+
+  return {
+    group,
+    floatingBricks,
+    dispose: () => {
+      for (const g of geometries) g.dispose();
+      for (const m of materials) m.dispose();
+    },
+  };
+}
+
 function HeroOrbitCubeFallback({accentHex, isLight}: {accentHex: string; isLight: boolean}) {
   return (
     <svg
@@ -250,9 +390,14 @@ export function HeroOrbitCube({theme = 'studio', colorMode, cubeStyle, className
     underGlow.position.set(0.1, -2.6, 1.6);
     scene.add(ambient, hemi, keyLight, fillLight, rimLight, underGlow);
 
+    const isBrick = theme === 'brick-studio';
+
     // Cube rig (authentic sticker colors preserved)
     const cubePivot = new THREE.Group();
-    cubePivot.scale.setScalar(0.84);
+    cubePivot.scale.setScalar(isBrick ? 0.8 : 0.84);
+    if (isBrick) {
+      cubePivot.position.y = 0.08;
+    }
     scene.add(cubePivot);
 
     const cubeModel = createCubeModel(effectiveStyle);
@@ -260,7 +405,13 @@ export function HeroOrbitCube({theme = 'studio', colorMode, cubeStyle, className
     cubeModel.syncState(heroState, 'Front Right', 'white', 'full');
     cubePivot.add(cubeModel.cubeRoot);
 
-    // Elliptical glowing tick-mark dial under the floating cube
+    // Brick Studio procedural dark studded baseplate + scattered colorful ABS bricks
+    const brickProps = isBrick ? buildBrickStudioHeroProps(isLight) : null;
+    if (brickProps) {
+      scene.add(brickProps.group);
+    }
+
+    // Elliptical glowing tick-mark dial under the floating cube (hidden under Brick Studio studded baseplate)
     const dialTex = createBaseDialTexture(accent, isLight);
     const dialGeo = new THREE.PlaneGeometry(5.6, 5.6);
     const dialMat = new THREE.MeshBasicMaterial({
@@ -272,6 +423,7 @@ export function HeroOrbitCube({theme = 'studio', colorMode, cubeStyle, className
     const dialMesh = new THREE.Mesh(dialGeo, dialMat);
     dialMesh.rotation.x = -Math.PI / 2;
     dialMesh.position.set(0, -1.92, 0);
+    dialMesh.visible = !isBrick;
     scene.add(dialMesh);
 
     // Subtle secondary glow ring resting on the floor
@@ -286,12 +438,13 @@ export function HeroOrbitCube({theme = 'studio', colorMode, cubeStyle, className
     const floorRing = new THREE.Mesh(floorRingGeo, floorRingMat);
     floorRing.rotation.x = Math.PI / 2;
     floorRing.position.set(0, -1.9, 0);
+    floorRing.visible = !isBrick;
     scene.add(floorRing);
 
     // Tilted glowing orbital ring around the floating cube
     const orbitGroup = new THREE.Group();
-    orbitGroup.rotation.set(0.32, -0.18, 0.24);
-    orbitGroup.position.set(0, -0.05, 0);
+    orbitGroup.rotation.set(isBrick ? 0.24 : 0.32, isBrick ? -0.14 : -0.18, isBrick ? 0.16 : 0.24);
+    orbitGroup.position.set(0, isBrick ? -0.14 : -0.05, 0);
     scene.add(orbitGroup);
 
     const orbitRadiusX = 2.92;
@@ -448,9 +601,15 @@ export function HeroOrbitCube({theme = 'studio', colorMode, cubeStyle, className
           velPitch *= 0.92;
           yaw += dt * 0.14;
         }
-        cubePivot.position.y = Math.sin(elapsed * 1.45) * 0.16;
+        cubePivot.position.y = (isBrick ? 0.08 : 0) + Math.sin(elapsed * 1.45) * 0.14;
+        if (brickProps) {
+          for (const b of brickProps.floatingBricks) {
+            b.mesh.position.y = b.baseY + Math.sin(elapsed * b.speed + b.phase) * 0.09;
+            b.mesh.rotation.z = b.rotZ + Math.sin(elapsed * 0.8 + b.phase) * 0.04;
+          }
+        }
       } else {
-        cubePivot.position.y = 0;
+        cubePivot.position.y = isBrick ? 0.08 : 0;
       }
 
       cubePivot.rotation.set(pitch, yaw, -0.14);
@@ -477,6 +636,7 @@ export function HeroOrbitCube({theme = 'studio', colorMode, cubeStyle, className
       canvas.removeEventListener('pointercancel', endDrag);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       cubeModel.dispose();
+      brickProps?.dispose();
       dialGeo.dispose();
       dialMat.dispose();
       dialTex.dispose();

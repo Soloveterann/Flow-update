@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {FACES} from '../../data/slots';
-import {DIMMED_STICKER_COLOR, gridToStickerKey, resolveStickerVisual, type CubeStickerMap} from '../../domain/cube';
+import {gridToStickerKey, resolveStickerVisual, type CubeStickerMap} from '../../domain/cube';
 import type {CrossColor, CubeStyle, FaceId, MaskingMode, SlotName} from '../../types';
 
 let cachedSoftwareGl: boolean | null = null;
@@ -442,7 +443,7 @@ export interface CubeModelHandle {
 }
 
 interface SharedCubeGeometries {
-  coreGeo: THREE.BoxGeometry;
+  coreGeo: THREE.BufferGeometry;
   sphereGeo: THREE.SphereGeometry;
   realisticStickerGeometries: THREE.BufferGeometry[];
   flatStickerGeometries: THREE.BufferGeometry[];
@@ -452,9 +453,9 @@ let sharedCubeGeometries: SharedCubeGeometries | null = null;
 
 function getSharedCubeGeometries(): SharedCubeGeometries {
   if (sharedCubeGeometries) return sharedCubeGeometries;
-  // Shared solid core body and seal sphere give realistic and flat cubes the exact same shape with zero hollow gaps
-  const coreGeo = new THREE.BoxGeometry(0.96, 0.96, 0.96);
-  const sphereGeo = new THREE.SphereGeometry(1.42, 24, 24);
+  // Individual rounded ABS cubie blocks + compact center spider core keep turning layers crisply separated
+  const coreGeo = new RoundedBoxGeometry(0.968, 0.968, 0.968, 2, 0.065);
+  const sphereGeo = new THREE.SphereGeometry(0.86, 18, 18);
   const realisticStickerGeometries: THREE.BufferGeometry[] = [];
   const flatStickerGeometries: THREE.BufferGeometry[] = [];
   for (let rw = 0; rw < 3; rw++) {
@@ -501,43 +502,41 @@ export function createCubeModel(style: CubeStyle = 'realistic'): CubeModelHandle
 
   const {coreGeo, sphereGeo, realisticStickerGeometries, flatStickerGeometries} = getSharedCubeGeometries();
 
-  // Match cube internals to the exact rendered grey of dimmed-layer stickers
-  const internalColor = new THREE.Color(DIMMED_STICKER_COLOR);
-  if (isRealistic) {
-    tuneRealisticStickerColor(internalColor, true);
-  }
+  // Dark matte ABS internals keep every rotating cubie block crisply separated with deep seam contrast
+  const cubieBodyColor = new THREE.Color(isRealistic ? '#151922' : '#0e1219');
+  const spiderCoreColor = new THREE.Color('#07090d');
 
   const coreMat: THREE.Material = isRealistic
     ? new THREE.MeshPhysicalMaterial({
-        color: internalColor,
-        roughness: 0.62,
-        metalness: 0.0,
-        clearcoat: 0.25,
-        clearcoatRoughness: 0.35,
-        envMapIntensity: 0.72,
+        color: cubieBodyColor,
+        roughness: 0.56,
+        metalness: 0.04,
+        clearcoat: 0.16,
+        clearcoatRoughness: 0.44,
+        envMapIntensity: 0.55,
       })
-    : new THREE.MeshLambertMaterial({color: internalColor});
+    : new THREE.MeshLambertMaterial({color: cubieBodyColor});
 
   const sphereMat: THREE.Material = isRealistic
     ? new THREE.MeshStandardMaterial({
-        color: internalColor,
-        roughness: 0.68,
+        color: spiderCoreColor,
+        roughness: 0.86,
         metalness: 0.0,
-        envMapIntensity: 0.45,
+        envMapIntensity: 0.22,
       })
-    : new THREE.MeshLambertMaterial({color: internalColor});
+    : new THREE.MeshBasicMaterial({color: spiderCoreColor});
 
   const sphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
   cubeRoot.add(sphereMesh);
 
   const bezelMat: THREE.Material = isRealistic
     ? new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#0B0D12'),
-        roughness: 0.34,
-        metalness: 0.06,
-        envMapIntensity: 0.55,
+        color: new THREE.Color('#080a0f'),
+        roughness: 0.28,
+        metalness: 0.08,
+        envMapIntensity: 0.62,
       })
-    : new THREE.MeshBasicMaterial({color: new THREE.Color('#05070B')});
+    : new THREE.MeshBasicMaterial({color: new THREE.Color('#05070b')});
 
   const cubies: CubieEntry[] = [];
   const disposableMats: THREE.Material[] = [];

@@ -258,8 +258,8 @@
 [data-theme=rpg-quest][data-mode=light]{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;--t-font-display:"Cinzel",Georgia,"Times New Roman",serif;--t-font-body:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-mono:"JetBrains Mono",ui-monospace,monospace;--t-canvas:#f4ecd8;--t-canvas-text:#2b1e12;--t-canvas-muted:#6e5034;--t-nav-bg:#fbf6eaf2;--t-nav-rgb:251,246,234;--t-nav-text:#2b1e12;--t-nav-muted:#6e5034;--t-nav-border:#b8892e;--t-surface:#fbf6ea;--t-surface-solid:#fbf6ea;--t-surface-rgb:251,246,234;--t-well:#ece0c6;--t-well-rgb:236,224,198;--t-well-hover:#e2d1ae;--t-glass-rim-rgb:255,252,240;--t-text:#2b1e12;--t-text-muted:#6e5034;--t-border:#b8892e;--t-border-hover:#b45309;--t-border-subtle:#b8892e40;--t-border-width:2px;--t-radius-card:14px;--t-radius-well:10px;--t-radius-btn:8px;--t-shadow-card:0 12px 28px -10px rgba(92,58,16,0.22),inset 0 1px 0 rgba(255,255,255,0.88),inset 0 0 0 1px rgba(184,137,46,0.26);--t-shadow-btn:inset 0 1px 0 rgba(255,251,235,0.6),0 4px 10px -2px rgba(92,58,16,0.28);--t-card-topbar:linear-gradient(90deg,#92400e 0%,#d97706 50%,#92400e 100%);--t-card-topbar-h:3px;--t-accent:#b45309;--t-accent-text:#92400e;--t-accent-soft:#d9770624;--t-accent-soft-text:#78350f;--t-accent-contrast:#fffbeb;--t-btn-primary-bg:#b45309;--t-btn-primary-text:#fffbeb;--t-btn-primary-hover:#92400e;--t-stage-bg:radial-gradient(circle at 50% 42%,#fffbf0ed 0%,#e7d8b8eb 100%);--t-stage-text:#2b1e12;--t-stage-muted:#6e5034}
 [data-theme=rpg-quest][data-mode=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;--t-font-display:"Cinzel",Georgia,"Times New Roman",serif;--t-font-body:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-mono:"JetBrains Mono",ui-monospace,monospace;--t-canvas:#12101b;--t-canvas-text:#f7eed7;--t-canvas-muted:#c4b38e;--t-nav-bg:#191525f2;--t-nav-rgb:25,21,37;--t-nav-text:#f7eed7;--t-nav-muted:#c4b38e;--t-nav-border:#c89b3c;--t-surface:#1c1829;--t-surface-solid:#1c1829;--t-surface-rgb:28,24,41;--t-well:#14111f;--t-well-rgb:20,17,31;--t-well-hover:#29233d;--t-glass-rim-rgb:253,230,138;--t-text:#f7eed7;--t-text-muted:#c4b38e;--t-border:#c89b3c;--t-border-hover:#f59e0b;--t-border-subtle:#c89b3c33;--t-border-width:2px;--t-radius-card:14px;--t-radius-well:10px;--t-radius-btn:8px;--t-shadow-card:0 12px 32px rgba(0,0,0,0.6),inset 0 0 0 1px rgba(245,158,11,0.22);--t-shadow-btn:inset 0 1px 0 rgba(254,243,199,0.5),0 4px 12px rgba(0,0,0,0.45);--t-card-topbar:linear-gradient(90deg,#78350f 0%,#f59e0b 50%,#78350f 100%);--t-card-topbar-h:3px;--t-accent:#f59e0b;--t-accent-text:#fbbf24;--t-accent-soft:#f59e0b29;--t-accent-soft-text:#fde68a;--t-accent-contrast:#171005;--t-btn-primary-bg:#f59e0b;--t-btn-primary-text:#171005;--t-btn-primary-hover:#fbbf24;--t-stage-bg:radial-gradient(circle at 50% 42%,#27213be0 0%,#100e18eb 100%);--t-stage-text:#f7eed7;--t-stage-muted:#c4b38e}
 
-[data-theme=brick-studio][data-mode=light]{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;--t-font-display:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-body:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-mono:"JetBrains Mono",ui-monospace,monospace;--t-canvas:#edf2f8;--t-canvas-text:#0f172a;--t-canvas-muted:#475569;--t-nav-bg:#f8fafcf0;--t-nav-rgb:248,250,252;--t-nav-text:#0f172a;--t-nav-muted:#475569;--t-nav-border:#cbd5e1;--t-surface:#ffffff;--t-surface-solid:#ffffff;--t-surface-rgb:255,255,255;--t-well:#e5ebf3;--t-well-rgb:229,235,243;--t-well-hover:#dae3ee;--t-glass-rim-rgb:255,255,255;--t-text:#0f172a;--t-text-muted:#475569;--t-border:#cbd5e1;--t-border-hover:#dc2626;--t-border-subtle:#0f172a18;--t-border-width:1.5px;--t-radius-card:16px;--t-radius-well:12px;--t-radius-btn:12px;--t-shadow-card:inset 0 1.5px 0 rgba(255,255,255,0.94),inset 0 -3px 0 rgba(15,23,42,0.08),0 14px 32px -14px rgba(15,23,42,0.22);--t-shadow-btn:inset 0 1.5px 0 rgba(255,255,255,0.45),inset 0 -3px 0 rgba(0,0,0,0.2),0 6px 16px -6px rgba(220,38,38,0.42);--t-card-topbar:linear-gradient(90deg,#dc2626 0%,#facc15 58%,#2563eb 100%);--t-card-topbar-h:4px;--t-accent:#dc2626;--t-accent-text:#b91c1c;--t-accent-soft:#dc26261a;--t-accent-soft-text:#991b1b;--t-accent-contrast:#ffffff;--t-btn-primary-bg:#dc2626;--t-btn-primary-text:#ffffff;--t-btn-primary-hover:#b91c1c;--t-stage-bg:radial-gradient(circle at 50% 44%,#ffffffeb 0%,#e2e8f0eb 100%);--t-stage-text:#0f172a;--t-stage-muted:#475569}
-[data-theme=brick-studio][data-mode=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;--t-font-display:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-body:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-mono:"JetBrains Mono",ui-monospace,monospace;--t-canvas:#0d131c;--t-canvas-text:#f8fafc;--t-canvas-muted:#94a3b8;--t-nav-bg:#141c28ed;--t-nav-rgb:20,28,40;--t-nav-text:#f8fafc;--t-nav-muted:#94a3b8;--t-nav-border:#2e3d54;--t-surface:#161f2d;--t-surface-solid:#161f2d;--t-surface-rgb:22,31,45;--t-well:#101722;--t-well-rgb:16,23,34;--t-well-hover:#1d293b;--t-glass-rim-rgb:255,255,255;--t-text:#f8fafc;--t-text-muted:#94a3b8;--t-border:#2e3d54;--t-border-hover:#ef4444;--t-border-subtle:#94a3b826;--t-border-width:1.5px;--t-radius-card:16px;--t-radius-well:12px;--t-radius-btn:12px;--t-shadow-card:inset 0 1.5px 0 rgba(255,255,255,0.2),inset 0 -3px 0 rgba(0,0,0,0.42),0 18px 38px -16px rgba(0,0,0,0.78);--t-shadow-btn:inset 0 1.5px 0 rgba(255,255,255,0.34),inset 0 -3px 0 rgba(0,0,0,0.32),0 8px 20px -6px rgba(239,68,68,0.45);--t-card-topbar:linear-gradient(90deg,#ef4444 0%,#facc15 58%,#3b82f6 100%);--t-card-topbar-h:4px;--t-accent:#ef4444;--t-accent-text:#f87171;--t-accent-soft:#ef444426;--t-accent-soft-text:#fecaca;--t-accent-contrast:#ffffff;--t-btn-primary-bg:#ef4444;--t-btn-primary-text:#ffffff;--t-btn-primary-hover:#dc2626;--t-stage-bg:radial-gradient(circle at 50% 44%,#1d283be8 0%,#0b1018ee 100%);--t-stage-text:#f8fafc;--t-stage-muted:#94a3b8}
+[data-theme=brick-studio][data-mode=light]{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;--t-font-display:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-body:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-mono:"JetBrains Mono",ui-monospace,monospace;--t-canvas:#d4dce7;--t-canvas-text:#0f172a;--t-canvas-muted:#475569;--t-nav-bg:#eef2f7f2;--t-nav-rgb:238,242,247;--t-nav-text:#0f172a;--t-nav-muted:#475569;--t-nav-border:#94a3b8;--t-surface:#f8fafc;--t-surface-solid:#f8fafc;--t-surface-rgb:248,250,252;--t-well:#e2e8f0;--t-well-rgb:226,232,240;--t-well-hover:#d4dde8;--t-glass-rim-rgb:255,255,255;--t-text:#0f172a;--t-text-muted:#475569;--t-border:#94a3b8;--t-border-hover:#d99b00;--t-border-subtle:#0f172a1a;--t-border-width:1.5px;--t-radius-card:16px;--t-radius-well:12px;--t-radius-btn:11px;--t-shadow-card:inset 0 1.5px 0 rgba(255,255,255,0.95),inset 0 -4px 0 rgba(100,116,139,0.22),0 14px 28px -12px rgba(15,23,42,0.26);--t-shadow-btn:inset 0 1.5px 0 rgba(255,255,255,0.55),inset 0 -3px 0 #a37100,0 6px 14px -6px rgba(217,155,0,0.45);--t-card-topbar:transparent;--t-card-topbar-h:0px;--t-accent:#d99b00;--t-accent-text:#996c00;--t-accent-soft:#ffd50030;--t-accent-soft-text:#5a3f00;--t-accent-contrast:#111318;--t-btn-primary-bg:#ffd500;--t-btn-primary-text:#111318;--t-btn-primary-hover:#ffe033;--t-stage-bg:radial-gradient(circle at 50% 44%,#ffffffeb 0%,#d7e0ebee 100%);--t-stage-text:#0f172a;--t-stage-muted:#475569;--st-learned:#16a34a;--st-learning:#d97706;--st-not-learned:#2563eb}
+[data-theme=brick-studio][data-mode=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;--t-font-display:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-body:"Plus Jakarta Sans",system-ui,sans-serif;--t-font-mono:"JetBrains Mono",ui-monospace,monospace;--t-canvas:#13161b;--t-canvas-text:#f8fafc;--t-canvas-muted:#b5bcc8;--t-nav-bg:#14171cf2;--t-nav-rgb:20,23,28;--t-nav-text:#f8fafc;--t-nav-muted:#9ca4b3;--t-nav-border:#343b47;--t-surface:#20252d;--t-surface-solid:#1b1f26;--t-surface-rgb:32,37,45;--t-well:#14171d;--t-well-rgb:20,23,29;--t-well-hover:#272d37;--t-glass-rim-rgb:255,255,255;--t-text:#f8fafc;--t-text-muted:#b0b8c5;--t-border:#3a424f;--t-border-hover:#ffd500;--t-border-subtle:#ffffff17;--t-border-width:1.5px;--t-radius-card:16px;--t-radius-well:12px;--t-radius-btn:11px;--t-shadow-card:inset 0 1.5px 0 rgba(255,255,255,0.16),inset 0 -4px 0 rgba(0,0,0,0.68),0 16px 32px -12px rgba(0,0,0,0.88);--t-shadow-btn:inset 0 2px 0 rgba(255,255,255,0.52),inset 0 -3.5px 0 #9f6d00,0 8px 18px -6px rgba(255,213,0,0.34);--t-card-topbar:transparent;--t-card-topbar-h:0px;--t-accent:#ffd500;--t-accent-text:#ffd500;--t-accent-soft:#ffd50026;--t-accent-soft-text:#ffe973;--t-accent-contrast:#111318;--t-btn-primary-bg:#ffd500;--t-btn-primary-text:#111318;--t-btn-primary-hover:#ffe033;--t-stage-bg:radial-gradient(circle at 50% 42%,#242a34eb 0%,#101318f2 100%);--t-stage-text:#f8fafc;--t-stage-muted:#b0b8c5;--st-learned:#22c55e;--st-learning:#ffd500;--st-not-learned:#60a5fa}
 
 
 
@@ -3105,213 +3105,511 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 [data-theme=digital-nostalgia][data-mode=dark] .mb-nav-btn.is-active .mb-nav-ico{filter:none;}
 
 /* ============================================================================
-   9. Brick Studio (Light & Dark) — Sculpted interlocking ABS bricks + studs
-   Real protruding top-edge molded stud rows, thick glossy ABS lower lips,
-   classic primary color-blocking, and tactile click-in brick buttons.
+   9. Brick Studio (Dark Default & Light) — Charcoal Studded Baseplate & ABS Bricks
+   Verbatim match to the dark matte studded plate workshop, golden-yellow accents,
+   colorful F2L FLOW brick plaque, full-color green/amber/blue stat bricks,
+   left-bracketed Recommended Next card, and yellow studded active nav dock.
    ============================================================================ */
 [data-theme=brick-studio][data-mode=light]{
-  --t-canvas:#cfd8e6;
-  --t-surface-rgb:255,255,255;
-  --t-border:#94a3b8;
-  --t-accent:#e3000b;
+  --t-canvas:#d4dce7;
+  --t-accent:#d99b00;
 }
 [data-theme=brick-studio][data-mode=dark]{
-  --t-canvas:#0b111b;
-  --t-accent:#ff2a2a;
+  --t-canvas:#13161b;
+  --t-accent:#ffd500;
 }
 
-/* Raised interlocking brick studs protruding above top edge of every main block */
+/* Studded 3D brick logo plaque sizing */
+.bs-brick-logo{
+  display:inline-flex;
+  align-items:center;
+  height:2.4rem;
+  width:auto;
+  aspect-ratio:302 / 58;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,0.52));
+  transition:transform 140ms cubic-bezier(0.16,1,0.3,1);
+}
+.bs-brick-logo-hero{
+  height:3.4rem;
+}
+.bs-brick-logo:hover{
+  transform:translateY(-1px) scale(1.02);
+}
+@media (max-width:400px){
+  .bs-brick-logo{height:1.95rem;}
+}
+
+/* Header top bar & molded square brick icon buttons */
+[data-theme=brick-studio] .app-top-chrome.t-nav{
+  background:transparent !important;
+  border-bottom:0 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+[data-theme=brick-studio] header.t-nav{
+  height:4.25rem;
+}
+[data-theme=brick-studio] header.t-nav button[aria-label*="mode"]{
+  border-radius:12px !important;
+  border:1.5px solid #9f6d00 !important;
+  background:linear-gradient(180deg, #ffe347 0%, #f5b900 100%) !important;
+  color:#111318 !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.68),
+    inset 0 -3px 0 #b87e00,
+    0 6px 14px -4px rgba(0,0,0,0.58) !important;
+}
+[data-theme=brick-studio] header.t-nav .hdr-icon-btn:not([aria-label*="mode"]),
+[data-theme=brick-studio] header.t-nav .hdr-theme-btn,
+[data-theme=brick-studio] header.t-nav .pwa-hdr-btn{
+  border-radius:12px !important;
+  border:1.5px solid #3c434f !important;
+  background:linear-gradient(180deg, #2b303a 0%, #191d24 100%) !important;
+  color:#f1f5f9 !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,0.16),
+    inset 0 -3px 0 rgba(0,0,0,0.6),
+    0 6px 14px -4px rgba(0,0,0,0.6) !important;
+}
+[data-theme=brick-studio][data-mode=light] header.t-nav .hdr-icon-btn:not([aria-label*="mode"]),
+[data-theme=brick-studio][data-mode=light] header.t-nav .hdr-theme-btn,
+[data-theme=brick-studio][data-mode=light] header.t-nav .pwa-hdr-btn{
+  border-color:#94a3b8 !important;
+  background:linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+  color:#0f172a !important;
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    inset 0 -3px 0 rgba(100,116,139,0.28),
+    0 6px 14px -6px rgba(15,23,42,0.22) !important;
+}
+[data-theme=brick-studio] header.t-nav button[aria-label*="mode"]:active,
+[data-theme=brick-studio] header.t-nav .hdr-icon-btn:active,
+[data-theme=brick-studio] header.t-nav .hdr-theme-btn:active{
+  transform:translateY(2px);
+}
+
+/* Hero section — F2L JOURNEY yellow badge, Master white + F2L yellow, short yellow bar */
+[data-theme=brick-studio] .hv-eyebrow{
+  display:inline-flex;
+  align-items:center;
+  align-self:flex-start;
+  padding:0.28rem 0.72rem;
+  border-radius:7px;
+  background:linear-gradient(180deg, #ffe240 0%, #f0b100 100%);
+  border:1.5px solid #9b6b00;
+  color:#111318 !important;
+  font-size:0.72rem;
+  font-weight:800;
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,0.62),
+    inset 0 -2px 0 #ad7500,
+    0 5px 12px -4px rgba(0,0,0,0.65);
+  margin-bottom:0.5rem;
+}
+[data-theme=brick-studio] .hv-title{
+  font-weight:900;
+  letter-spacing:-0.03em;
+  text-shadow:0 3px 10px rgba(0,0,0,0.48);
+}
+[data-theme=brick-studio][data-mode=light] .hv-title{
+  text-shadow:none;
+}
+.bs-hero-f2l{
+  color:#ffd500;
+}
+[data-theme=brick-studio][data-mode=light] .bs-hero-f2l{
+  color:#c98a00;
+}
+.bs-hero-bar{
+  display:block;
+  width:2.75rem;
+  height:4px;
+  margin-top:0.75rem;
+  border-radius:9999px;
+  background:linear-gradient(90deg, #ffd500 0%, #f0ad00 100%);
+  box-shadow:0 0 10px rgba(255,213,0,0.45);
+}
+[data-theme=brick-studio] .hv-cube-aura{
+  background:radial-gradient(circle at 52% 52%, rgba(255,213,0,0.22) 0%, rgba(255,180,0,0.08) 42%, transparent 72%) !important;
+}
+
+/* Molded charcoal ABS brick plate cards with 4 corner raised studs (all pages) */
 [data-theme=brick-studio] .hv-glass-card,
-[data-theme=brick-studio] .hv-stat-card,
 [data-theme=brick-studio] .hv-recent-card,
 [data-theme=brick-studio] .hv-next-card,
 [data-theme=brick-studio] .t-card{
   position:relative;
-  overflow:visible !important;
-  border-radius:14px;
-  border-width:2px;
+  border-radius:16px;
+  border:1.5px solid #3c4350;
 }
+[data-theme=brick-studio] .hv-next-card{
+  overflow:visible !important;
+}
+[data-theme=brick-studio][data-mode=dark] .hv-glass-card,
+[data-theme=brick-studio][data-mode=dark] .hv-recent-card,
+[data-theme=brick-studio][data-mode=dark] .hv-next-card,
+[data-theme=brick-studio][data-mode=dark] .t-card{
+  background-color:#1c2128 !important;
+  background-image:
+    radial-gradient(circle at 12px 12px, rgba(255,255,255,0.16) 0 1.4px, rgba(29,34,42,0.95) 1.5px 4.2px, rgba(0,0,0,0.72) 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) 12px, rgba(255,255,255,0.16) 0 1.4px, rgba(29,34,42,0.95) 1.5px 4.2px, rgba(0,0,0,0.72) 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at 12px calc(100% - 12px), rgba(255,255,255,0.12) 0 1.4px, rgba(24,28,35,0.95) 1.5px 4.2px, rgba(0,0,0,0.78) 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), rgba(255,255,255,0.12) 0 1.4px, rgba(24,28,35,0.95) 1.5px 4.2px, rgba(0,0,0,0.78) 4.4px 5.6px, transparent 6px),
+    linear-gradient(180deg, rgba(44,50,60,0.96) 0%, rgba(25,29,36,0.98) 54%, rgba(19,22,28,0.99) 100%) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,0.16),
+    inset 0 -4px 0 rgba(0,0,0,0.72),
+    0 14px 28px -10px rgba(0,0,0,0.88) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+[data-theme=brick-studio][data-mode=light] .hv-glass-card,
+[data-theme=brick-studio][data-mode=light] .hv-recent-card,
+[data-theme=brick-studio][data-mode=light] .hv-next-card,
+[data-theme=brick-studio][data-mode=light] .t-card{
+  border-color:#94a3b8;
+  background-color:#f8fafc !important;
+  background-image:
+    radial-gradient(circle at 12px 12px, #ffffff 0 1.5px, #e2e8f0 1.6px 4.2px, rgba(100,116,139,0.45) 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #ffffff 0 1.5px, #e2e8f0 1.6px 4.2px, rgba(100,116,139,0.45) 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at 12px calc(100% - 12px), #ffffff 0 1.5px, #d8e1ec 1.6px 4.2px, rgba(100,116,139,0.45) 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #ffffff 0 1.5px, #d8e1ec 1.6px 4.2px, rgba(100,116,139,0.45) 4.4px 5.6px, transparent 6px),
+    linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(235,241,249,0.96) 100%) !important;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    inset 0 -4px 0 rgba(100,116,139,0.22),
+    0 12px 24px -10px rgba(15,23,42,0.26) !important;
+}
+
+/* Remove legacy top rainbow stripes & old protruding teeth on cards */
 [data-theme=brick-studio] .hv-glass-card::after,
 [data-theme=brick-studio] .hv-stat-card::after,
 [data-theme=brick-studio] .hv-recent-card::after,
 [data-theme=brick-studio] .hv-next-card::after,
-[data-theme=brick-studio] .t-card::after{
-  content:'';
-  position:absolute;
-  top:-8px;
-  left:16px;
-  right:16px;
-  height:8px;
-  pointer-events:none;
-  border-radius:4px 4px 0 0;
-  background-repeat:repeat-x;
-  background-size:28px 8px;
-}
-[data-theme=brick-studio][data-mode=light] .hv-glass-card::after,
-[data-theme=brick-studio][data-mode=light] .hv-stat-card::after,
-[data-theme=brick-studio][data-mode=light] .hv-recent-card::after,
-[data-theme=brick-studio][data-mode=light] .t-card::after{
-  background-image:linear-gradient(
-    90deg,
-    transparent 0 4px,
-    rgba(255,255,255,0.96) 4px 6px,
-    #f1f5f9 6px 19px,
-    #cbd5e1 19px 22px,
-    transparent 22px 28px
-  );
-  filter:drop-shadow(0 -1px 0 rgba(148,163,184,0.85)) drop-shadow(0 1px 0 rgba(255,255,255,0.9));
-}
-[data-theme=brick-studio][data-mode=dark] .hv-glass-card::after,
-[data-theme=brick-studio][data-mode=dark] .hv-stat-card::after,
-[data-theme=brick-studio][data-mode=dark] .hv-recent-card::after,
-[data-theme=brick-studio][data-mode=dark] .t-card::after{
-  background-image:linear-gradient(
-    90deg,
-    transparent 0 4px,
-    rgba(255,255,255,0.34) 4px 6px,
-    #25344b 6px 19px,
-    #111927 19px 22px,
-    transparent 22px 28px
-  );
-  filter:drop-shadow(0 -1px 0 rgba(100,116,139,0.55));
+[data-theme=brick-studio] .hv-next-card::before,
+[data-theme=brick-studio] .t-card::after,
+[data-theme=brick-studio] .t-card::before{
+  content:none !important;
+  display:none !important;
 }
 
-/* Primary-colored molded brick stud crowns on hero card */
-[data-theme=brick-studio] .hv-next-card::before{
-  content:'';
-  position:absolute;
-  top:-2px;
-  left:-2px;
-  right:-2px;
-  height:10px;
-  border-radius:14px 14px 0 0;
-  background:linear-gradient(
-    90deg,
-    #e3000b 0 25%,
-    #ffd500 25% 50%,
-    #006cb7 50% 75%,
-    #00a650 75% 100%
-  );
-  box-shadow:inset 0 2px 0 rgba(255,255,255,0.42), inset 0 -2px 0 rgba(0,0,0,0.22);
-  pointer-events:none;
+/* Top-right "41 Cases >" yellow molded brick button on Overall Progress */
+.bs-cases-pill-btn{
+  min-height:36px;
+  padding:0.35rem 0.85rem;
+  border-radius:9px;
+  border:1.5px solid #9c6c00;
+  background:linear-gradient(180deg, #ffe240 0%, #f2b400 100%);
+  color:#111318 !important;
+  font-weight:800;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.65),
+    inset 0 -2.5px 0 #aa7300,
+    0 6px 14px -5px rgba(0,0,0,0.65);
+  transition:transform 100ms ease, filter 120ms ease;
 }
-[data-theme=brick-studio] .hv-next-card::after{
-  top:-10px;
-  background-image:
-    linear-gradient(90deg, transparent 0 4px, rgba(255,255,255,0.42) 4px 6px, #e3000b 6px 20px, #a80008 20px 22px, transparent 22px 28px);
+.bs-cases-pill-btn:hover{
+  filter:brightness(1.05);
+  text-decoration:none;
 }
-[data-theme=brick-studio] .hv-next-card{
-  padding-top:24px;
+.bs-cases-pill-btn:active{
+  transform:translateY(2px);
 }
 
-/* Molded ABS brick body thickness & glossy glass interior */
-[data-theme=brick-studio][data-mode=light][data-glass=on] .t-card,
-[data-theme=brick-studio][data-mode=light][data-glass=on] .hv-glass-card,
-[data-theme=brick-studio][data-mode=light][data-glass=on] .hv-stat-card,
-[data-theme=brick-studio][data-mode=light][data-glass=on] .hv-recent-card,
-[data-theme=brick-studio][data-mode=light][data-glass=on] .hv-next-card{
-  border-color:#94a3b8;
-  background:linear-gradient(175deg, rgba(255, 255, 255, 0.96) 0%, rgba(235, 241, 249, 0.92) 100%);
-  box-shadow:
-    inset 0 2px 0 #ffffff,
-    inset 0 -5px 0 rgba(100, 116, 139, 0.24),
-    0 14px 28px -12px rgba(15, 23, 42, 0.34);
-}
-[data-theme=brick-studio][data-mode=dark][data-glass=on] .t-card,
-[data-theme=brick-studio][data-mode=dark][data-glass=on] .hv-glass-card,
-[data-theme=brick-studio][data-mode=dark][data-glass=on] .hv-stat-card,
-[data-theme=brick-studio][data-mode=dark][data-glass=on] .hv-recent-card,
-[data-theme=brick-studio][data-mode=dark][data-glass=on] .hv-next-card{
-  border-color:#445978;
-  background:linear-gradient(175deg, rgba(29, 41, 59, 0.94) 0%, rgba(16, 23, 34, 0.96) 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -5px 0 rgba(0, 0, 0, 0.56),
-    0 18px 36px -14px rgba(0, 0, 0, 0.85);
-}
-
-/* Color-blocked stat bricks (classic Green / Yellow / Cobalt Blue modular tiles!) */
-[data-theme=brick-studio] .hv-stat-card:nth-child(1){border-top:5px solid #00a650;}
-[data-theme=brick-studio] .hv-stat-card:nth-child(2){border-top:5px solid #f5b800;}
-[data-theme=brick-studio] .hv-stat-card:nth-child(3){border-top:5px solid #006cb7;}
-[data-theme=brick-studio] .hv-stat-card:nth-child(1)::after{
-  background-image:linear-gradient(90deg, transparent 0 4px, rgba(255,255,255,0.45) 4px 6px, #00a650 6px 20px, #007337 20px 22px, transparent 22px 28px);
-}
-[data-theme=brick-studio] .hv-stat-card:nth-child(2)::after{
-  background-image:linear-gradient(90deg, transparent 0 4px, rgba(255,255,255,0.6) 4px 6px, #ffd500 6px 20px, #c29500 20px 22px, transparent 22px 28px);
-}
-[data-theme=brick-studio] .hv-stat-card:nth-child(3)::after{
-  background-image:linear-gradient(90deg, transparent 0 4px, rgba(255,255,255,0.45) 4px 6px, #006cb7 6px 20px, #004c82 20px 22px, transparent 22px 28px);
-}
-
-/* Tactile click-in brick buttons (physically press straight down on click) */
-[data-theme=brick-studio] .hv-next-cta,
-[data-theme=brick-studio] .t-btn-primary{
-  border-radius:10px;
-  border:2px solid #8f0007;
-  background:linear-gradient(180deg, #ff333d 0%, #e3000b 100%);
-  color:#ffffff;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.48),
-    inset 0 -4px 0 #990007,
-    0 8px 16px -6px rgba(227, 0, 11, 0.52);
-  transition:transform 90ms ease, box-shadow 90ms ease;
-}
-[data-theme=brick-studio] .hv-next-cta:active,
-[data-theme=brick-studio] .t-btn-primary:active{
-  transform:translateY(3px);
-  box-shadow:
-    inset 0 2px 2px rgba(0, 0, 0, 0.35),
-    inset 0 -1px 0 #8f0007,
-    0 2px 6px -2px rgba(227, 0, 11, 0.4);
-}
+/* Recessed progress track & glowing golden yellow brick fill */
 [data-theme=brick-studio] .hv-progress-track{
   height:14px;
-  border-radius:6px;
-  border:1.5px solid rgba(100, 116, 139, 0.5);
-  box-shadow:inset 0 2px 3px rgba(0, 0, 0, 0.22);
+  border-radius:9999px;
+  background:linear-gradient(180deg, #0d1014 0%, #1c2128 100%);
+  border:1px solid #3c434f;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,0.72), 0 1px 0 rgba(255,255,255,0.08);
+  padding:1.5px;
+}
+[data-theme=brick-studio][data-mode=light] .hv-progress-track{
+  background:#cfd8e5;
+  border-color:#94a3b8;
+  box-shadow:inset 0 2px 4px rgba(15,23,42,0.18);
 }
 [data-theme=brick-studio] .hv-progress-fill{
-  border-radius:4px;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.28) 0 2px, transparent 2px 16px),
-    linear-gradient(90deg, #e3000b 0 33%, #ffd500 33% 66%, #006cb7 66% 100%);
-  box-shadow:inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
+  border-radius:9999px;
+  background:linear-gradient(180deg, #ffe75e 0%, #ffd000 55%, #d69300 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,0.72),
+    0 0 12px rgba(255,213,0,0.55);
 }
-[data-theme=brick-studio] .app-top-chrome.t-nav{
-  border-bottom:4px solid #e3000b;
-  box-shadow:0 4px 0 rgba(0, 108, 183, 0.85), 0 12px 24px -14px rgba(15, 23, 42, 0.45);
+
+/* 3-Column Full-Color Molded Brick Stat Tiles (Green / Golden Amber / Cobalt Blue) */
+[data-theme=brick-studio] .hv-stat-card{
+  position:relative;
+  border-radius:14px !important;
+  overflow:hidden !important;
+  color:#ffffff !important;
+  transition:transform 120ms cubic-bezier(0.16,1,0.3,1), filter 120ms ease;
+}
+[data-theme=brick-studio] .hv-stat-card:hover{
+  transform:translateY(-2px);
+  filter:brightness(1.06);
+}
+[data-theme=brick-studio] .hv-stat-card:active{
+  transform:translateY(2px);
+}
+[data-theme=brick-studio] .hv-stat-card span,
+[data-theme=brick-studio] .hv-stat-card .t-text,
+[data-theme=brick-studio] .hv-stat-card .t-muted{
+  color:#ffffff !important;
+}
+[data-theme=brick-studio] .hv-stat-card:nth-child(1){
+  border:1.5px solid #05612c !important;
+  background-color:#0b9a43 !important;
+  background-image:
+    radial-gradient(circle at 14px 12px, rgba(255,255,255,0.28) 0 1.5px, #12b554 1.6px 5.5px, rgba(4,78,34,0.65) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at calc(100% - 14px) 12px, rgba(255,255,255,0.28) 0 1.5px, #12b554 1.6px 5.5px, rgba(4,78,34,0.65) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at 14px calc(100% - 14px), rgba(255,255,255,0.2) 0 1.5px, #0b8d3e 1.6px 5.5px, rgba(4,60,25,0.72) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), rgba(255,255,255,0.2) 0 1.5px, #0b8d3e 1.6px 5.5px, rgba(4,60,25,0.72) 5.8px 7px, transparent 7.4px),
+    linear-gradient(180deg, #17bf59 0%, #0d9d47 60%, #077533 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.42),
+    inset 0 -4px 0 #055d29,
+    0 12px 22px -10px rgba(0,0,0,0.78) !important;
+}
+[data-theme=brick-studio] .hv-stat-card:nth-child(2){
+  border:1.5px solid #966400 !important;
+  background-color:#e2a200 !important;
+  background-image:
+    radial-gradient(circle at 14px 12px, rgba(255,255,255,0.4) 0 1.5px, #ffd62c 1.6px 5.5px, rgba(133,89,0,0.62) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at calc(100% - 14px) 12px, rgba(255,255,255,0.4) 0 1.5px, #ffd62c 1.6px 5.5px, rgba(133,89,0,0.62) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at 14px calc(100% - 14px), rgba(255,255,255,0.26) 0 1.5px, #c98a00 1.6px 5.5px, rgba(102,66,0,0.72) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), rgba(255,255,255,0.26) 0 1.5px, #c98a00 1.6px 5.5px, rgba(102,66,0,0.72) 5.8px 7px, transparent 7.4px),
+    linear-gradient(180deg, #ffda24 0%, #eba900 58%, #bc7e00 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.52),
+    inset 0 -4px 0 #8a5b00,
+    0 12px 22px -10px rgba(0,0,0,0.78) !important;
+}
+[data-theme=brick-studio] .hv-stat-card:nth-child(3){
+  border:1.5px solid #043e73 !important;
+  background-color:#0b68bd !important;
+  background-image:
+    radial-gradient(circle at 14px 12px, rgba(255,255,255,0.28) 0 1.5px, #1d86e8 1.6px 5.5px, rgba(4,49,92,0.66) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at calc(100% - 14px) 12px, rgba(255,255,255,0.28) 0 1.5px, #1d86e8 1.6px 5.5px, rgba(4,49,92,0.66) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at 14px calc(100% - 14px), rgba(255,255,255,0.2) 0 1.5px, #0a58a3 1.6px 5.5px, rgba(3,40,76,0.74) 5.8px 7px, transparent 7.4px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), rgba(255,255,255,0.2) 0 1.5px, #0a58a3 1.6px 5.5px, rgba(3,40,76,0.74) 5.8px 7px, transparent 7.4px),
+    linear-gradient(180deg, #1b83e3 0%, #0b66bc 58%, #074787 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.4),
+    inset 0 -4px 0 #043769,
+    0 12px 22px -10px rgba(0,0,0,0.78) !important;
+}
+[data-theme=brick-studio] .hv-stat-card .hv-stat-check-ring{
+  background:#19d363 !important;
+  color:#ffffff !important;
+  box-shadow:0 2px 6px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.55);
+}
+[data-theme=brick-studio] .hv-stat-card:nth-child(2) svg{
+  color:#111318 !important;
+  background:rgba(255,235,105,0.85);
+  border-radius:9999px;
+  padding:2px;
+}
+[data-theme=brick-studio] .hv-stat-card:nth-child(3) svg{
+  color:#e2f0ff !important;
+}
+[data-theme=brick-studio] .hv-stat-card .tabular-nums{
+  text-shadow:0 2px 5px rgba(0,0,0,0.42);
+}
+
+/* Recommended Next card — left yellow studded brick bracket + mini studded cube plate */
+[data-theme=brick-studio] .hv-next-card{
+  padding-left:1.55rem !important;
+}
+@media (min-width:640px){
+  [data-theme=brick-studio] .hv-next-card{
+    padding-left:2.1rem !important;
+  }
+}
+.bs-next-bracket{
+  position:absolute;
+  top:10px;
+  bottom:10px;
+  left:-5px;
+  width:15px;
+  border-radius:8px 3px 3px 8px;
+  border:1.5px solid #966400;
+  background-color:#f5b900;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,0.45) 0 1.4px, #ffe138 1.5px 4.2px, #a87100 4.4px 5.5px, transparent 5.8px);
+  background-size:16px 20px;
+  background-repeat:repeat-y;
+  background-position:center 6px;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.55),
+    inset 0 -3px 0 #9f6d00,
+    -3px 4px 12px rgba(0,0,0,0.58);
+  pointer-events:none;
+  z-index:2;
+}
+@media (min-width:640px){
+  .bs-next-bracket{
+    left:-10px;
+    width:18px;
+  }
+}
+.bs-next-cube-stage{
+  position:relative;
+  padding:8px 6px 14px;
+}
+.bs-next-plate{
+  position:absolute;
+  left:-8px;
+  right:-10px;
+  bottom:2px;
+  height:44px;
+  border-radius:8px;
+  background-color:#171b22;
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(84,95,112,0.72) 0 2.5px, rgba(28,33,40,0.9) 2.8px 5px, rgba(0,0,0,0.75) 5.2px 6.2px, transparent 6.5px);
+  background-size:18px 14px;
+  border:1px solid #353c48;
+  transform:perspective(180px) rotateX(48deg) rotateZ(-8deg);
+  box-shadow:0 8px 16px rgba(0,0,0,0.7);
+  pointer-events:none;
+  z-index:0;
+}
+[data-theme=brick-studio][data-mode=light] .bs-next-plate{
+  background-color:#cfd8e5;
+  border-color:#94a3b8;
+  background-image:
+    radial-gradient(circle at 50% 42%, #ffffff 0 2.5px, #dce4ee 2.8px 5px, rgba(100,116,139,0.5) 5.2px 6.2px, transparent 6.5px);
+}
+.bs-mini-brick{
+  position:absolute;
+  border-radius:3px;
+  z-index:12;
+  pointer-events:none;
+  box-shadow:0 4px 8px rgba(0,0,0,0.55), inset 0 1.5px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.32);
+}
+.bs-mini-red{
+  width:24px;
+  height:14px;
+  left:-6px;
+  bottom:6px;
+  background:#e12229;
+  transform:rotate(-16deg) skewX(-12deg);
+}
+.bs-mini-blue{
+  width:22px;
+  height:12px;
+  right:-2px;
+  bottom:4px;
+  background:#0f76d4;
+  transform:rotate(14deg) skewX(12deg);
+}
+.bs-mini-yellow{
+  width:18px;
+  height:10px;
+  right:-6px;
+  bottom:22px;
+  background:#ffd400;
+  transform:rotate(-12deg) skewX(-10deg);
+}
+
+/* Tactile golden-yellow click-in primary brick buttons (all pages) */
+[data-theme=brick-studio] .hv-next-cta,
+[data-theme=brick-studio] .t-btn-primary{
+  border-radius:11px !important;
+  border:1.5px solid #966400 !important;
+  background:linear-gradient(180deg, #ffe548 0%, #f5b900 100%) !important;
+  color:#111318 !important;
+  font-weight:800 !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.68),
+    inset 0 -3.5px 0 #aa7300,
+    0 8px 18px -6px rgba(0,0,0,0.68) !important;
+  transition:transform 95ms ease, box-shadow 95ms ease, filter 120ms ease;
+}
+[data-theme=brick-studio] .hv-next-cta:hover,
+[data-theme=brick-studio] .t-btn-primary:hover:not(:disabled){
+  filter:brightness(1.05);
+}
+[data-theme=brick-studio] .hv-next-cta:active,
+[data-theme=brick-studio] .t-btn-primary:active:not(:disabled){
+  transform:translateY(2.5px);
+  box-shadow:
+    inset 0 2px 2px rgba(0,0,0,0.28),
+    inset 0 -1px 0 #8f6000,
+    0 2px 6px -2px rgba(0,0,0,0.5) !important;
+}
+
+/* Recent Cases cards — clean charcoal brick plates & golden View All link */
+[data-theme=brick-studio] .hv-shell section[aria-label="Recent Cases"] button.t-canvas-title{
+  color:var(--t-accent) !important;
+  opacity:1;
+}
+[data-theme=brick-studio] .hv-recent-card{
+  padding:0.78rem 0.78rem 0.78rem 0.92rem;
+}
+[data-theme=brick-studio] .hv-recent-card:hover{
+  border-color:#ffd500;
+}
+
+/* Studded Charcoal Bottom Navigation Dock with bright yellow active brick tab */
+[data-theme=brick-studio][data-mode=dark] .mb-nav{
+  border-radius:16px;
+  border:1.5px solid #3c4350;
+  padding:5px;
+  background-color:#1a1e24;
+  background-image:
+    radial-gradient(circle at 12px 12px, rgba(255,255,255,0.14) 0 1.4px, #252b34 1.5px 4.2px, rgba(0,0,0,0.75) 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) 12px, rgba(255,255,255,0.14) 0 1.4px, #252b34 1.5px 4.2px, rgba(0,0,0,0.75) 4.4px 5.6px, transparent 6px),
+    linear-gradient(180deg, #272d36 0%, #16191f 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,0.16),
+    inset 0 -5px 0 rgba(0,0,0,0.72),
+    0 18px 38px -10px rgba(0,0,0,0.92);
 }
 [data-theme=brick-studio][data-mode=light] .mb-nav{
   border-radius:16px;
-  border:2px solid #94a3b8;
-  background:linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+  border:1.5px solid #94a3b8;
+  padding:5px;
+  background:linear-gradient(180deg, #f8fafc 0%, #dde5f0 100%);
   box-shadow:
     inset 0 2px 0 #ffffff,
-    inset 0 -5px 0 rgba(100, 116, 139, 0.28),
-    0 16px 32px -12px rgba(15, 23, 42, 0.36);
-}
-[data-theme=brick-studio][data-mode=dark] .mb-nav{
-  border-radius:16px;
-  border:2px solid #445978;
-  background:linear-gradient(180deg, #1d293b 0%, #101722 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -5px 0 rgba(0, 0, 0, 0.6),
-    0 18px 36px -12px rgba(0, 0, 0, 0.86);
+    inset 0 -5px 0 rgba(100,116,139,0.28),
+    0 16px 32px -10px rgba(15,23,42,0.34);
 }
 [data-theme=brick-studio] .mb-nav-pill{
-  border-radius:10px;
-  border:1.5px solid #8f0007;
-  background:linear-gradient(180deg, #ff333d 0%, #e3000b 100%);
+  top:5px;
+  bottom:5px;
+  left:5px;
+  width:calc((100% - 10px) / 3);
+  border-radius:12px;
+  border:1.5px solid #966400;
+  background-color:#ffd500;
+  background-image:
+    radial-gradient(circle at 12px 10px, rgba(255,255,255,0.52) 0 1.4px, #ffe347 1.5px 4.2px, #b87e00 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) 10px, rgba(255,255,255,0.52) 0 1.4px, #ffe347 1.5px 4.2px, #b87e00 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at 12px calc(100% - 10px), rgba(255,255,255,0.34) 0 1.4px, #e3a700 1.5px 4.2px, #9e6a00 4.4px 5.6px, transparent 6px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 10px), rgba(255,255,255,0.34) 0 1.4px, #e3a700 1.5px 4.2px, #9e6a00 4.4px 5.6px, transparent 6px),
+    linear-gradient(180deg, #ffe548 0%, #f4b700 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -3px 0 #990007,
-    0 4px 12px -4px rgba(227, 0, 11, 0.56);
+    inset 0 2px 0 rgba(255,255,255,0.72),
+    inset 0 -3px 0 #a37000,
+    0 6px 14px -4px rgba(0,0,0,0.58);
 }
-[data-theme=brick-studio] .mb-nav-btn{border-radius:10px;}
-[data-theme=brick-studio] .mb-nav-btn.is-active{color:#ffffff !important;}
-[data-theme=brick-studio] .mb-nav-btn.is-active .mb-nav-ico{filter:none;}
+[data-theme=brick-studio] .mb-nav-btn{border-radius:12px;}
+[data-theme=brick-studio] .mb-nav-btn.is-active{
+  color:#111318 !important;
+  font-weight:800;
+}
+[data-theme=brick-studio] .mb-nav-btn.is-active .mb-nav-ico{
+  filter:none;
+}
+[data-theme=brick-studio] .mb-nav-btn.is-active .mb-nav-lbl{
+  font-weight:800;
+}
 
 @media (prefers-reduced-motion:reduce){
   .hv-progress-fill,

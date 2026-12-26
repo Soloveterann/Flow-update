@@ -110,7 +110,7 @@ export function Header({
           aria-label="F2L Flow Home"
           className="inline-flex items-center min-h-[44px] shrink-0 cursor-pointer rounded-md"
         >
-          <BrandLogo variant="nav" />
+          <BrandLogo variant="nav" theme={theme} />
         </button>
 
         <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
