@@ -14,6 +14,13 @@ import {
 } from '../src/domain/smartCube';
 import {formatBluetoothError} from '../src/domain/smartCubeClient';
 import {
+  DEFAULT_SLOW_SOLVE_MS,
+  getCaseRecentTimedAverageMs,
+  getCaseSlowThresholdMs,
+  qualityFromAttempt,
+} from '../src/domain/srs';
+import type {HistoryEntry} from '../src/types';
+import {
   clearAllStoredData,
   CURRENT_SCHEMA_VERSION,
   EXTRA_STORAGE_KEYS,
@@ -252,5 +259,79 @@ describe('Smart Cube capability detection', () => {
     const cancelErr = Object.assign(new Error('User cancelled the requestDevice() chooser.'), {name: 'NotFoundError'});
     expect(formatBluetoothError(cancelErr).toLowerCase()).toContain('cancelled');
     expect(formatBluetoothError(new Error('Failed to decrypt payload')).toLowerCase()).toContain('mac address');
+  });
+});
+
+describe('adaptive review speed threshold and recognition timing persistence', () => {
+  const makeEntry = (
+    caseNo: number,
+    durationMs: number | null,
+    result: HistoryEntry['result'] = 'correct',
+  ): HistoryEntry => ({
+    case: caseNo,
+    slot: 'Front Right',
+    result,
+    durationMs,
+    at: '2026-12-26T10:00:00.000Z',
+  });
+
+  it('uses 6000ms fallback until 5 timed non-incorrect solves exist, then uses 1.25x last-5 average', () => {
+    const fourSolves: HistoryEntry[] = [
+      makeEntry(7, 2000),
+      makeEntry(7, 2200),
+      makeEntry(7, 1800),
+      makeEntry(7, 2000),
+      makeEntry(7, 5000, 'incorrect'), // ignored
+      makeEntry(8, 1000), // different case ignored
+      makeEntry(7, null), // untimed ignored
+    ];
+    expect(getCaseRecentTimedAverageMs(fourSolves, 7)).toBeNull();
+    expect(getCaseSlowThresholdMs(fourSolves, 7)).toBe(DEFAULT_SLOW_SOLVE_MS);
+    expect(qualityFromAttempt(true, false, 5500, getCaseSlowThresholdMs(fourSolves, 7))).toBe(5);
+    expect(qualityFromAttempt(true, false, 6500, getCaseSlowThresholdMs(fourSolves, 7))).toBe(4);
+
+    // 5+ solves: only the last 5 timed non-incorrect solves count
+    const sevenSolves: HistoryEntry[] = [
+      makeEntry(7, 10000), // dropped from window
+      makeEntry(7, 9000), // dropped from window
+      makeEntry(7, 2000),
+      makeEntry(7, 2000),
+      makeEntry(7, 2400),
+      makeEntry(7, 1600),
+      makeEntry(7, 2000),
+    ];
+    expect(getCaseRecentTimedAverageMs(sevenSolves, 7)).toBe(2000);
+    const threshold = getCaseSlowThresholdMs(sevenSolves, 7);
+    expect(threshold).toBe(2500);
+    expect(qualityFromAttempt(true, false, 2400, threshold)).toBe(5);
+    expect(qualityFromAttempt(true, false, 2500, threshold)).toBe(5);
+    expect(qualityFromAttempt(true, false, 2600, threshold)).toBe(4);
+    expect(qualityFromAttempt(true, true, 1200, threshold)).toBe(3);
+    expect(qualityFromAttempt(false, false, 1200, threshold)).toBe(1);
+  });
+
+  it('defaults recognitionTiming to false on legacy saves and preserves split times in backups', () => {
+    const legacy = normalizeState({practice: {timer: true}});
+    expect(legacy.practice.recognitionTiming).toBe(false);
+
+    const base = getDefaultState();
+    base.practice.recognitionTiming = true;
+    base.history = [
+      {
+        case: 3,
+        slot: 'Front Right',
+        result: 'correct',
+        durationMs: 2150,
+        recognitionMs: 850,
+        executionMs: 1300,
+        at: '2026-12-26T10:05:00.000Z',
+      },
+    ];
+    const parsed = parseBackupJson(JSON.stringify(buildBackupPayload(base)));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.state.practice.recognitionTiming).toBe(true);
+    expect(parsed.state.history[0].recognitionMs).toBe(850);
+    expect(parsed.state.history[0].executionMs).toBe(1300);
   });
 });

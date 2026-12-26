@@ -1,5 +1,5 @@
 import {forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react';
-import {Check, ChevronDown, Flame, Pause, Play, RotateCcw, Star, Trophy} from 'lucide-react';
+import {Check, ChevronDown, Flag, Flame, ListOrdered, Pause, Play, RotateCcw, SkipForward, Star, Trophy} from 'lucide-react';
 import {chunkMoveTriggers} from '../../domain/cube';
 import {
   adjustDrillSpeedPercent,
@@ -61,6 +61,13 @@ export interface PracticeDrillPanelProps {
   onTogglePlay: () => void;
   onRestart: () => void;
   onChangeSpeed: (speed: number) => void;
+  pendingCleanSpeed: number | null;
+  queueCount: number;
+  activeQueueIndex: number;
+  onOpenQueue: () => void;
+  onQueueNext: () => void;
+  canEndSession: boolean;
+  onEndSession: () => void;
 }
 
 const TOKEN_BASE_CLASS = 'dr-move';
@@ -102,6 +109,13 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
       onTogglePlay,
       onRestart,
       onChangeSpeed,
+      pendingCleanSpeed,
+      queueCount,
+      activeQueueIndex,
+      onOpenQueue,
+      onQueueNext,
+      canEndSession,
+      onEndSession,
     },
     ref,
   ) {
@@ -271,8 +285,11 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
           : setComplete && !awaitingCleanPrompt
             ? 'Replay'
             : 'Play';
-    const nextYesMps = adjustDrillSpeedPercent(speed, true);
-    const nextNoMps = adjustDrillSpeedPercent(speed, false);
+    const recordedCleanSpeed = pendingCleanSpeed ?? speed;
+    const nextYesMps = adjustDrillSpeedPercent(recordedCleanSpeed, true);
+    const nextNoMps = adjustDrillSpeedPercent(recordedCleanSpeed, false);
+    const sliderMovedDuringPrompt =
+      awaitingCleanPrompt && Math.abs(speed - recordedCleanSpeed) > 0.01;
     const sliderValue = Math.max(
       DRILL_SPEED_MIN,
       Math.min(DRILL_SPEED_MAX, Math.round(speed / DRILL_SPEED_STEP) * DRILL_SPEED_STEP),
@@ -669,9 +686,14 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
                 <span>Clean?</span>
               </div>
               <span className="font-mono text-[11px] t-muted tabular-nums">
-                {formatDrillSpeed(speed)}
+                Played at {formatDrillSpeed(recordedCleanSpeed)}
               </span>
             </div>
+            {sliderMovedDuringPrompt && (
+              <p className="text-[11px] t-muted">
+                Slider changed — recording {formatDrillSpeed(recordedCleanSpeed)}.
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -749,27 +771,30 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
         </div>
 
         {/* Speed slider (0.5–10 MPS, 0.5 step) */}
-        <div className="flex items-center gap-3 px-0.5">
-          <label
-            htmlFor="drill-speed-slider"
-            className="text-xs font-semibold t-muted whitespace-nowrap shrink-0"
-          >
-            Speed
-          </label>
-          <input
-            id="drill-speed-slider"
-            type="range"
-            min={DRILL_SPEED_MIN}
-            max={DRILL_SPEED_MAX}
-            step={DRILL_SPEED_STEP}
-            value={sliderValue}
-            onChange={ev => onChangeSpeed(Number(ev.target.value))}
-            aria-label="Drill speed in moves per second"
-            className="pr-bpm-slider flex-1 min-w-0 cursor-pointer"
-          />
-          <span className="font-mono text-xs font-semibold t-text tabular-nums w-[7.5ch] text-right shrink-0">
-            {formatDrillSpeed(speed)}
-          </span>
+        <div className="space-y-1">
+          <div className="flex items-center gap-3 px-0.5">
+            <label
+              htmlFor="drill-speed-slider"
+              className="text-xs font-semibold t-muted whitespace-nowrap shrink-0"
+            >
+              Speed
+            </label>
+            <input
+              id="drill-speed-slider"
+              type="range"
+              min={DRILL_SPEED_MIN}
+              max={DRILL_SPEED_MAX}
+              step={DRILL_SPEED_STEP}
+              value={sliderValue}
+              onChange={ev => onChangeSpeed(Number(ev.target.value))}
+              aria-label="Drill speed in moves per second"
+              className="pr-bpm-slider flex-1 min-w-0 cursor-pointer"
+            />
+            <span className="font-mono text-xs font-semibold t-text tabular-nums w-[7.5ch] text-right shrink-0">
+              {formatDrillSpeed(speed)}
+            </span>
+          </div>
+          <p className="text-[11px] t-muted px-0.5">Half turns play slightly slower.</p>
         </div>
 
         {/* Push my limit adaptive coaching toggle */}
@@ -804,6 +829,44 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
             />
           </span>
         </button>
+
+        {/* Drill Queue & End session controls */}
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={onOpenQueue}
+            className={`min-h-[44px] px-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              queueCount > 0 ? 't-btn-accent-soft' : 't-btn-secondary'
+            }`}
+          >
+            <ListOrdered className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{queueCount > 0 ? `Queue (${queueCount})` : 'Queue'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={queueCount === 0}
+            onClick={onQueueNext}
+            className="t-btn-secondary min-h-[44px] px-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-40"
+          >
+            <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {queueCount > 0 && activeQueueIndex >= 0
+                ? `Next · ${activeQueueIndex + 1}/${queueCount}`
+                : 'Next'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!canEndSession}
+            onClick={onEndSession}
+            className="t-btn-secondary min-h-[44px] px-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-40"
+          >
+            <Flag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>End session</span>
+          </button>
+        </div>
 
         <p className="text-[11px] t-muted hidden sm:block text-center">
           Always ends back on case state

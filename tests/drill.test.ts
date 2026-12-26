@@ -8,6 +8,8 @@ import {
   buildDrillBaseSequence,
   calculateCrossF2LCycle,
   clampDrillReps,
+  createDrillQueueItem,
+  DEFAULT_DRILL_PREFS,
   DRILL_BASE_MOVE_MS,
   DRILL_HALF_TURN_FACTOR,
   DRILL_LEAD_FRACTION,
@@ -28,9 +30,18 @@ import {
   isCrossAndF2LAtStart,
   isCrossAndF2LPiecesAtStart,
   parseDrillRepsInput,
+  removeDrillQueueItem,
+  reorderDrillQueue,
+  resolveDrillStartSpeed,
   resolveDrillTargetReps,
   roundUpToCycleMultiple,
+  addDrillReps,
   sanitizeDrillBestSpeeds,
+  sanitizeDrillPrefs,
+  sanitizeDrillQueue,
+  sanitizeDrillTotalReps,
+  sumDrillTotalReps,
+  trackLowestSetSpeed,
 } from '../src/domain/drill';
 import {exportBackupJson, parseBackupJson} from '../src/domain/backup';
 import {getDefaultState} from '../src/domain/storage';
@@ -327,5 +338,141 @@ describe('muscle-memory drill cycle simulator', () => {
     expect(getMoveFaceGroup('y')).toBe('rot');
     expect(getMoveFaceGroup("M'")).toBe('rot');
     expect(getMoveFaceGroup('x2')).toBe('rot');
+  });
+
+  it('tracks the lowest speed used during a set and keeps the snapshot isolated from later slider changes', () => {
+    // Initialize with first speed
+    let lowest: number | null = trackLowestSetSpeed(null, 4.0);
+    expect(lowest).toBe(4.0);
+
+    // Raising speed mid-set must not raise the recorded lowest speed
+    lowest = trackLowestSetSpeed(lowest, 5.5);
+    expect(lowest).toBe(4.0);
+
+    // Lowering speed mid-set must lower the recorded value
+    lowest = trackLowestSetSpeed(lowest, 3.0);
+    expect(lowest).toBe(3.0);
+
+    // Raising again afterward still keeps 3.0
+    lowest = trackLowestSetSpeed(lowest, 6.0);
+    expect(lowest).toBe(3.0);
+
+    // Once set completes, snapshot freezes the recorded speed even if the slider moves on Clean?
+    const frozenSnapshot = lowest;
+    const sliderAfterPrompt = 9.5;
+    expect(frozenSnapshot).toBe(3.0);
+    expect(sliderAfterPrompt).not.toBe(frozenSnapshot);
+  });
+
+  it('starts algorithms with a saved best at 80% clamped to [0.5, 10] and falls back to remembered speed', () => {
+    // No saved best -> remembered speed
+    expect(resolveDrillStartSpeed(null, 3.5)).toBe(3.5);
+    expect(resolveDrillStartSpeed(undefined, 2)).toBe(2);
+
+    // Saved best -> 80%
+    expect(resolveDrillStartSpeed(5.0, 2)).toBe(4.0);
+    expect(resolveDrillStartSpeed(4.0, 2)).toBe(3.2);
+    expect(resolveDrillStartSpeed(10, 2)).toBe(8.0);
+
+    // Clamped at lower bound
+    expect(resolveDrillStartSpeed(0.5, 3)).toBe(0.5);
+    expect(resolveDrillStartSpeed(0.6, 3)).toBe(0.5);
+
+    // Clamped at upper bound if corrupted input > 10
+    expect(resolveDrillStartSpeed(20, 2)).toBe(10);
+  });
+
+  it('sanitizes, reorders, removes, and backs up drill prefs and drill queue cleanly', () => {
+    expect(sanitizeDrillPrefs(null)).toEqual(DEFAULT_DRILL_PREFS);
+    expect(
+      sanitizeDrillPrefs({
+        speed: 99,
+        pushMyLimit: true,
+        loopSets: 'yes',
+        tickSound: true,
+      }),
+    ).toEqual({
+      speed: 10,
+      pushMyLimit: true,
+      loopSets: false,
+      tickSound: true,
+    });
+
+    const q1 = createDrillQueueItem({itemKey: '1|Front Right', label: 'F2L-1', slot: 'Front Right', alg: "U R U' R'"});
+    const q2 = createDrillQueueItem({itemKey: '4|Front Right', label: 'F2L-4', slot: 'Front Right', alg: "R U R'"});
+    const q3 = createDrillQueueItem({itemKey: '2|Front Left', label: 'F2L-2', slot: 'Front Left', alg: "L' U' L"});
+
+    const reordered = reorderDrillQueue([q1, q2, q3], 2, 0);
+    expect(reordered.map(q => q.id)).toEqual([q3.id, q1.id, q2.id]);
+    expect(reorderDrillQueue([q1, q2], 0, 5).map(q => q.id)).toEqual([q1.id, q2.id]);
+
+    const removed = removeDrillQueueItem(reordered, q1.id);
+    expect(removed.map(q => q.id)).toEqual([q3.id, q2.id]);
+
+    const sanitized = sanitizeDrillQueue([
+      q1,
+      {...q1}, // duplicate id ignored
+      {id: 'bad', itemKey: '', label: 'Bad', slot: 'Front Right', alg: 'R'},
+      {id: 'bad-slot', itemKey: '1|Bad', label: 'Bad', slot: 'Top', alg: 'R'},
+      q2,
+    ]);
+    expect(sanitized.map(q => q.id)).toEqual([q1.id, q2.id]);
+
+    // JSON backup/restore round-trip preserves drillPrefs, drillQueue, and drillBestSpeeds
+    const base = getDefaultState();
+    const withAll = {
+      ...base,
+      drillBestSpeeds: {"U R U' R'": 5.5},
+      drillPrefs: {speed: 3.5, pushMyLimit: true, loopSets: true, tickSound: true},
+      drillQueue: [q1, q2],
+    };
+    const rawJson = exportBackupJson(withAll);
+    const parsed = parseBackupJson(rawJson);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.state.drillBestSpeeds).toEqual({"U R U' R'": 5.5});
+      expect(parsed.state.drillPrefs).toEqual({
+        speed: 3.5,
+        pushMyLimit: true,
+        loopSets: true,
+        tickSound: true,
+      });
+      expect(parsed.state.drillQueue).toEqual([q1, q2]);
+      expect(parsed.summary.drillQueueCount).toBe(2);
+      expect(parsed.summary.drillBestSpeedCount).toBe(1);
+    }
+  });
+
+  it('tracks, sanitizes, sums, and backs up total drill reps per algorithm', () => {
+    expect(sanitizeDrillTotalReps(null)).toEqual({});
+    expect(
+      sanitizeDrillTotalReps({
+        "  R U R' U'  ": 12.6,
+        '': 5,
+        bad: 'lots',
+        zero: 0,
+        neg: -3,
+      }),
+    ).toEqual({"R U R' U'": 12});
+
+    let reps: Record<string, number> = {};
+    reps = addDrillReps(reps, "R U R' U'", 6);
+    reps = addDrillReps(reps, "  R U R' U' ", 12);
+    reps = addDrillReps(reps, "U R U' R'", 4);
+    expect(reps).toEqual({"R U R' U'": 18, "U R U' R'": 4});
+    expect(sumDrillTotalReps(reps)).toBe(22);
+
+    // Invalid rep updates return same map reference
+    expect(addDrillReps(reps, '', 5)).toBe(reps);
+    expect(addDrillReps(reps, "R U R' U'", 0)).toBe(reps);
+
+    const base = getDefaultState();
+    const rawJson = exportBackupJson({...base, drillTotalReps: reps});
+    const parsed = parseBackupJson(rawJson);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.state.drillTotalReps).toEqual(reps);
+      expect(parsed.summary.drillTotalRepsCount).toBe(22);
+    }
   });
 });

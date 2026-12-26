@@ -69,6 +69,8 @@ export interface PracticeAttemptItem {
   auf: string;
   result: AttemptResult;
   durationMs: number | null;
+  recognitionMs?: number | null;
+  executionMs?: number | null;
   revealed: boolean;
   at: number;
 }

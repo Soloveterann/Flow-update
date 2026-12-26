@@ -73,7 +73,7 @@ export function BackupAboutSection({
       onConfirmDialog({
         kind: 'confirm',
         title: 'Restore backup progress?',
-        message: `This will replace your current browser data with ${parsed.summary.casesLearned}/41 core learned, ${parsed.summary.advancedCasesLearned} advanced learned, ${parsed.summary.slotsMastered} mastered slot angles, ${parsed.summary.historyCount} graded reps, ${parsed.summary.lessonsCompleted} completed lessons, and ${parsed.summary.drillBestSpeedCount} drill best speeds.`,
+        message: `This will replace your current browser data with ${parsed.summary.casesLearned}/41 core learned, ${parsed.summary.advancedCasesLearned} advanced learned, ${parsed.summary.slotsMastered} mastered slot angles, ${parsed.summary.historyCount} graded reps, ${parsed.summary.lessonsCompleted} completed lessons, ${parsed.summary.drillBestSpeedCount} drill best speeds, ${parsed.summary.drillTotalRepsCount} total drill reps, and ${parsed.summary.drillQueueCount} queued drill items.`,
         confirmLabel: 'Restore Backup',
         tone: 'default',
         onConfirm: () => {

@@ -1,3 +1,5 @@
+import type {DrillPrefs, DrillQueueItem, SlotName} from '../types';
+import {SLOTS} from '../data/slots';
 import {
   applyMoves,
   createSolvedCube,
@@ -433,4 +435,161 @@ export function applyDrillBestSpeed(
     isNewBest: true,
     bestMps: safeSpeed,
   };
+}
+
+export const DEFAULT_DRILL_PREFS: DrillPrefs = {
+  speed: DRILL_DEFAULT_SPEED,
+  pushMyLimit: false,
+  loopSets: false,
+  tickSound: false,
+};
+
+/**
+ * Tracks the lowest speed used during an active drill set so mid-set slider
+ * drops are respected and mid-set bumps cannot inflate a clean record.
+ */
+export function trackLowestSetSpeed(currentLowest: number | null, speed: number): number {
+  const safe = clampDrillMps(speed);
+  if (currentLowest === null || !Number.isFinite(currentLowest)) return safe;
+  return Math.min(clampDrillMps(currentLowest), safe);
+}
+
+/**
+ * Computes the starting speed for an algorithm:
+ * - If it has a saved clean best, start at 80% of that best (clamped to 0.5–10 MPS).
+ * - Otherwise start at the user's remembered speed (clamped to 0.5–10 MPS).
+ */
+export function resolveDrillStartSpeed(
+  bestMps: number | null | undefined,
+  rememberedSpeed: number,
+): number {
+  if (typeof bestMps === 'number' && Number.isFinite(bestMps) && bestMps > 0) {
+    return clampDrillMps(bestMps * 0.8);
+  }
+  return clampDrillMps(rememberedSpeed);
+}
+
+/** Sanitizes persisted Drill preferences (speed, Push my limit, Loop sets, tick sound). */
+export function sanitizeDrillPrefs(raw: unknown): DrillPrefs {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {...DEFAULT_DRILL_PREFS};
+  }
+  const rec = raw as Record<string, unknown>;
+  return {
+    speed: typeof rec.speed === 'number' && Number.isFinite(rec.speed) ? clampDrillMps(rec.speed) : DRILL_DEFAULT_SPEED,
+    pushMyLimit: typeof rec.pushMyLimit === 'boolean' ? rec.pushMyLimit : DEFAULT_DRILL_PREFS.pushMyLimit,
+    loopSets: typeof rec.loopSets === 'boolean' ? rec.loopSets : DEFAULT_DRILL_PREFS.loopSets,
+    tickSound: typeof rec.tickSound === 'boolean' ? rec.tickSound : DEFAULT_DRILL_PREFS.tickSound,
+  };
+}
+
+const VALID_DRILL_SLOTS = new Set<string>(SLOTS);
+
+/** Sanitizes a persisted Drill queue list. */
+export function sanitizeDrillQueue(raw: unknown): DrillQueueItem[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: DrillQueueItem[] = [];
+  const seenIds = new Set<string>();
+  for (let i = 0; i < raw.length; i += 1) {
+    const entry = raw[i];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const rec = entry as Record<string, unknown>;
+    const itemKey = typeof rec.itemKey === 'string' ? rec.itemKey.trim() : '';
+    const alg = typeof rec.alg === 'string' ? rec.alg.trim() : '';
+    const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+    const slot = typeof rec.slot === 'string' && VALID_DRILL_SLOTS.has(rec.slot) ? (rec.slot as SlotName) : null;
+    if (!itemKey || !alg || !label || !slot) continue;
+    const id = typeof rec.id === 'string' && rec.id.trim() ? rec.id.trim() : `dq-${i}-${itemKey}`;
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+    cleaned.push({id, itemKey, label, slot, alg});
+  }
+  return cleaned;
+}
+
+/** Creates a new unique queue item. */
+export function createDrillQueueItem(params: {
+  itemKey: string;
+  label: string;
+  slot: SlotName;
+  alg: string;
+}): DrillQueueItem {
+  const uniqueSuffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  return {
+    id: `dq-${uniqueSuffix}`,
+    itemKey: params.itemKey.trim(),
+    label: params.label.trim(),
+    slot: params.slot,
+    alg: params.alg.trim(),
+  };
+}
+
+/** Returns a new queue array with the item at `fromIndex` moved to `toIndex`. */
+export function reorderDrillQueue(
+  queue: DrillQueueItem[],
+  fromIndex: number,
+  toIndex: number,
+): DrillQueueItem[] {
+  if (
+    fromIndex < 0 ||
+    fromIndex >= queue.length ||
+    toIndex < 0 ||
+    toIndex >= queue.length ||
+    fromIndex === toIndex
+  ) {
+    return queue;
+  }
+  const next = queue.slice();
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+}
+
+/** Removes the queue item matching `id`. */
+export function removeDrillQueueItem(queue: DrillQueueItem[], id: string): DrillQueueItem[] {
+  return queue.filter(entry => entry.id !== id);
+}
+
+/** Threshold below which a saved drill best speed is considered slow for Home Next up. */
+export const SLOW_DRILL_BEST_THRESHOLD_MPS = 3;
+
+/** Sanitizes a persisted map of exact algorithm string -> cumulative drill reps. */
+export function sanitizeDrillTotalReps(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, number> = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    const algKey = key.trim();
+    if (!algKey || typeof val !== 'number' || !Number.isFinite(val)) continue;
+    const count = Math.floor(val);
+    if (count > 0) result[algKey] = count;
+  }
+  return result;
+}
+
+/** Adds completed drill reps to the exact trimmed algorithm key. */
+export function addDrillReps(
+  prev: Record<string, number> | undefined,
+  alg: string,
+  reps: number,
+): Record<string, number> {
+  const algKey = alg.trim();
+  const delta = Math.floor(reps);
+  const current = prev ?? {};
+  if (!algKey || !Number.isFinite(delta) || delta <= 0) return current;
+  return {
+    ...current,
+    [algKey]: (current[algKey] ?? 0) + delta,
+  };
+}
+
+/** Returns the sum of all recorded cumulative drill reps across algorithms. */
+export function sumDrillTotalReps(map: Record<string, number> | undefined): number {
+  if (!map) return 0;
+  let total = 0;
+  for (const val of Object.values(map)) {
+    if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+      total += Math.floor(val);
+    }
+  }
+  return total;
 }

@@ -9,9 +9,11 @@ import {
   countCoreLearned,
   countCoreMastered,
   countRotations,
+  findSlowestDrillCase,
   isAdvancedCasesVisible,
   STARTER_TRACK_CASES,
 } from '../src/domain/coach.ts';
+import {getCaseByNumber} from '../src/data/cases.ts';
 import {makeSlotKey, SLOTS} from '../src/data/slots.ts';
 import {getDefaultState, normalizeState} from '../src/domain/storage.ts';
 
@@ -178,5 +180,46 @@ describe('Coach logic, starter track, efficiency & advanced visibility', () => {
     expect(normalizeState({page: 'finger-tricks'}).page).toBe('home');
     expect(normalizeState({page: 'progress'}).page).toBe('home');
     expect(normalizeState({page: 'complete'}).page).toBe('home');
+  });
+
+  it('suggests the slowest saved drill best below 3 MPS without overriding due reviews', () => {
+    const s = getDefaultState();
+    s.starterTrackSkipped = true;
+
+    const algCase4 = getCaseByNumber(4).slots['Front Right'].algorithm;
+    const algCase1 = getCaseByNumber(1).slots['Front Right'].algorithm;
+    const algCase2 = getCaseByNumber(2).slots['Back Left'].algorithm;
+
+    // Speeds >= 3 MPS do not trigger slow-drill suggestion
+    s.drillBestSpeeds = {[algCase4]: 3.0, [algCase1]: 5.2};
+    expect(findSlowestDrillCase(s)).toBeNull();
+    expect(computeNextUp(s).kind).toBe('review');
+
+    // Adds two slow algs below 3 MPS -> picks slowest (case 2 BL at 1.8 MPS)
+    s.drillBestSpeeds = {[algCase4]: 2.6, [algCase2]: 1.8, [algCase1]: 4.0};
+    const match = findSlowestDrillCase(s);
+    expect(match?.caseNo).toBe(2);
+    expect(match?.slot).toBe('Back Left');
+    expect(match?.bestMps).toBe(1.8);
+
+    const nextSlow = computeNextUp(s);
+    expect(nextSlow.kind).toBe('slow-drill');
+    expect(nextSlow.caseNo).toBe(2);
+    expect(nextSlow.slot).toBe('Back Left');
+    expect(nextSlow.slowDrillMps).toBe(1.8);
+
+    // Due SM-2 review takes precedence over slow-drill suggestion
+    const dueNow = new Date('2026-12-26T12:00:00.000Z');
+    s.srs[makeSlotKey(10, 'Front Right')] = {
+      reps: 1,
+      intervalDays: 1,
+      ease: 2.5,
+      dueAt: '2026-12-25T12:00:00.000Z',
+      lastReviewedAt: '2026-12-24T12:00:00.000Z',
+    };
+    const nextDue = computeNextUp(s, dueNow);
+    expect(nextDue.kind).toBe('review');
+    expect(nextDue.caseNo).toBe(10);
+    expect(nextDue.dueSlots).toBe(1);
   });
 });

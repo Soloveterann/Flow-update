@@ -11,7 +11,13 @@ import type {
   SlotName,
 } from '../types';
 import {clampDailyGoal, DEFAULT_DAILY_GOAL} from './activity';
-import {sanitizeDrillBestSpeeds} from './drill';
+import {
+  DEFAULT_DRILL_PREFS,
+  sanitizeDrillBestSpeeds,
+  sanitizeDrillPrefs,
+  sanitizeDrillQueue,
+  sanitizeDrillTotalReps,
+} from './drill';
 import {getDefaultRecognitionStats, normalizeRecognitionStats} from './flashcard';
 import {normalizeSrsMap} from './srs';
 
@@ -92,6 +98,7 @@ export function getDefaultState(): AppState {
       randomAuf: false,
       strictBlind: false,
       solutionLock: false,
+      recognitionTiming: false,
       startedAt: null,
       attemptStarted: null,
       assisted: false,
@@ -129,6 +136,9 @@ export function getDefaultState(): AppState {
     maskingMode: 'dim-ll',
     recentCases: [],
     drillBestSpeeds: {},
+    drillTotalReps: {},
+    drillPrefs: {...DEFAULT_DRILL_PREFS},
+    drillQueue: [],
   };
 }
 
@@ -361,6 +371,7 @@ export function normalizeState(raw: unknown): AppState {
       randomAuf: !!rawPractice.randomAuf,
       strictBlind: !!rawPractice.strictBlind,
       solutionLock: !!rawPractice.solutionLock,
+      recognitionTiming: !!rawPractice.recognitionTiming,
       streaks: rawPractice.streaks || {},
       mastered: rawPractice.mastered || {},
       pick: Array.isArray(rawPractice.pick) ? rawPractice.pick : [],
@@ -391,6 +402,9 @@ export function normalizeState(raw: unknown): AppState {
     maskingMode: (input.maskingMode as AppState['maskingMode']) || 'dim-ll',
     recentCases: sanitizeRecentCases(input.recentCases),
     drillBestSpeeds: sanitizeDrillBestSpeeds(input.drillBestSpeeds),
+    drillTotalReps: sanitizeDrillTotalReps(input.drillTotalReps),
+    drillPrefs: sanitizeDrillPrefs(input.drillPrefs),
+    drillQueue: sanitizeDrillQueue(input.drillQueue),
   };
 }
 

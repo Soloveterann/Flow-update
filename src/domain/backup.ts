@@ -1,6 +1,7 @@
 import {SLOTS} from '../data/slots';
 import type {AppState} from '../types';
 import {countCoreLearned} from './coach';
+import {sumDrillTotalReps} from './drill';
 import {CURRENT_SCHEMA_VERSION, migrateState} from './storage';
 
 export interface BackupPayload {
@@ -18,6 +19,8 @@ export interface ParsedBackupSummary {
   lessonsCompleted: number;
   coachingEntries: number;
   drillBestSpeedCount: number;
+  drillTotalRepsCount: number;
+  drillQueueCount: number;
 }
 
 export type ParseBackupResult =
@@ -69,6 +72,9 @@ const KNOWN_KEYS = [
   'theme',
   'srs',
   'drillBestSpeeds',
+  'drillTotalReps',
+  'drillPrefs',
+  'drillQueue',
 ];
 
 export function parseBackupJson(rawText: string): ParseBackupResult {
@@ -117,6 +123,8 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
   ).length;
 
   const drillBestSpeedCount = Object.keys(nextState.drillBestSpeeds || {}).length;
+  const drillTotalRepsCount = sumDrillTotalReps(nextState.drillTotalReps);
+  const drillQueueCount = (nextState.drillQueue || []).length;
 
   return {
     ok: true,
@@ -130,6 +138,8 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
       lessonsCompleted: (nextState.completedLessons || []).length,
       coachingEntries: (nextState.coachingLog || []).length,
       drillBestSpeedCount,
+      drillTotalRepsCount,
+      drillQueueCount,
     },
   };
 }

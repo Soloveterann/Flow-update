@@ -3,6 +3,7 @@ import {makeSlotKey, SLOTS} from '../data/slots';
 import type {AppState, HistoryEntry, SlotName} from '../types';
 import {pickReviewCases} from './activity';
 import {isRotationless, tokenizeMoves} from './cube';
+import {formatDrillSpeed, SLOW_DRILL_BEST_THRESHOLD_MPS} from './drill';
 
 /** Fixed pedagogical order for beginners: 3-move direct inserts, 4-move inserts, then basic setups. */
 export const STARTER_TRACK_CASES = [4, 3, 1, 2, 5, 6, 7, 8] as const;
@@ -106,7 +107,7 @@ export function computeEfficiencyStats(history: HistoryEntry[] | undefined): Eff
 }
 
 export interface NextUpRecommendation {
-  kind: 'starter' | 'review' | 'advanced' | 'complete';
+  kind: 'starter' | 'review' | 'slow-drill' | 'advanced' | 'complete';
   caseNo: number;
   advancedId?: string;
   title: string;
@@ -117,8 +118,85 @@ export interface NextUpRecommendation {
   totalSteps?: number;
   dueSlots?: number;
   misses?: number;
+  slowDrillMps?: number;
   coreLearned: number;
   allCoreLearned: boolean;
+}
+
+export interface SlowDrillSuggestion {
+  caseNo: number;
+  slot: SlotName;
+  alg: string;
+  bestMps: number;
+}
+
+/**
+ * Finds the core case/slot with the lowest saved best drill speed strictly
+ * below `thresholdMps` (default 3 MPS). Returns null if none qualify.
+ */
+export function findSlowestDrillCase(
+  state: Pick<AppState, 'drillBestSpeeds' | 'preferred' | 'custom'>,
+  thresholdMps: number = SLOW_DRILL_BEST_THRESHOLD_MPS,
+): SlowDrillSuggestion | null {
+  const bests = state.drillBestSpeeds;
+  if (!bests) return null;
+
+  const slowEntries = Object.entries(bests)
+    .filter(
+      ([alg, mps]) =>
+        alg.trim().length > 0 &&
+        typeof mps === 'number' &&
+        Number.isFinite(mps) &&
+        mps > 0 &&
+        mps < thresholdMps,
+    )
+    .sort((a, b) => a[1] - b[1]);
+
+  if (slowEntries.length === 0) return null;
+
+  // Build reverse index from trimmed algorithm string to core (caseNo, slot)
+  const algToCase = new Map<string, {caseNo: number; slot: SlotName}>();
+  for (const c of F2L_CASES) {
+    for (const slot of SLOTS) {
+      const slotKey = makeSlotKey(c.case, slot);
+      const preferredAlg = state.preferred?.[slotKey]?.trim();
+      if (preferredAlg && !algToCase.has(preferredAlg)) {
+        algToCase.set(preferredAlg, {caseNo: c.case, slot});
+      }
+      const slotInfo = c.slots[slot];
+      const defaultAlg = slotInfo?.algorithm?.trim();
+      if (defaultAlg && !algToCase.has(defaultAlg)) {
+        algToCase.set(defaultAlg, {caseNo: c.case, slot});
+      }
+      for (const customAlg of state.custom?.[slotKey] || []) {
+        const norm = customAlg.trim();
+        if (norm && !algToCase.has(norm)) {
+          algToCase.set(norm, {caseNo: c.case, slot});
+        }
+      }
+      for (const altAlg of slotInfo?.alternatives || []) {
+        const norm = altAlg.trim();
+        if (norm && !algToCase.has(norm)) {
+          algToCase.set(norm, {caseNo: c.case, slot});
+        }
+      }
+    }
+  }
+
+  for (const [rawAlg, bestMps] of slowEntries) {
+    const alg = rawAlg.trim();
+    const match = algToCase.get(alg);
+    if (match) {
+      return {
+        caseNo: match.caseNo,
+        slot: match.slot,
+        alg,
+        bestMps,
+      };
+    }
+  }
+
+  return null;
 }
 
 export function computeNextUp(
@@ -181,6 +259,26 @@ export function computeNextUp(
   const info = getCaseByNumber(cNo);
   const dueSlots = top?.dueSlots ?? 0;
   const misses = top?.misses ?? 0;
+
+  // Never override cases due for SM-2 review; otherwise suggest slowest drill best below 3 MPS.
+  if (dueSlots === 0) {
+    const slowDrill = findSlowestDrillCase(state, SLOW_DRILL_BEST_THRESHOLD_MPS);
+    if (slowDrill) {
+      const slowInfo = getCaseByNumber(slowDrill.caseNo);
+      return {
+        kind: 'slow-drill',
+        caseNo: slowDrill.caseNo,
+        title: `F2L-${slowDrill.caseNo}`,
+        group: slowInfo.group,
+        slot: slowDrill.slot,
+        reason: `Slowest drill best (${formatDrillSpeed(slowDrill.bestMps)}) — under ${SLOW_DRILL_BEST_THRESHOLD_MPS} MPS.`,
+        slowDrillMps: slowDrill.bestMps,
+        coreLearned,
+        allCoreLearned: false,
+      };
+    }
+  }
+
   const unmasteredSlot =
     SLOTS.find(s => !state.practice.mastered?.[makeSlotKey(cNo, s)]) || 'Front Right';
 

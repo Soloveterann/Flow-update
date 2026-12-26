@@ -15,7 +15,7 @@ import {
   type PracticeFilter,
 } from '../domain/practiceScrambles';
 import {usePracticeScrambles} from '../hooks/usePracticeScrambles';
-import type {AppState, AttemptResult, CrossColor, MaskingMode, SlotName} from '../types';
+import type {AppState, AttemptResult, CrossColor, DrillPrefs, DrillQueueItem, MaskingMode, SlotName} from '../types';
 import {PracticeActiveView, type PracticeDeckMode} from '../components/practice/PracticeActiveView';
 
 interface DeckEntry {
@@ -35,15 +35,22 @@ export interface PracticePageProps {
   onChangeCrossColor: (color: CrossColor) => void;
   onChangeInspectionEnabled: (enabled: boolean) => void;
   onUpdatePracticePrefs: (
-    patch: Partial<Pick<AppState['practice'], 'timer' | 'order' | 'randomAuf' | 'strictBlind'>>,
+    patch: Partial<
+      Pick<AppState['practice'], 'timer' | 'order' | 'randomAuf' | 'strictBlind' | 'recognitionTiming'>
+    >,
   ) => void;
   onRecordAttempt: (payload: {
     item: PracticeCaseItem;
     result: AttemptResult;
     durationMs: number | null;
+    recognitionMs?: number | null;
+    executionMs?: number | null;
     revealed: boolean;
   }) => void;
   onRecordDrillBestSpeed: (alg: string, mps: number) => void;
+  onRecordDrillReps: (alg: string, reps: number) => void;
+  onUpdateDrillPrefs: (patch: Partial<DrillPrefs>) => void;
+  onSetDrillQueue: (queue: DrillQueueItem[]) => void;
   onCopyText: (text: string) => void;
   onToast: (text: string, tone?: 'neutral' | 'success' | 'error') => void;
 }
@@ -79,6 +86,9 @@ export function PracticePage({
   onUpdatePracticePrefs,
   onRecordAttempt,
   onRecordDrillBestSpeed,
+  onRecordDrillReps,
+  onUpdateDrillPrefs,
+  onSetDrillQueue,
   onCopyText,
   onToast,
 }: PracticePageProps) {
@@ -187,7 +197,11 @@ export function PracticePage({
   }, [items, rebuildDeck]);
 
   const handleUpdatePracticePrefs = useCallback(
-    (patch: Partial<Pick<AppState['practice'], 'timer' | 'order' | 'randomAuf' | 'strictBlind'>>) => {
+    (
+      patch: Partial<
+        Pick<AppState['practice'], 'timer' | 'order' | 'randomAuf' | 'strictBlind' | 'recognitionTiming'>
+      >,
+    ) => {
       onUpdatePracticePrefs(patch);
       if (patch.order && patch.order !== state.practice.order && filteredItems.length > 0) {
         rebuildDeck(filteredItems, patch.order);
@@ -210,6 +224,24 @@ export function PracticePage({
     return combineSetupWithAuf(activeEntry.item.scrambleSetup, activeEntry.auf);
   }, [activeEntry, cardSerial, currentIndex, state.preferred, state.algMeta]);
 
+  const jumpToItemKey = useCallback(
+    (itemKey: string) => {
+      const existingIdx = deck.findIndex(entry => entry.item.key === itemKey);
+      if (existingIdx >= 0) {
+        setCurrentIndex(existingIdx);
+        setCardSerial(prev => prev + 1);
+        return;
+      }
+      const target = items.find(entry => entry.key === itemKey);
+      if (!target) return;
+      const nextDeck: DeckEntry[] = [{item: target, auf: ''}, ...deck];
+      setDeck(nextDeck);
+      setCurrentIndex(0);
+      setCardSerial(prev => prev + 1);
+    },
+    [deck, items],
+  );
+
   const advanceNext = useCallback(() => {
     if (deck.length === 0) return;
     if (currentIndex + 1 >= deck.length) {
@@ -223,14 +255,29 @@ export function PracticePage({
   }, [deck.length, currentIndex, filteredItems, items, rebuildDeck, state.practice.order, onToast]);
 
   const handleRecordTimedSolve = useCallback(
-    (result: AttemptResult, durationMs: number, revealed: boolean): string | null => {
+    (
+      result: AttemptResult,
+      durationMs: number,
+      revealed: boolean,
+      timing?: {recognitionMs?: number | null; executionMs?: number | null},
+    ): string | null => {
       if (!activeEntry) return null;
       const at = Date.now();
       const attemptId = `${at}-${Math.random().toString(36).slice(2, 7)}`;
+      const recognitionMs =
+        typeof timing?.recognitionMs === 'number' && Number.isFinite(timing.recognitionMs)
+          ? Math.round(timing.recognitionMs)
+          : null;
+      const executionMs =
+        typeof timing?.executionMs === 'number' && Number.isFinite(timing.executionMs)
+          ? Math.round(timing.executionMs)
+          : null;
       onRecordAttempt({
         item: activeEntry.item,
         result,
         durationMs,
+        recognitionMs,
+        executionMs,
         revealed,
       });
       setAttempts(prev => [
@@ -245,6 +292,8 @@ export function PracticePage({
           auf: activeEntry.auf,
           result,
           durationMs,
+          ...(recognitionMs !== null ? {recognitionMs} : {}),
+          ...(executionMs !== null ? {executionMs} : {}),
           revealed,
           at,
         },
@@ -265,12 +314,28 @@ export function PracticePage({
   );
 
   const handleGrade = useCallback(
-    (result: AttemptResult, durationMs: number | null, revealed: boolean, stayOnCard = false) => {
+    (
+      result: AttemptResult,
+      durationMs: number | null,
+      revealed: boolean,
+      stayOnCard = false,
+      timing?: {recognitionMs?: number | null; executionMs?: number | null},
+    ) => {
       if (!activeEntry) return;
+      const recognitionMs =
+        typeof timing?.recognitionMs === 'number' && Number.isFinite(timing.recognitionMs)
+          ? Math.round(timing.recognitionMs)
+          : null;
+      const executionMs =
+        typeof timing?.executionMs === 'number' && Number.isFinite(timing.executionMs)
+          ? Math.round(timing.executionMs)
+          : null;
       onRecordAttempt({
         item: activeEntry.item,
         result,
         durationMs,
+        recognitionMs,
+        executionMs,
         revealed,
       });
       const at = Date.now();
@@ -286,6 +351,8 @@ export function PracticePage({
           auf: activeEntry.auf,
           result,
           durationMs,
+          ...(recognitionMs !== null ? {recognitionMs} : {}),
+          ...(executionMs !== null ? {executionMs} : {}),
           revealed,
           at,
         },
@@ -426,6 +493,11 @@ export function PracticePage({
       onToggleRandomAuf={handleToggleRandomAuf}
       onToggleBlindRecall={handleToggleBlindRecall}
       onRecordDrillBestSpeed={onRecordDrillBestSpeed}
+      onRecordDrillReps={onRecordDrillReps}
+      onUpdateDrillPrefs={onUpdateDrillPrefs}
+      onSetDrillQueue={onSetDrillQueue}
+      allLibraryItems={items}
+      onJumpToLibraryItem={jumpToItemKey}
       onCopyText={onCopyText}
       cardSerial={cardSerial}
     />

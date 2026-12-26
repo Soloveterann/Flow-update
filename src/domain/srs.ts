@@ -1,20 +1,59 @@
 import {F2L_CASES} from '../data/cases';
 import {makeSlotKey, SLOTS} from '../data/slots';
-import type {SrsCardState, SrsQuality} from '../types';
+import type {HistoryEntry, SrsCardState, SrsQuality} from '../types';
 
 export const DEFAULT_SRS_EASE = 2.5;
 export const MIN_SRS_EASE = 1.3;
+export const DEFAULT_SLOW_SOLVE_MS = 6000;
+export const SLOW_SOLVE_MULTIPLIER = 1.25;
+export const MIN_SOLVES_FOR_ADAPTIVE_THRESHOLD = 5;
 const DAY_MS = 86_400_000;
+
+/**
+ * Returns the average duration (ms) of the user's last 5 timed non-incorrect
+ * solves for the given core F2L case, or null if fewer than 5 exist.
+ */
+export function getCaseRecentTimedAverageMs(
+  history: HistoryEntry[] | undefined,
+  caseNo: number,
+): number | null {
+  if (!Array.isArray(history) || history.length === 0) return null;
+  const recent: number[] = [];
+  for (let i = history.length - 1; i >= 0 && recent.length < MIN_SOLVES_FOR_ADAPTIVE_THRESHOLD; i -= 1) {
+    const entry = history[i];
+    if (!entry || entry.case !== caseNo || entry.result === 'incorrect') continue;
+    if (typeof entry.durationMs === 'number' && Number.isFinite(entry.durationMs) && entry.durationMs > 0) {
+      recent.push(entry.durationMs);
+    }
+  }
+  if (recent.length < MIN_SOLVES_FOR_ADAPTIVE_THRESHOLD) return null;
+  const sum = recent.reduce((acc, ms) => acc + ms, 0);
+  return Math.round(sum / recent.length);
+}
+
+/**
+ * Returns the adaptive slow-solve threshold (ms) for a case:
+ * 1.25x the user's average over their last 5 timed solves, or 6000ms fallback.
+ */
+export function getCaseSlowThresholdMs(
+  history: HistoryEntry[] | undefined,
+  caseNo: number,
+): number {
+  const avg = getCaseRecentTimedAverageMs(history, caseNo);
+  if (avg === null) return DEFAULT_SLOW_SOLVE_MS;
+  return Math.round(avg * SLOW_SOLVE_MULTIPLIER);
+}
 
 /** Maps an attempt outcome into an SM-2 recall quality rating (1, 3, 4, or 5). */
 export function qualityFromAttempt(
   isCorrect: boolean,
   assisted = false,
   durationMs?: number | null,
+  slowThresholdMs: number = DEFAULT_SLOW_SOLVE_MS,
 ): SrsQuality {
   if (!isCorrect) return 1;
   if (assisted) return 3;
-  if (typeof durationMs === 'number' && durationMs > 6000) return 4;
+  if (typeof durationMs === 'number' && durationMs > slowThresholdMs) return 4;
   return 5;
 }
 

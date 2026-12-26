@@ -177,6 +177,7 @@ export interface PracticeState {
   randomAuf: boolean;
   strictBlind: boolean;
   solutionLock: boolean;
+  recognitionTiming?: boolean;
   startedAt: number | null;
   attemptStarted: number | null;
   assisted: boolean;
@@ -277,6 +278,24 @@ export interface AppState {
   inspectionEnabled?: boolean;
   recentCases?: RecentCaseEntry[];
   drillBestSpeeds?: Record<string, number>;
+  drillTotalReps?: Record<string, number>;
+  drillPrefs?: DrillPrefs;
+  drillQueue?: DrillQueueItem[];
+}
+
+export interface DrillPrefs {
+  speed: number;
+  pushMyLimit: boolean;
+  loopSets: boolean;
+  tickSound: boolean;
+}
+
+export interface DrillQueueItem {
+  id: string;
+  itemKey: string;
+  label: string;
+  slot: SlotName;
+  alg: string;
 }
 
 export interface RecentCaseEntry {

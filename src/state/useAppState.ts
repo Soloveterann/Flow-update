@@ -4,8 +4,8 @@ import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} fr
 import {getNewMilestones} from '../domain/milestones';
 import type {PracticeCaseItem} from '../domain/practiceScrambles';
 import {playFeedbackCue} from '../domain/sound';
-import {applyDrillBestSpeed} from '../domain/drill';
-import {qualityFromAttempt, updateSrsCard} from '../domain/srs';
+import {addDrillReps, applyDrillBestSpeed, DEFAULT_DRILL_PREFS} from '../domain/drill';
+import {getCaseSlowThresholdMs, qualityFromAttempt, updateSrsCard} from '../domain/srs';
 import {clearAllStoredData, getDefaultState, loadInitialState, recordRecentCase, saveState} from '../domain/storage';
 import type {
   AlgUserMeta,
@@ -14,6 +14,8 @@ import type {
   ColorMode,
   CrossColor,
   CasesTabId,
+  DrillPrefs,
+  DrillQueueItem,
   HistoryEntry,
   LearnStatus,
   MaskingMode,
@@ -379,7 +381,11 @@ export function useAppState() {
     [],
   );
   const updatePracticePrefs = useCallback(
-    (patch: Partial<Pick<AppState['practice'], 'timer' | 'order' | 'randomAuf' | 'strictBlind'>>) => {
+    (
+      patch: Partial<
+        Pick<AppState['practice'], 'timer' | 'order' | 'randomAuf' | 'strictBlind' | 'recognitionTiming'>
+      >,
+    ) => {
       setState(prev => ({
         ...prev,
         practice: {
@@ -391,8 +397,15 @@ export function useAppState() {
     [],
   );
   const recordPracticeAttempt = useCallback(
-    (payload: {item: PracticeCaseItem; result: AttemptResult; durationMs: number | null; revealed: boolean}) => {
-      const {item, result, durationMs, revealed} = payload;
+    (payload: {
+      item: PracticeCaseItem;
+      result: AttemptResult;
+      durationMs: number | null;
+      recognitionMs?: number | null;
+      executionMs?: number | null;
+      revealed: boolean;
+    }) => {
+      const {item, result, durationMs, recognitionMs, executionMs, revealed} = payload;
       const now = new Date();
       let unlockedMastered = false;
 
@@ -409,20 +422,30 @@ export function useAppState() {
         if (nowMastered) nextMastered[slotKey] = true;
 
         const validMs = typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 0 ? Math.round(durationMs) : null;
+        const validRecMs = typeof recognitionMs === 'number' && Number.isFinite(recognitionMs) && recognitionMs >= 0 ? Math.round(recognitionMs) : null;
+        const validExecMs = typeof executionMs === 'number' && Number.isFinite(executionMs) && executionMs >= 0 ? Math.round(executionMs) : null;
         const nextElapsed = validMs !== null ? [...prev.elapsed, validMs] : prev.elapsed;
 
         let nextHistory = prev.history;
         let nextSrs = prev.srs;
         if (item.kind === 'core' && item.caseNo !== null) {
+          const slowThresholdMs = getCaseSlowThresholdMs(prev.history, item.caseNo);
           const entry: HistoryEntry = {
             case: item.caseNo,
             slot: item.slot,
             result,
             durationMs: validMs,
+            ...(validRecMs !== null ? {recognitionMs: validRecMs} : {}),
+            ...(validExecMs !== null ? {executionMs: validExecMs} : {}),
             at: now.toISOString(),
           };
           nextHistory = [...prev.history, entry];
-          const quality = qualityFromAttempt(result !== 'incorrect', result === 'assisted' || revealed, validMs);
+          const quality = qualityFromAttempt(
+            result !== 'incorrect',
+            result === 'assisted' || revealed,
+            validMs,
+            slowThresholdMs,
+          );
           nextSrs = {
             ...prev.srs,
             [slotKey]: updateSrsCard(prev.srs[slotKey], quality, now),
@@ -461,6 +484,28 @@ export function useAppState() {
       if (!isNewBest) return prev;
       return {...prev, drillBestSpeeds: next};
     });
+  }, []);
+  const recordDrillReps = useCallback((alg: string, reps: number) => {
+    setState(prev => {
+      const next = addDrillReps(prev.drillTotalReps, alg, reps);
+      if (next === prev.drillTotalReps) return prev;
+      return {...prev, drillTotalReps: next};
+    });
+  }, []);
+  const updateDrillPrefs = useCallback((patch: Partial<DrillPrefs>) => {
+    setState(prev => ({
+      ...prev,
+      drillPrefs: {
+        ...(prev.drillPrefs ?? DEFAULT_DRILL_PREFS),
+        ...patch,
+      },
+    }));
+  }, []);
+  const setDrillQueue = useCallback((nextQueue: DrillQueueItem[]) => {
+    setState(prev => ({
+      ...prev,
+      drillQueue: nextQueue,
+    }));
   }, []);
   const importBackupState = useCallback((nextState: AppState) => setState(nextState), []);
   const dismissMilestone = useCallback(() => setPendingMilestone(null), []);
@@ -509,6 +554,9 @@ export function useAppState() {
     updatePracticePrefs,
     recordPracticeAttempt,
     recordDrillBestSpeed,
+    recordDrillReps,
+    updateDrillPrefs,
+    setDrillQueue,
     importBackupState,
   };
 }

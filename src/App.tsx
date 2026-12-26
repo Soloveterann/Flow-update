@@ -95,6 +95,9 @@ export function App() {
     updatePracticePrefs,
     recordPracticeAttempt,
     recordDrillBestSpeed,
+    recordDrillReps,
+    updateDrillPrefs,
+    setDrillQueue,
     importBackupState,
   } = useAppState();
 
@@ -599,6 +602,11 @@ export function App() {
                 setCasesTab('advanced');
                 navigate('cases');
               }}
+              onDrillCase={(cNo, slot) => {
+                setPracticeDeckMode('drill');
+                setRestorePracticeCaseKey(`${cNo}|${slot}`);
+                navigate('practice');
+              }}
             />
           )}
 
@@ -685,6 +693,9 @@ export function App() {
               onUpdatePracticePrefs={updatePracticePrefs}
               onRecordAttempt={recordPracticeAttempt}
               onRecordDrillBestSpeed={recordDrillBestSpeed}
+              onRecordDrillReps={recordDrillReps}
+              onUpdateDrillPrefs={updateDrillPrefs}
+              onSetDrillQueue={setDrillQueue}
               onCopyText={handleCopyText}
               onToast={showToast}
             />

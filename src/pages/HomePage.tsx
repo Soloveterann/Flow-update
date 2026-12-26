@@ -1,9 +1,9 @@
 import {useMemo} from 'react';
-import {ArrowRight, Check, CircleDashed, Clock, History, Layers} from 'lucide-react';
+import {ArrowRight, Check, CircleDashed, Clock, History, Infinity as InfinityIcon, Layers} from 'lucide-react';
 import {F2L_CASES, getCaseByNumber} from '../data/cases';
 import {makeAdvancedSlotKey} from '../data/slots';
 import {getTargetSolveSlotCached} from '../domain/algorithmArchive';
-import {countAdvancedLearned} from '../domain/coach';
+import {computeNextUp, countAdvancedLearned} from '../domain/coach';
 import {useAlgorithmArchive} from '../hooks/useAlgorithmArchive';
 import type {AppState, LearnStatus, PageId, RecentCaseEntry, SlotName} from '../types';
 import {AnimNum} from '../components/AnimNum';
@@ -17,6 +17,7 @@ export interface HomePageProps {
   onOpenAdvancedCase: (caseId: string, slot?: SlotName) => void;
   onOpenCasesWithStatus: (status: 'all' | LearnStatus) => void;
   onOpenAdvancedList?: () => void;
+  onDrillCase?: (caseNo: number, slot: SlotName) => void;
 }
 
 const STARTER_CASE_NOS = [1, 2, 3, 4] as const;
@@ -54,10 +55,13 @@ export function HomePage({
   onOpenAdvancedCase,
   onOpenCasesWithStatus,
   onOpenAdvancedList,
+  onDrillCase,
 }: HomePageProps) {
   const recentEntries = state.recentCases || [];
   const hasAdvancedRecent = recentEntries.some(r => r.kind === 'advanced');
   const {archive, status: archiveStatus} = useAlgorithmArchive(hasAdvancedRecent);
+
+  const nextUp = useMemo(() => computeNextUp(state), [state]);
 
   const coreCounts = useMemo(() => {
     let learned = 0;
@@ -277,6 +281,45 @@ export function HomePage({
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
+      </section>
+
+      {/* Next up coach recommendation (reviews always take priority over slow drill bests) */}
+      <section className="t-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3" aria-label="Next up recommendation">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-semibold uppercase tracking-wider t-muted">Next up</span>
+            <span className="text-xs font-bold t-text">{nextUp.title}</span>
+            <span className="t-well px-1.5 py-0.5 text-[11px] font-semibold t-muted rounded-[var(--t-radius-btn)]">
+              {shortSlot(nextUp.slot)}
+            </span>
+          </div>
+          <p className="text-xs t-muted leading-snug">{nextUp.reason}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (nextUp.kind === 'slow-drill' && onDrillCase) {
+              onDrillCase(nextUp.caseNo, nextUp.slot);
+            } else if (nextUp.kind === 'advanced' && nextUp.advancedId) {
+              onOpenAdvancedCase(nextUp.advancedId, nextUp.slot);
+            } else {
+              onOpenCase(nextUp.caseNo, nextUp.slot);
+            }
+          }}
+          className="t-btn-primary min-h-[44px] px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          {nextUp.kind === 'slow-drill' ? (
+            <>
+              <InfinityIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Drill now</span>
+            </>
+          ) : (
+            <>
+              <span>Open case</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </>
+          )}
+        </button>
       </section>
 
       {/* Recently Viewed Cases (or Starter cases for first-time learners) */}
