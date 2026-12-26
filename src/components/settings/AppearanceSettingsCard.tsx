@@ -1,32 +1,33 @@
 import {Moon, Sun} from 'lucide-react';
-import {getGlassLabel, getThemeDefinition, GLASS_PRESETS, isSolidTheme} from '../../data/themes';
-import type {ColorMode, ThemeId} from '../../types';
+import {getThemeDefinition, isSolidTheme} from '../../data/themes';
+import type {ColorMode, CubeStyle, ThemeId} from '../../types';
 import {ThemeGalleryGrid} from './ThemeGalleryGrid';
 
 export interface AppearanceSettingsCardProps {
   theme: ThemeId;
   colorMode: ColorMode;
-  glassLevel: number;
+  cubeStyle: CubeStyle;
   onChangeTheme: (theme: ThemeId) => void;
   onChangeColorMode: (mode: ColorMode) => void;
-  onChangeGlassLevel: (level: number) => void;
+  onChangeCubeStyle: (style: CubeStyle) => void;
 }
+
+const DEFAULT_GLASS_LEVEL = 65;
+const DEFAULT_GLASS_PREVIEW_ALPHA_PCT = Math.round((0.94 - (DEFAULT_GLASS_LEVEL / 100) * 0.68) * 100);
 
 export function AppearanceSettingsCard({
   theme,
   colorMode,
-  glassLevel: rawGlassLevel,
+  cubeStyle,
   onChangeTheme,
   onChangeColorMode,
-  onChangeGlassLevel,
+  onChangeCubeStyle,
 }: AppearanceSettingsCardProps) {
   const themeDef = getThemeDefinition(theme);
   const pal = themeDef.palettes[colorMode];
   const solidTheme = isSolidTheme(theme);
-  const glassLevel = solidTheme ? 0 : rawGlassLevel;
-  const glassLabel = getGlassLabel(glassLevel);
-  const previewAlphaPct = Math.round((0.94 - (glassLevel / 100) * 0.68) * 100);
-  const glassActive = glassLevel > 0;
+  const glassActive = !solidTheme;
+  const previewAlphaPct = solidTheme ? 94 : DEFAULT_GLASS_PREVIEW_ALPHA_PCT;
 
   return (
     <details className="t-card sf-appear">
@@ -43,7 +44,7 @@ export function AppearanceSettingsCard({
             <span aria-hidden="true">·</span>
             <span>{colorMode === 'light' ? 'Light' : 'Dark'}</span>
             <span aria-hidden="true">·</span>
-            <span>{solidTheme ? 'Solid' : `${glassLabel} ${glassLevel}%`}</span>
+            <span>{cubeStyle === 'realistic' ? 'Realistic cube' : 'Flat cube'}</span>
           </div>
         </div>
         <svg
@@ -63,93 +64,69 @@ export function AppearanceSettingsCard({
       <div className="sf-appear-body space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-sm font-semibold t-text">Visual Theme &amp; Liquid Glass</h2>
-            <p className="text-xs t-muted">Choose a theme, light/dark mode, and glass transparency.</p>
+            <h2 className="text-sm font-semibold t-text">Visual Theme</h2>
+            <p className="text-xs t-muted">Choose a theme and light or dark mode.</p>
           </div>
           <div className="t-well p-1 inline-flex items-center gap-1 shrink-0" role="group" aria-label="Color mode">
-            <button
-              type="button"
-              onClick={() => onChangeColorMode('light')}
-              aria-pressed={colorMode === 'light'}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                colorMode === 'light' ? 't-btn-accent-soft' : ''
-              }`}
-              style={{
-                borderRadius: 'var(--t-radius-btn)',
-                color: colorMode === 'light' ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)',
-              }}
-            >
-              <Sun className="w-3.5 h-3.5" aria-hidden="true" />
-              Light
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeColorMode('dark')}
-              aria-pressed={colorMode === 'dark'}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                colorMode === 'dark' ? 't-btn-accent-soft' : ''
-              }`}
-              style={{
-                borderRadius: 'var(--t-radius-btn)',
-                color: colorMode === 'dark' ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)',
-              }}
-            >
-              <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-              Dark
-            </button>
+            {(['light', 'dark'] as const).map(mode => {
+              const active = colorMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onChangeColorMode(mode)}
+                  aria-pressed={active}
+                  className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    active ? 't-btn-accent-soft' : ''
+                  }`}
+                  style={{
+                    borderRadius: 'var(--t-radius-btn)',
+                    color: active ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)',
+                  }}
+                >
+                  {mode === 'light' ? (
+                    <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  {mode === 'light' ? 'Light' : 'Dark'}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className={`t-well p-4 space-y-3 ${solidTheme ? 'opacity-50 pointer-events-none' : ''}`} aria-disabled={solidTheme}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold t-text">Liquid Glass Transparency</span>
-                <span className="text-xs font-mono tabular-nums t-accent font-semibold">
-                  {solidTheme ? 'Solid in this theme' : `${glassLabel} · ${glassLevel}%`}
-                </span>
-              </div>
-              <p className="text-[11px] t-muted mt-0.5">Adjust surface transparency from solid to clear.</p>
-            </div>
-            <div className="inline-flex flex-wrap items-center gap-1">
-              {GLASS_PRESETS.map(preset => {
-                const active =
-                  (preset.value === 0 && glassLevel === 0) ||
-                  (preset.value > 0 && glassLevel > 0 && glassLabel === preset.label);
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => onChangeGlassLevel(preset.value)}
-                    aria-pressed={active}
-                    className={`px-3 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                      active ? 't-btn-accent-soft' : 't-btn-secondary'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t t-divider">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold t-text">Cube Finish</h3>
+            <p className="text-xs t-muted">Switch between glossy UV-coated realism and classic flat matte.</p>
           </div>
-
-          <div className="space-y-1.5">
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={glassLevel}
-              onChange={ev => onChangeGlassLevel(Number(ev.target.value))}
-              aria-label="Liquid Glass transparency level"
-              className="t-glass-slider w-full block"
-            />
-            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums t-muted">
-              <span>0% Off</span>
-              <span>35% Matte</span>
-              <span>65% Glass</span>
-              <span>100% Clear</span>
-            </div>
+          <div className="t-well p-1 inline-flex items-center gap-1 shrink-0" role="group" aria-label="Cube finish">
+            {(
+              [
+                ['realistic', 'Realistic'],
+                ['flat', 'Flat'],
+              ] as const
+            ).map(([styleId, label]) => {
+              const active = cubeStyle === styleId;
+              return (
+                <button
+                  key={styleId}
+                  type="button"
+                  onClick={() => onChangeCubeStyle(styleId)}
+                  aria-pressed={active}
+                  className={`inline-flex items-center justify-center px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    active ? 't-btn-accent-soft' : ''
+                  }`}
+                  style={{
+                    borderRadius: 'var(--t-radius-btn)',
+                    color: active ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)',
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

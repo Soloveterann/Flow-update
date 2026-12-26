@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {applyMoves, createSolvedCube, tokenizeMoves, type CubeStickerMap, type OrbitAngles} from '../../domain/cube';
-import type {CrossColor, LearnStatus, MaskingMode, SlotName} from '../../types';
+import type {CrossColor, CubeStyle, LearnStatus, MaskingMode, SlotName} from '../../types';
 import {createCubeModel, isSoftwareGl, setupLighting, type CubeModelHandle} from './cubeModel';
 import {createStatusPedestal} from './statusPedestal';
 import {easeSnapTurn} from '../../domain/drill';
@@ -133,6 +133,7 @@ export interface MountCubeRuntimeParams {
   onInitError: (msg: string) => void;
   /** Optional ref supplying the active learning status for the color-coded 3D floor pedestal */
   learnStatusRef?: {current: LearnStatus | undefined};
+  cubeStyle?: CubeStyle;
 }
 
 export function mountCubeStageRuntime({
@@ -152,6 +153,7 @@ export function mountCubeStageRuntime({
   onContextRestoredOk,
   onInitError,
   learnStatusRef,
+  cubeStyle = 'realistic',
 }: MountCubeRuntimeParams): () => void {
   let disposed = false;
   const softwareGl = isSoftwareGl();
@@ -168,13 +170,14 @@ export function mountCubeStageRuntime({
   }
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMapping = cubeStyle === 'realistic' ? THREE.NeutralToneMapping : THREE.NoToneMapping;
+  renderer.toneMappingExposure = cubeStyle === 'realistic' ? 1.0 : 1;
   renderer.setPixelRatio(softwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CUBE_CAMERA_FOV_DEG, 1, CUBE_CAMERA_NEAR, CUBE_CAMERA_FAR);
-  const cleanupLights = setupLighting(scene);
-  const model = createCubeModel();
+  const cleanupLights = setupLighting(scene, cubeStyle, renderer);
+  const model = createCubeModel(cubeStyle);
   onModelReady(model);
   scene.add(model.cubeRoot);
 

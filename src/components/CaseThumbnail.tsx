@@ -9,10 +9,12 @@ import {
   tokenizeMoves,
   type CubeStickerMap,
 } from '../domain/cube';
-import type {CrossColor, FaceId, MaskingMode, SlotName} from '../types';
+import {useCubeStyle} from '../state/CubeStyleContext';
+import type {CrossColor, CubeStyle, FaceId, MaskingMode, SlotName} from '../types';
 import {createCubeModel, isSoftwareGl, setupLighting, type CubeModelHandle} from './three/cubeModel';
 
 interface SharedThumbnailRig {
+  cubeStyle: CubeStyle;
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -90,17 +92,21 @@ function disposeSharedRig(): void {
   }
 }
 
-function getSharedRig(): SharedThumbnailRig | null {
+function getSharedRig(cubeStyle: CubeStyle): SharedThumbnailRig | null {
   if (sharedRig) {
-    try {
-      const gl = sharedRig.renderer.getContext();
-      if (!gl || gl.isContextLost()) {
-        disposeSharedRig();
-      } else {
-        return sharedRig;
-      }
-    } catch {
+    if (sharedRig.cubeStyle !== cubeStyle) {
       disposeSharedRig();
+    } else {
+      try {
+        const gl = sharedRig.renderer.getContext();
+        if (!gl || gl.isContextLost()) {
+          disposeSharedRig();
+        } else {
+          return sharedRig;
+        }
+      } catch {
+        disposeSharedRig();
+      }
     }
   }
 
@@ -118,7 +124,8 @@ function getSharedRig(): SharedThumbnailRig | null {
     renderer.setSize(THUMB_SIZE, THUMB_SIZE, false);
     renderer.setPixelRatio(soft ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMapping = cubeStyle === 'realistic' ? THREE.NeutralToneMapping : THREE.NoToneMapping;
+    renderer.toneMappingExposure = cubeStyle === 'realistic' ? 1.0 : 1;
 
     const onContextRestored = () => {
       lastInitFailureTs = 0;
@@ -137,11 +144,11 @@ function getSharedRig(): SharedThumbnailRig | null {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.1, 40);
-    const cleanupEnv = setupLighting(scene);
-    const model = createCubeModel();
+    const cleanupEnv = setupLighting(scene, cubeStyle, renderer);
+    const model = createCubeModel(cubeStyle);
     scene.add(model.cubeRoot);
 
-    sharedRig = {renderer, scene, camera, model, cleanupEnv, onContextRestored};
+    sharedRig = {cubeStyle, renderer, scene, camera, model, cleanupEnv, onContextRestored};
     return sharedRig;
   } catch {
     lastInitFailureTs = Date.now();
@@ -187,10 +194,11 @@ function getThumbKey(
   slot: SlotName,
   crossColor: CrossColor,
   maskingMode: MaskingMode,
+  cubeStyle: CubeStyle,
   focusSlots?: SlotName[],
 ): string {
   const focusKey = focusSlots && focusSlots.length > 0 ? focusSlots.slice().sort().join(',') : '';
-  return `v10|${caseNo}|${setup}|${slot}|${crossColor}|${maskingMode}|${focusKey}`;
+  return `v13|${cubeStyle}|${caseNo}|${setup}|${slot}|${crossColor}|${maskingMode}|${focusKey}`;
 }
 
 function shadeHex(hex: string, factor: number): string {
@@ -340,7 +348,7 @@ function renderThumb2dFallback(
   maskingMode: MaskingMode,
   focusSlots?: SlotName[],
 ): string | null {
-  const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
+  const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, 'flat', focusSlots);
   const cached = thumbCache2d.get(key);
   if (cached) return cached;
 
@@ -431,13 +439,14 @@ function renderThumbSync(
   slot: SlotName,
   crossColor: CrossColor,
   maskingMode: MaskingMode,
+  cubeStyle: CubeStyle,
   focusSlots?: SlotName[],
 ): string | null {
-  const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
+  const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, cubeStyle, focusSlots);
   const cached = thumbCache3d.get(key);
   if (cached) return cached;
 
-  const rig = getSharedRig();
+  const rig = getSharedRig(cubeStyle);
   if (!rig) return null;
 
   try {
@@ -513,8 +522,9 @@ export function CaseThumbnail({
   className = 'w-16 h-16',
   label,
 }: CaseThumbnailProps) {
+  const cubeStyle = useCubeStyle();
   const focusSlotsKey = focusSlots && focusSlots.length > 0 ? focusSlots.slice().sort().join(',') : '';
-  const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
+  const key = getThumbKey(caseNo, setup, slot, crossColor, maskingMode, cubeStyle, focusSlots);
   const [src, setSrc] = useState<string | null>(() => thumbCache3d.get(key) ?? thumbCache2d.get(key) ?? null);
 
   useEffect(() => {
@@ -554,7 +564,7 @@ export function CaseThumbnail({
     const attempt = (attemptIdx: number) => {
       enqueueThumbTask(() => {
         if (!active) return;
-        const generated = renderThumbSync(caseNo, setup, slot, crossColor, maskingMode, focusSlots);
+        const generated = renderThumbSync(caseNo, setup, slot, crossColor, maskingMode, cubeStyle, focusSlots);
         if (!active) return;
         if (generated) {
           clearRetry();
@@ -585,7 +595,7 @@ export function CaseThumbnail({
       clearRetry();
       recoveryListeners.delete(onRecover);
     };
-  }, [key, caseNo, setup, slot, crossColor, maskingMode, focusSlotsKey]);
+  }, [key, caseNo, setup, slot, crossColor, maskingMode, cubeStyle, focusSlotsKey]);
 
   if (!src) {
     return (

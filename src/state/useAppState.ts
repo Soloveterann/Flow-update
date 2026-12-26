@@ -1,6 +1,12 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {makeSlotKey} from '../data/slots';
-import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} from '../data/themes';
+import {
+  buildGlassCssVars,
+  clampGlassLevel,
+  getThemeDefinition,
+  isSolidTheme,
+  resolveEffectiveColorMode,
+} from '../data/themes';
 import {getNewMilestones} from '../domain/milestones';
 import type {PracticeCaseItem} from '../domain/practiceScrambles';
 import {playFeedbackCue} from '../domain/sound';
@@ -20,6 +26,7 @@ import type {
   AttemptResult,
   ColorMode,
   CrossColor,
+  CubeStyle,
   CasesTabId,
   DrillPrefs,
   DrillQueueItem,
@@ -61,11 +68,12 @@ export function useAppState() {
   useEffect(() => {
     const root = document.documentElement;
     const def = getThemeDefinition(state.theme);
+    const effectiveMode = resolveEffectiveColorMode(def.id, state.colorMode);
     root.setAttribute('data-theme', def.id);
-    root.setAttribute('data-mode', state.colorMode);
-    const effectiveGlass = isSolidTheme(def.id) ? 0 : state.glassLevel;
+    root.setAttribute('data-mode', effectiveMode);
+    const effectiveGlass = isSolidTheme(def.id) ? 0 : 65;
     root.setAttribute('data-glass', effectiveGlass === 0 ? 'off' : 'on');
-    if (state.colorMode === 'dark') {
+    if (effectiveMode === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
@@ -81,12 +89,12 @@ export function useAppState() {
         meta.setAttribute('name', 'theme-color');
         document.head.appendChild(meta);
       }
-      const canvasColor = def?.palettes?.[state.colorMode]?.canvas;
+      const canvasColor = def?.palettes?.[effectiveMode]?.canvas;
       if (canvasColor) meta.setAttribute('content', canvasColor);
     } catch {
       // ignore DOM errors
     }
-  }, [state.theme, state.colorMode, state.glassLevel]);
+  }, [state.theme, state.colorMode]);
 
   const getSectionKey = (s: AppState) =>
     s.page === 'cases'
@@ -334,10 +342,29 @@ export function useAppState() {
     setState(fresh);
   }, []);
 
-  const setTheme = useCallback((theme: ThemeId) => setState(prev => ({...prev, theme})), []);
-  const setColorMode = useCallback((colorMode: ColorMode) => setState(prev => ({...prev, colorMode})), []);
+  const setTheme = useCallback(
+    (theme: ThemeId) =>
+      setState(prev => ({
+        ...prev,
+        theme,
+        colorMode: resolveEffectiveColorMode(theme, prev.colorMode),
+      })),
+    [],
+  );
+  const setColorMode = useCallback(
+    (colorMode: ColorMode) =>
+      setState(prev => ({
+        ...prev,
+        colorMode,
+      })),
+    [],
+  );
   const toggleColorMode = useCallback(
-    () => setState(prev => ({...prev, colorMode: prev.colorMode === 'dark' ? 'light' : 'dark'})),
+    () =>
+      setState(prev => ({
+        ...prev,
+        colorMode: prev.colorMode === 'dark' ? 'light' : 'dark',
+      })),
     [],
   );
   const setGlassLevel = useCallback(
@@ -346,6 +373,7 @@ export function useAppState() {
   );
   const setCrossColor = useCallback((crossColor: CrossColor) => setState(prev => ({...prev, crossColor})), []);
   const setMaskingMode = useCallback((maskingMode: MaskingMode) => setState(prev => ({...prev, maskingMode})), []);
+  const setCubeStyle = useCallback((cubeStyle: CubeStyle) => setState(prev => ({...prev, cubeStyle})), []);
   const completeOnboarding = useCallback(
     () => setState(prev => ({...prev, onboardingCompleted: true})),
     [],
@@ -558,6 +586,7 @@ export function useAppState() {
     setGlassLevel,
     setCrossColor,
     setMaskingMode,
+    setCubeStyle,
     completeOnboarding,
     reopenOnboarding,
     setSoundFeedback,

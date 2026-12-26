@@ -4,6 +4,7 @@ import {loadAlgorithmArchive} from './domain/algorithmArchive';
 import {isValidNotation} from './domain/cube';
 import {loadPracticeScrambles} from './domain/practiceScrambles';
 import {recordRecentCase} from './domain/storage';
+import {CubeStyleProvider} from './state/CubeStyleContext';
 import {useAppState} from './state/useAppState';
 import type {DialogConfig, SlotName, ToastState} from './types';
 import {ConfirmPromptDialog, ToastBanner} from './components/FeedbackUI';
@@ -83,9 +84,9 @@ export function App() {
     setTheme,
     setColorMode,
     toggleColorMode,
-    setGlassLevel,
     setCrossColor,
     setMaskingMode,
+    setCubeStyle,
     completeOnboarding,
     reopenOnboarding,
     setSoundFeedback,
@@ -478,6 +479,7 @@ export function App() {
   }, [pageStageKey, isCasesListView, isGuideView]);
 
   return (
+    <CubeStyleProvider value={state.cubeStyle === 'flat' ? 'flat' : 'realistic'}>
     <div
       className={`app-shell-root flex flex-col relative ${
         isGuideView ? 'h-dvh overflow-hidden' : 'min-h-screen'
@@ -495,12 +497,10 @@ export function App() {
           currentPage={state.page}
           theme={state.theme}
           colorMode={state.colorMode}
-          glassLevel={state.glassLevel}
           onNavigate={handleNavigate}
           onSelectTheme={setTheme}
           onSelectColorMode={setColorMode}
           onToggleColorMode={toggleColorMode}
-          onChangeGlassLevel={setGlassLevel}
           onOpenShortcuts={() => setShortcutsOpen(true)}
         />
 
@@ -731,9 +731,9 @@ export function App() {
               state={state}
               onChangeTheme={setTheme}
               onChangeColorMode={setColorMode}
-              onChangeGlassLevel={setGlassLevel}
               onChangeCrossColor={setCrossColor}
               onChangeMasking={setMaskingMode}
+              onChangeCubeStyle={setCubeStyle}
               onToggleSound={setSoundFeedback}
               onToggleHaptic={setHapticFeedback}
               onChangeOperatingMode={setOperatingMode}
@@ -754,10 +754,8 @@ export function App() {
       <ThemeSheetOverlay
         theme={state.theme}
         colorMode={state.colorMode}
-        glassLevel={state.glassLevel}
         onSelectTheme={setTheme}
         onSelectColorMode={setColorMode}
-        onChangeGlassLevel={setGlassLevel}
       />
       <OnboardingOverlay
         open={!state.onboardingCompleted}
@@ -775,6 +773,7 @@ export function App() {
       <SmartCubeMacModal />
       <ToastBanner toast={toast} />
     </div>
+    </CubeStyleProvider>
   );
 }
 export default App;

@@ -4,6 +4,7 @@ import type {
   AppState,
   ColorMode,
   CrossColor,
+  CubeStyle,
   DialogConfig,
   MaskingMode,
   OperatingMode,
@@ -19,9 +20,9 @@ export interface SettingsPageProps {
   state: AppState;
   onChangeTheme: (theme: ThemeId) => void;
   onChangeColorMode: (mode: ColorMode) => void;
-  onChangeGlassLevel: (level: number) => void;
   onChangeCrossColor: (color: CrossColor) => void;
   onChangeMasking: (mode: MaskingMode) => void;
+  onChangeCubeStyle: (style: CubeStyle) => void;
   onToggleSound: (enabled: boolean) => void;
   onToggleHaptic: (enabled: boolean) => void;
   onChangeOperatingMode?: (mode: OperatingMode) => void;
@@ -37,9 +38,9 @@ export function SettingsPage({
   state,
   onChangeTheme,
   onChangeColorMode,
-  onChangeGlassLevel,
   onChangeCrossColor,
   onChangeMasking,
+  onChangeCubeStyle,
   onToggleSound,
   onToggleHaptic,
   onChangeOperatingMode,
@@ -87,10 +88,10 @@ export function SettingsPage({
       <AppearanceSettingsCard
         theme={state.theme}
         colorMode={state.colorMode}
-        glassLevel={state.glassLevel}
+        cubeStyle={state.cubeStyle === 'flat' ? 'flat' : 'realistic'}
         onChangeTheme={onChangeTheme}
         onChangeColorMode={onChangeColorMode}
-        onChangeGlassLevel={onChangeGlassLevel}
+        onChangeCubeStyle={onChangeCubeStyle}
       />
 
       <section className="t-card p-5 sm:p-6 space-y-5">

@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import * as THREE from 'three';
+import {useCubeStyle} from '../state/CubeStyleContext';
 import {
   applyMove,
   createSolvedCube,
@@ -98,6 +99,7 @@ export function useCubeStage({
   onKeyboardTogglePlay,
   learnStatus,
 }: UseCubeStageOptions) {
+  const cubeStyle = useCubeStyle();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [glError, setGlError] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -393,6 +395,7 @@ export function useCubeStage({
       },
       onInitError: msg => setGlError(msg),
       learnStatusRef,
+      cubeStyle,
     });
     return () => {
       mountedRef.current = false;
@@ -401,7 +404,7 @@ export function useCubeStage({
       manualQueueRef.current = [];
       cleanup();
     };
-  }, [retryCount]);
+  }, [retryCount, cubeStyle]);
 
   useEffect(() => {
     onGlUnavailableRef.current?.(Boolean(glError));

@@ -1,37 +1,22 @@
-import {lazy, Suspense, useEffect, useMemo, useState} from 'react';
+import {useMemo} from 'react';
 import {
   ArrowRight,
   Check,
+  ChevronRight,
   CircleDashed,
   Clock,
-  History,
-  Infinity as InfinityIcon,
   Layers,
-  ListChecks,
-  Play,
-  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import {F2L_CASES, getCaseByNumber} from '../data/cases';
 import {makeAdvancedSlotKey} from '../data/slots';
-import {countDueReviewSlots, getTodayActivity} from '../domain/activity';
 import {getTargetSolveSlotCached} from '../domain/algorithmArchive';
-import {
-  computeNextUp,
-  countAdvancedLearned,
-  summarizeDrillBests,
-  type DrillBestEntry,
-} from '../domain/coach';
-import {consumeDrillNewBestFlare} from '../domain/drill';
+import {computeNextUp} from '../domain/coach';
 import {useAlgorithmArchive} from '../hooks/useAlgorithmArchive';
 import type {AppState, LearnStatus, PageId, RecentCaseEntry, SlotName} from '../types';
 import {AnimNum} from '../components/AnimNum';
-import {BrandLogo} from '../components/BrandLogo';
 import {CaseThumbnail} from '../components/CaseThumbnail';
-import {Core4DFallback} from '../components/home/Core4DFallback';
-import {DrillBestsPanel} from '../components/home/DrillBestsPanel';
-import {TodayHudPanel} from '../components/home/TodayHudPanel';
-
-const Core4DScene = lazy(() => import('../components/home/Core4DScene'));
+import {HeroOrbitCube} from '../components/home/HeroOrbitCube';
 
 export interface HomePageProps {
   state: AppState;
@@ -49,82 +34,106 @@ export interface HomePageProps {
 
 const STARTER_CASE_NOS = [1, 2, 3, 4] as const;
 
-function shortSlot(slot: SlotName): string {
-  return slot.replace('Front ', 'F').replace('Back ', 'B').replace('Right', 'R').replace('Left', 'L');
-}
-
-function statusMeta(status: LearnStatus): {label: string; textStyle: string} {
+function StatusGlyph({status, size = 'sm'}: {status: LearnStatus; size?: 'sm' | 'md'}) {
   if (status === 'Learned') {
-    return {label: 'Learned', textStyle: 'var(--st-learned)'};
+    return (
+      <span
+        className={size === 'md' ? 'hv-stat-check-ring' : 'hv-stat-check-ring scale-90'}
+        aria-hidden="true"
+      >
+        <Check className="w-3 h-3 stroke-[2.8]" />
+      </span>
+    );
   }
   if (status === 'Learning') {
-    return {label: 'Learning', textStyle: 'var(--st-learning)'};
+    return (
+      <Clock
+        className={size === 'md' ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'}
+        style={{color: 'var(--st-learning)'}}
+        aria-hidden="true"
+      />
+    );
   }
-  return {label: 'Not Learned', textStyle: 'var(--st-not-learned)'};
+  return (
+    <CircleDashed
+      className={size === 'md' ? 'w-5 h-5 shrink-0 opacity-85' : 'w-4 h-4 shrink-0 opacity-75'}
+      style={{color: 'var(--st-not-learned, var(--t-text-muted))'}}
+      aria-hidden="true"
+    />
+  );
+}
+
+function RecommendedWaveDecor() {
+  return (
+    <svg
+      className="pointer-events-none absolute inset-x-0 bottom-0 w-full h-[58%] z-0 opacity-90"
+      viewBox="0 0 600 180"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="hvWaveFill1" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="var(--t-accent)" stopOpacity="0.22" />
+          <stop offset="48%" stopColor="var(--t-accent)" stopOpacity="0.07" />
+          <stop offset="100%" stopColor="var(--t-accent)" stopOpacity="0.24" />
+        </linearGradient>
+        <linearGradient id="hvWaveStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="var(--t-accent)" stopOpacity="0" />
+          <stop offset="28%" stopColor="var(--t-accent)" stopOpacity="0.44" />
+          <stop offset="68%" stopColor="var(--t-accent)" stopOpacity="0.26" />
+          <stop offset="100%" stopColor="var(--t-accent)" stopOpacity="0.52" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 112 C125 68, 225 148, 360 114 C465 88, 535 128, 600 84 L600 180 L0 180 Z"
+        fill="url(#hvWaveFill1)"
+      />
+      <path
+        d="M0 128 C110 156, 245 78, 392 126 C475 152, 545 102, 600 112"
+        fill="none"
+        stroke="url(#hvWaveStroke)"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M0 98 C145 58, 258 138, 412 96 C492 74, 550 112, 600 74"
+        fill="none"
+        stroke="url(#hvWaveStroke)"
+        strokeWidth="1"
+        opacity="0.65"
+      />
+    </svg>
+  );
 }
 
 export function HomePage({
   state,
-  onNavigate,
   onOpenCase,
   onOpenAdvancedCase,
   onOpenCasesWithStatus,
-  onOpenAdvancedList,
   onDrillCase,
-  onReviewDue,
-  onContinueDrillQueue,
-  onOpenPractice,
-  onSaveDailyGoal,
 }: HomePageProps) {
   const recentEntries = state.recentCases || [];
-  const hasAdvancedRecent = recentEntries.some(r => r.kind === 'advanced');
-  const {archive, status: archiveStatus} = useAlgorithmArchive(hasAdvancedRecent);
-  const [flareToken, setFlareToken] = useState(0);
-
-  // Trigger a single burst on the 4D core if a new clean drill best was recorded
-  useEffect(() => {
-    if (consumeDrillNewBestFlare()) {
-      setFlareToken(Date.now());
-    }
-  }, []);
-
   const nextUp = useMemo(() => computeNextUp(state), [state]);
-  const dueSlotCount = useMemo(() => countDueReviewSlots(state.srs), [state.srs]);
-  const todayActivity = useMemo(
-    () => getTodayActivity(state.history || [], state.drillRepsByDay, state.dailyGoal),
-    [state.history, state.drillRepsByDay, state.dailyGoal],
-  );
-  const drillBests = useMemo(
-    () => summarizeDrillBests(state, 3),
-    [state.drillBestSpeeds, state.preferred, state.custom],
-  );
-
-  const coreStatuses = useMemo<LearnStatus[]>(
-    () => F2L_CASES.map(c => state.learnStatus[c.case] || 'Not Learned'),
-    [state.learnStatus],
-  );
+  const hasAdvancedRecent = recentEntries.some(r => r.kind === 'advanced');
+  const needArchive = hasAdvancedRecent || nextUp.kind === 'advanced';
+  const {archive, status: archiveStatus} = useAlgorithmArchive(needArchive);
 
   const coreCounts = useMemo(() => {
     let learned = 0;
     let learning = 0;
     let notLearned = 0;
-    for (const st of coreStatuses) {
+    for (const c of F2L_CASES) {
+      const st: LearnStatus = state.learnStatus[c.case] || 'Not Learned';
       if (st === 'Learned') learned += 1;
       else if (st === 'Learning') learning += 1;
       else notLearned += 1;
     }
     return {learned, learning, notLearned, total: F2L_CASES.length};
-  }, [coreStatuses]);
-
-  const advancedLearned = useMemo(
-    () => countAdvancedLearned(state.advancedLearnStatus),
-    [state.advancedLearnStatus],
-  );
+  }, [state.learnStatus]);
 
   const learnedPct = (coreCounts.learned / coreCounts.total) * 100;
-  const learningPct = (coreCounts.learning / coreCounts.total) * 100;
   const learnedPctRounded = Math.round(learnedPct);
-  const queueCount = (state.drillQueue || []).length;
+  const progressBarWidth = coreCounts.learned > 0 ? Math.max(4, learnedPct) : 0;
 
   const openNextUpTarget = () => {
     if (nextUp.kind === 'slow-drill' && onDrillCase) {
@@ -136,55 +145,69 @@ export function HomePage({
     }
   };
 
-  const handleDrillBestEntry = (entry: DrillBestEntry) => {
-    if (entry.caseNo !== null && entry.slot !== null && onDrillCase) {
-      onDrillCase(entry.caseNo, entry.slot);
-    } else if (onContinueDrillQueue) {
-      onContinueDrillQueue();
-    } else {
-      onNavigate('practice');
+  const visibleRecentEntries = recentEntries.slice(0, 4);
+
+  const nextUpVisual = useMemo(() => {
+    if (nextUp.kind === 'advanced' && nextUp.advancedId) {
+      const adv = archive?.advancedById[nextUp.advancedId];
+      const slotInfo = adv?.slots[nextUp.slot];
+      const slotKey = adv ? makeAdvancedSlotKey(adv.id, nextUp.slot) : '';
+      const alg = slotInfo ? state.preferred[slotKey] || slotInfo.algorithm : '';
+      const focusSlots = slotInfo
+        ? getTargetSolveSlotCached(slotInfo.setup, nextUp.slot, alg)
+        : undefined;
+      return {
+        isAdvanced: true,
+        caseKey: `adv-${nextUp.advancedId}`,
+        label: adv?.name || nextUp.title,
+        setup: slotInfo?.setup || null,
+        focusSlots,
+      };
     }
-  };
+    const info = getCaseByNumber(nextUp.caseNo);
+    return {
+      isAdvanced: false,
+      caseKey: nextUp.caseNo,
+      label: nextUp.title,
+      setup: info.slots[nextUp.slot]?.setup || info.slots['Front Right'].setup,
+      focusSlots: undefined,
+    };
+  }, [archive, nextUp, state.preferred]);
 
   const renderRecentCard = (entry: RecentCaseEntry) => {
     if (entry.kind === 'core') {
       const cNo = Number(entry.id);
       const info = getCaseByNumber(cNo);
       const status: LearnStatus = state.learnStatus[cNo] || 'Not Learned';
-      const meta = statusMeta(status);
       return (
         <button
           key={`core-${entry.id}`}
           type="button"
           data-learn-status={status}
           onClick={() => onOpenCase(cNo, entry.slot)}
-          className="t-card ll-card t-card-interactive min-w-0"
+          className="hv-recent-card group"
         >
-          <div className="ll-card-top">
-            <span className="ll-card-num t-text">F2L-{cNo}</span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums" style={{color: meta.textStyle}}>
-              {status === 'Learned' ? (
-                <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
-              ) : status === 'Learning' ? (
-                <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
-              ) : (
-                <CircleDashed className="w-3 h-3 shrink-0" aria-hidden="true" />
-              )}
-              <span>{shortSlot(entry.slot)}</span>
-            </span>
+          <div className="min-w-0 flex-1 pr-1">
+            <div className="text-[14px] sm:text-[15px] font-bold tracking-tight t-text truncate">
+              F2L-{cNo}
+            </div>
+            <div className="text-[11px] sm:text-xs t-muted truncate mt-0.5 leading-snug">
+              {info.group}
+            </div>
           </div>
-          <div className="ll-thumb-wrap">
+
+          <div className="shrink-0 flex items-center gap-1.5">
             <CaseThumbnail
               caseNo={cNo}
               setup={info.slots[entry.slot].setup}
               slot={entry.slot}
               crossColor={state.crossColor}
               maskingMode={state.maskingMode}
-              className="w-16 h-16 sm:w-[72px] sm:h-[72px]"
+              className="w-11 h-11 sm:w-12 sm:h-12 shrink-0"
             />
-          </div>
-          <div className="ll-card-foot">
-            <span className="ll-card-group t-muted">{info.group}</span>
+            <span className="self-start pt-0.5 shrink-0" title={status}>
+              <StatusGlyph status={status} size="sm" />
+            </span>
           </div>
         </button>
       );
@@ -192,33 +215,31 @@ export function HomePage({
 
     const adv = archive?.advancedById[entry.id];
     const status: LearnStatus = state.advancedLearnStatus[entry.id] || 'Not Learned';
-    const meta = statusMeta(status);
     const slotInfo = adv?.slots[entry.slot];
     const slotKey = adv ? makeAdvancedSlotKey(adv.id, entry.slot) : '';
     const alg = slotInfo ? state.preferred[slotKey] || slotInfo.algorithm : '';
-    const focusSlots = slotInfo ? getTargetSolveSlotCached(slotInfo.setup, entry.slot, alg) : undefined;
+    const focusSlots = slotInfo
+      ? getTargetSolveSlotCached(slotInfo.setup, entry.slot, alg)
+      : undefined;
+
     return (
       <button
         key={`adv-${entry.id}`}
         type="button"
         data-learn-status={status}
         onClick={() => onOpenAdvancedCase(entry.id, entry.slot)}
-        className="t-card ll-card t-card-interactive min-w-0"
+        className="hv-recent-card group"
       >
-        <div className="ll-card-top">
-          <span className="ll-card-num t-text truncate">{adv?.name || `AF2L-${entry.id}`}</span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 tabular-nums" style={{color: meta.textStyle}}>
-            {status === 'Learned' ? (
-              <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
-            ) : status === 'Learning' ? (
-              <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
-            ) : (
-              <CircleDashed className="w-3 h-3 shrink-0" aria-hidden="true" />
-            )}
-            <span>{shortSlot(entry.slot)}</span>
-          </span>
+        <div className="min-w-0 flex-1 pr-1">
+          <div className="text-[14px] sm:text-[15px] font-bold tracking-tight t-text truncate">
+            {adv?.name || `AF2L-${entry.id}`}
+          </div>
+          <div className="text-[11px] sm:text-xs t-muted truncate mt-0.5 leading-snug">
+            {adv?.subgroup || 'Advanced Pair'}
+          </div>
         </div>
-        <div className="ll-thumb-wrap min-h-[64px] sm:min-h-[72px]">
+
+        <div className="shrink-0 flex items-center gap-1.5">
           {slotInfo?.setup ? (
             <CaseThumbnail
               caseNo={`adv-${entry.id}`}
@@ -228,337 +249,219 @@ export function HomePage({
               crossColor={state.crossColor}
               maskingMode={state.maskingMode}
               focusSlots={focusSlots}
-              className="w-16 h-16 sm:w-[72px] sm:h-[72px]"
+              className="w-11 h-11 sm:w-12 sm:h-12 shrink-0"
             />
           ) : archiveStatus === 'loading' || archiveStatus === 'idle' ? (
-            <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] t-well rounded-lg" aria-hidden="true" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 t-well rounded-lg" aria-hidden="true" />
           ) : (
-            <span className="t-well w-14 h-14 flex items-center justify-center t-accent">
-              <Layers className="w-6 h-6" aria-hidden="true" />
+            <span className="t-well w-11 h-11 rounded-lg flex items-center justify-center t-accent">
+              <Layers className="w-5 h-5" aria-hidden="true" />
             </span>
           )}
-        </div>
-        <div className="ll-card-foot">
-          <span className="ll-card-group t-muted">{adv?.subgroup || 'Advanced pair'}</span>
+          <span className="self-start pt-0.5 shrink-0" title={status}>
+            <StatusGlyph status={status} size="sm" />
+          </span>
         </div>
       </button>
     );
   };
 
   return (
-    <div className="space-y-5 max-w-6xl mx-auto">
-      {/* Compact Header (replaces large hero logo card) */}
-      <header className="home-hud-header">
-        <div className="flex items-center gap-3 min-w-0">
-          <BrandLogo variant="nav" />
-          <span className="hidden sm:inline t-muted text-xs" aria-hidden="true">·</span>
-          <span className="hidden sm:inline text-xs t-muted tabular-nums whitespace-nowrap">
-            <span className="font-semibold t-text"><AnimNum value={coreCounts.learned} /></span> / {coreCounts.total} learned
-            <span aria-hidden="true"> · </span>
-            <span className="font-mono font-semibold t-accent"><AnimNum value={learnedPctRounded} suffix="%" /></span>
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => onOpenCasesWithStatus('all')}
-          className="text-xs font-semibold t-accent hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 min-h-[36px]"
-        >
-          <span>All 41 cases</span>
-          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
-      </header>
-
-      {/* Centerpiece Orbit Grid: 4D Core surrounded by Glass HUD Panels */}
-      <div className="home-orbit-grid">
-        {/* Centerpiece: 4D Tesseract Core (renders first on mobile) */}
-        <section
-          className="home-orbit-center home-core4d-wrap"
-          aria-label="4D F2L Core"
-        >
-          <div className="home-core4d-aura">
-            {flareToken > 0 && <div key={flareToken} className="home-core4d-flare" aria-hidden="true" />}
-            <Suspense
-              fallback={
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={openNextUpTarget}
-                  onKeyDown={ev => {
-                    if (ev.key === 'Enter' || ev.key === ' ') {
-                      ev.preventDefault();
-                      openNextUpTarget();
-                    }
-                  }}
-                  aria-label={`Open Next up: ${nextUp.title}`}
-                  className="home-core4d-stage cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--t-accent)]"
-                >
-                  <Core4DFallback statuses={coreStatuses} />
-                </div>
-              }
-            >
-              <Core4DScene
-                statuses={coreStatuses}
-                theme={state.theme}
-                colorMode={state.colorMode}
-                flareToken={flareToken}
-                onActivate={openNextUpTarget}
-                ariaLabel={`4D core showing ${coreCounts.learned} learned, ${coreCounts.learning} learning, ${coreCounts.notLearned} not learned. Tap to open Next up: ${nextUp.title}`}
-              />
-            </Suspense>
-          </div>
-
-          <div className="mt-1 flex flex-col items-center gap-1.5 text-center">
-            <span className="text-xs t-canvas-muted">
-              Tap core to open <span className="font-semibold t-text">{nextUp.title}</span>
-            </span>
-            <div className="flex items-center justify-center gap-3 text-[11px] t-canvas-muted tabular-nums">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{backgroundColor: 'var(--st-learned-line)'}}
-                  aria-hidden="true"
-                />
-                <span>{coreCounts.learned} learned</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="w-2 h-2 rounded-full shrink-0 home-core-dot-learning"
-                  style={{backgroundColor: 'var(--st-learning-line)'}}
-                  aria-hidden="true"
-                />
-                <span>{coreCounts.learning} learning</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="w-2 h-2 rounded-full shrink-0 opacity-45"
-                  style={{backgroundColor: 'var(--st-not-learned-line)'}}
-                  aria-hidden="true"
-                />
-                <span>{coreCounts.notLearned} new</span>
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* Left Flank: Next up + Quick actions */}
-        <div className="home-orbit-left">
-          <section
-            className="home-hud-panel p-4 sm:p-5 flex flex-col gap-3.5"
-            style={{'--hud-delay': '60ms'} as React.CSSProperties}
-            aria-label="Next up recommendation"
-          >
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-bold tracking-tight t-text">Next up</h2>
-              <span className="text-xs t-muted tabular-nums">{shortSlot(nextUp.slot)}</span>
-            </div>
-            <div className="space-y-1">
-              <div className="text-lg font-bold tracking-tight t-text font-mono leading-tight">
-                {nextUp.title}
-              </div>
-              <p className="text-xs t-muted leading-relaxed">{nextUp.reason}</p>
-            </div>
-            <button
-              type="button"
-              onClick={openNextUpTarget}
-              className="t-btn-primary min-h-[44px] px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap w-full sm:w-auto self-start"
-            >
-              {nextUp.kind === 'slow-drill' ? (
-                <>
-                  <InfinityIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Drill now</span>
-                </>
-              ) : (
-                <>
-                  <span>Open case</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                </>
-              )}
-            </button>
-          </section>
-
-          <section
-            className="home-hud-panel p-4 sm:p-5 flex flex-col gap-2.5"
-            style={{'--hud-delay': '120ms'} as React.CSSProperties}
-            aria-label="Quick actions"
-          >
-            <h2 className="text-sm font-bold tracking-tight t-text mb-0.5">Quick actions</h2>
-            <button
-              type="button"
-              onClick={() => (onReviewDue ? onReviewDue() : onNavigate('practice'))}
-              className="home-quick-btn w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2 min-w-0">
-                <RotateCcw className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
-                <span className="truncate">Review due</span>
-              </span>
-              <span className="t-muted font-mono tabular-nums shrink-0">
-                {dueSlotCount} due
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => (onContinueDrillQueue ? onContinueDrillQueue() : onNavigate('practice'))}
-              className="home-quick-btn w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2 min-w-0">
-                <ListChecks className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
-                <span className="truncate">Continue drill queue</span>
-              </span>
-              <span className="t-muted font-mono tabular-nums shrink-0">
-                {queueCount > 0 ? `${queueCount} queued` : 'Open'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => (onOpenPractice ? onOpenPractice() : onNavigate('practice'))}
-              className="home-quick-btn w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2 min-w-0">
-                <Play className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
-                <span className="truncate">Practice</span>
-              </span>
-              <ArrowRight className="w-3.5 h-3.5 t-muted shrink-0" aria-hidden="true" />
-            </button>
-          </section>
+    <div className="hv-shell max-w-5xl mx-auto pb-2">
+      {/* 1. Open Hero Section */}
+      <section className="hv-hero" aria-label="Master F2L">
+        <div className="min-w-0 flex flex-col justify-center">
+          <p className="hv-eyebrow">F2L Journey</p>
+          <h1 className="hv-title">Master F2L</h1>
+          <p className="hv-subtitle">
+            Learn all 41 cases and build faster, smoother solves.
+          </p>
         </div>
 
-        {/* Right Flank: Today + Drill bests */}
-        <div className="home-orbit-right">
-          <TodayHudPanel
-            today={todayActivity}
-            onSaveDailyGoal={goal => onSaveDailyGoal?.(goal)}
-            style={{'--hud-delay': '100ms'} as React.CSSProperties}
-          />
-          <DrillBestsPanel
-            summary={drillBests}
-            onDrillEntry={handleDrillBestEntry}
-            onOpenDrill={() => (onContinueDrillQueue ? onContinueDrillQueue() : onNavigate('practice'))}
-            style={{'--hud-delay': '160ms'} as React.CSSProperties}
-          />
-        </div>
-      </div>
+        <HeroOrbitCube theme={state.theme} colorMode={state.colorMode} />
+      </section>
 
-      {/* Quick Status Overview (Core 41 clickable breakdown + quiet Advanced tally) */}
-      <section
-        className="home-hud-panel p-5 sm:p-6 space-y-4"
-        style={{'--hud-delay': '200ms'} as React.CSSProperties}
-        aria-label="Quick status overview"
-      >
-        <div className="flex items-baseline justify-between gap-3">
-          <h1 className="text-base sm:text-lg font-bold tracking-tight t-text">Quick status</h1>
+      {/* 2. Overall Progress Glass Card */}
+      <section className="hv-glass-card p-4 sm:p-5 space-y-3" aria-label="Overall Progress">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[15px] sm:text-base font-bold tracking-tight t-text">
+            Overall Progress
+          </h2>
           <button
             type="button"
             onClick={() => onOpenCasesWithStatus('all')}
-            className="text-xs font-semibold t-accent hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[32px]"
+            className="inline-flex items-center gap-0.5 text-[13px] sm:text-sm font-semibold t-accent hover:underline cursor-pointer whitespace-nowrap min-h-[44px] -my-2.5 pl-2"
           >
-            All 41 cases
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{coreCounts.total} Cases</span>
+            <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="flex items-baseline gap-3">
+          <span className="text-[2rem] sm:text-[2.35rem] font-extrabold tracking-tight leading-none t-text tabular-nums">
+            <AnimNum value={learnedPctRounded} suffix="%" />
+          </span>
+          <span className="text-[13px] sm:text-sm font-medium t-muted tabular-nums">
+            {coreCounts.learned} / {coreCounts.total} cases
+          </span>
         </div>
 
         <div
-          className="h-2 rounded-full t-progress-track overflow-hidden flex"
-          role="img"
-          aria-label={`${coreCounts.learned} learned, ${coreCounts.learning} learning, ${coreCounts.notLearned} not learned out of 41`}
+          className="hv-progress-track"
+          role="progressbar"
+          aria-valuenow={learnedPctRounded}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${coreCounts.learned} of ${coreCounts.total} cases learned`}
         >
-          {learnedPct > 0 && (
-            <div
-              className="h-full transition-all duration-300"
-              style={{width: `${learnedPct}%`, backgroundColor: 'var(--st-learned-line)'}}
-            />
-          )}
-          {learningPct > 0 && (
-            <div
-              className="h-full transition-all duration-300"
-              style={{width: `${learningPct}%`, backgroundColor: 'var(--st-learning-line)'}}
-            />
-          )}
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => onOpenCasesWithStatus('Learned')}
-            className="t-well hover:opacity-90 transition-opacity p-3 text-left flex flex-col gap-1 cursor-pointer min-h-[68px]"
-          >
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{color: 'var(--st-learned)'}}>
-              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Learned
-            </span>
-            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none font-mono">
-              <AnimNum value={coreCounts.learned} />
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenCasesWithStatus('Learning')}
-            className="t-well hover:opacity-90 transition-opacity p-3 text-left flex flex-col gap-1 cursor-pointer min-h-[68px]"
-          >
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{color: 'var(--st-learning)'}}>
-              <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Learning
-            </span>
-            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none font-mono">
-              <AnimNum value={coreCounts.learning} />
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenCasesWithStatus('Not Learned')}
-            className="t-well hover:opacity-90 transition-opacity p-3 text-left flex flex-col gap-1 cursor-pointer min-h-[68px]"
-          >
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{color: 'var(--st-not-learned)'}}>
-              <CircleDashed className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              To Learn
-            </span>
-            <span className="text-xl sm:text-2xl font-bold t-text tabular-nums leading-none font-mono">
-              <AnimNum value={coreCounts.notLearned} />
-            </span>
-          </button>
-        </div>
-
-        <div className="pt-2.5 border-t t-divider flex items-center justify-between gap-3 text-xs">
-          <span className="t-muted tabular-nums">
-            Advanced cases · <span className="font-semibold t-text">{advancedLearned} learned</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => (onOpenAdvancedList ? onOpenAdvancedList() : onNavigate('cases'))}
-            className="font-semibold t-accent hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[32px]"
-          >
-            Browse advanced
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          <div
+            className="hv-progress-fill"
+            style={{width: `${progressBarWidth}%`}}
+          />
         </div>
       </section>
 
-      {/* Recently Viewed Cases (or Starter cases for first-time learners) */}
-      <section className="space-y-3" aria-label="Recently viewed cases">
-        <div className="flex items-baseline justify-between gap-3 px-0.5">
-          <h2 className="text-base sm:text-lg font-bold tracking-tight t-canvas-title inline-flex items-center gap-2">
-            <History className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
-            <span>{recentEntries.length > 0 ? 'Recently viewed' : 'Start with these cases'}</span>
+      {/* 3. 3-Column Status Stat Cards */}
+      <section
+        className="grid grid-cols-3 gap-2.5 sm:gap-3.5"
+        aria-label="Case learning status counts"
+      >
+        <button
+          type="button"
+          onClick={() => onOpenCasesWithStatus('Learned')}
+          className="hv-stat-card px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col gap-2 cursor-pointer min-h-[82px] min-w-0"
+        >
+          <span
+            className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium min-w-0"
+            style={{color: 'var(--st-learned)'}}
+          >
+            <StatusGlyph status="Learned" size="md" />
+            <span className="truncate">Learned</span>
+          </span>
+          <span className="text-[1.45rem] sm:text-[1.75rem] font-extrabold leading-none t-text tabular-nums">
+            <AnimNum value={coreCounts.learned} />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenCasesWithStatus('Learning')}
+          className="hv-stat-card px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col gap-2 cursor-pointer min-h-[82px] min-w-0"
+        >
+          <span
+            className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium min-w-0"
+            style={{color: 'var(--st-learning)'}}
+          >
+            <StatusGlyph status="Learning" size="md" />
+            <span className="truncate">Learning</span>
+          </span>
+          <span className="text-[1.45rem] sm:text-[1.75rem] font-extrabold leading-none t-text tabular-nums">
+            <AnimNum value={coreCounts.learning} />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenCasesWithStatus('Not Learned')}
+          className="hv-stat-card px-3 py-3 sm:px-4 sm:py-3.5 text-left flex flex-col gap-2 cursor-pointer min-h-[82px] min-w-0"
+        >
+          <span className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium t-muted min-w-0">
+            <StatusGlyph status="Not Learned" size="md" />
+            <span className="truncate">To Learn</span>
+          </span>
+          <span className="text-[1.45rem] sm:text-[1.75rem] font-extrabold leading-none t-text tabular-nums">
+            <AnimNum value={coreCounts.notLearned} />
+          </span>
+        </button>
+      </section>
+
+      {/* 4. Recommended Next Luminous Wave Card */}
+      <section
+        className="hv-next-card p-4 sm:p-6 cursor-pointer"
+        aria-label="Recommended Next"
+        onClick={openNextUpTarget}
+      >
+        <RecommendedWaveDecor />
+
+        <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-6">
+          <div className="min-w-0 flex-1 flex flex-col items-start">
+            <span className="inline-flex items-center gap-1.5 text-[13px] sm:text-sm font-semibold t-accent">
+              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Recommended Next</span>
+            </span>
+
+            <h2 className="mt-2 text-[1.6rem] sm:text-[2rem] font-extrabold tracking-tight leading-tight t-text">
+              {nextUp.title}
+            </h2>
+
+            <p className="mt-1 text-xs sm:text-sm t-muted leading-relaxed max-w-[34ch]">
+              {nextUp.reason}
+            </p>
+
+            <button
+              type="button"
+              onClick={ev => {
+                ev.stopPropagation();
+                openNextUpTarget();
+              }}
+              className="hv-next-cta mt-4 whitespace-nowrap"
+            >
+              <span>{nextUp.kind === 'slow-drill' && onDrillCase ? 'Drill now' : 'Open case'}</span>
+              <ArrowRight className="w-4 h-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="shrink-0 flex items-center justify-center pr-0.5 sm:pr-2">
+            {nextUpVisual.setup ? (
+              <CaseThumbnail
+                caseNo={nextUpVisual.caseKey}
+                label={nextUpVisual.label}
+                setup={nextUpVisual.setup}
+                slot={nextUp.slot}
+                crossColor={state.crossColor}
+                maskingMode={state.maskingMode}
+                focusSlots={nextUpVisual.focusSlots}
+                className="w-[104px] h-[104px] sm:w-[136px] sm:h-[136px] shrink-0 drop-shadow-[0_14px_26px_rgba(0,0,0,0.5)]"
+              />
+            ) : archiveStatus === 'loading' || archiveStatus === 'idle' ? (
+              <div className="w-[104px] h-[104px] sm:w-[136px] sm:h-[136px] t-well rounded-2xl" aria-hidden="true" />
+            ) : (
+              <span className="t-well w-[96px] h-[96px] sm:w-[120px] sm:h-[120px] rounded-2xl flex items-center justify-center t-accent">
+                <Layers className="w-10 h-10" aria-hidden="true" />
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Recent Cases Section */}
+      <section className="space-y-2.5 pt-0.5" aria-label="Recent Cases">
+        <div className="flex items-center justify-between gap-3 px-0.5">
+          <h2 className="inline-flex items-center gap-2 text-[15px] sm:text-base font-bold tracking-tight t-canvas-title">
+            <span
+              className="w-5 h-5 rounded-full inline-flex items-center justify-center border-[1.5px] t-accent"
+              style={{borderColor: 'currentColor'}}
+              aria-hidden="true"
+            >
+              <Clock className="w-3 h-3 stroke-[2.5]" />
+            </span>
+            <span>Recent Cases</span>
           </h2>
-          {recentEntries.length > 0 && (
-            <span className="text-xs t-canvas-muted tabular-nums">{recentEntries.length} recent</span>
-          )}
+
+          <button
+            type="button"
+            onClick={() => onOpenCasesWithStatus('all')}
+            className="inline-flex items-center gap-0.5 text-[13px] sm:text-sm font-semibold t-canvas-title opacity-90 hover:opacity-100 hover:underline cursor-pointer whitespace-nowrap min-h-[44px] -my-2.5 pl-2"
+          >
+            <span>View All</span>
+            <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </button>
         </div>
 
-        {recentEntries.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
-            {recentEntries.map(renderRecentCard)}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <p className="text-xs sm:text-sm t-canvas-muted px-0.5">
-              Cases you open will appear here so you can jump right back in.
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-              {STARTER_CASE_NOS.map(cNo => {
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          {visibleRecentEntries.length > 0
+            ? visibleRecentEntries.map(renderRecentCard)
+            : STARTER_CASE_NOS.map(cNo => {
                 const info = getCaseByNumber(cNo);
                 const status: LearnStatus = state.learnStatus[cNo] || 'Not Learned';
                 return (
@@ -567,31 +470,34 @@ export function HomePage({
                     type="button"
                     data-learn-status={status}
                     onClick={() => onOpenCase(cNo, 'Front Right')}
-                    className="t-card ll-card t-card-interactive min-w-0"
+                    className="hv-recent-card group"
                   >
-                    <div className="ll-card-top">
-                      <span className="ll-card-num t-text">F2L-{cNo}</span>
-                      <span className="text-[11px] font-semibold t-muted">FR</span>
+                    <div className="min-w-0 flex-1 pr-1">
+                      <div className="text-[14px] sm:text-[15px] font-bold tracking-tight t-text truncate">
+                        F2L-{cNo}
+                      </div>
+                      <div className="text-[11px] sm:text-xs t-muted truncate mt-0.5 leading-snug">
+                        {info.group}
+                      </div>
                     </div>
-                    <div className="ll-thumb-wrap">
+
+                    <div className="shrink-0 flex items-center gap-1.5">
                       <CaseThumbnail
                         caseNo={cNo}
                         setup={info.slots['Front Right'].setup}
                         slot="Front Right"
                         crossColor={state.crossColor}
                         maskingMode={state.maskingMode}
-                        className="w-16 h-16 sm:w-[72px] sm:h-[72px]"
+                        className="w-11 h-11 sm:w-12 sm:h-12 shrink-0"
                       />
-                    </div>
-                    <div className="ll-card-foot">
-                      <span className="ll-card-group t-muted">{info.group}</span>
+                      <span className="self-start pt-0.5 shrink-0" title={status}>
+                        <StatusGlyph status={status} size="sm" />
+                      </span>
                     </div>
                   </button>
                 );
               })}
-            </div>
-          </div>
-        )}
+        </div>
       </section>
     </div>
   );

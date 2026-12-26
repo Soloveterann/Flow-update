@@ -49,27 +49,15 @@ export type ThemeGroup = 'original' | 'new';
 
 export type ThemeId =
   | 'studio'
-  | 'pitch-obsidian'
-  | 'retro-os'
-  | 'violet-brutalist'
   | 'hardware'
   | 'crimson-velvet'
-  | 'pixel-cabin'
-  | 'arctic-cobalt'
-  | 'matcha-paper'
-  | 'solar-amber'
-  | 'sakura-ink'
-  | 'nordic-slate'
-  | 'comic-book'
-  | 'street-cartoon'
-  | 'y2k-chrome'
   | 'digital-nostalgia'
+  | 'pitch-obsidian'
   | 'rpg-quest'
-  | 'japanese-editorial'
-  | 'sketchbook'
-  | 'blueprint-studio'
-  | 'industrial'
-  | 'risograph';
+  | 'sakura-ink'
+  | 'brick-studio';
+
+export type CubeStyle = 'realistic' | 'flat';
 
 export interface SlotAlgorithmData {
   algorithm: string;
@@ -125,6 +113,7 @@ export interface ThemeDefinition {
   tagline: string;
   group: ThemeGroup;
   defaultMode: ColorMode;
+  lockedMode?: ColorMode;
   palettes: Record<ColorMode, ThemePalette>;
 }
 
@@ -271,6 +260,7 @@ export interface AppState {
   glassLevel: number;
   crossColor: CrossColor;
   maskingMode: MaskingMode;
+  cubeStyle?: CubeStyle;
   schemaVersion?: number;
   operatingMode?: OperatingMode;
   algMeta?: Record<string, AlgUserMeta>;

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {Moon, Palette, Settings, Sun} from 'lucide-react';
-import {getGlassLabel, getThemeDefinition, isSolidTheme} from '../data/themes';
+import {getThemeDefinition} from '../data/themes';
 import {F2L_THEME_SHEET_EVENT, useF2LPWA} from '../hooks/usePwa';
 import type {ColorMode, PageId, ThemeId} from '../types';
 import {BrandLogo} from './BrandLogo';
@@ -61,12 +61,10 @@ export interface HeaderProps {
   currentPage: PageId;
   theme: ThemeId;
   colorMode: ColorMode;
-  glassLevel: number;
   onNavigate: (page: PageId) => void;
   onSelectTheme: (theme: ThemeId) => void;
   onSelectColorMode: (mode: ColorMode) => void;
   onToggleColorMode: () => void;
-  onChangeGlassLevel: (level: number) => void;
   onOpenShortcuts?: () => void;
 }
 
@@ -74,21 +72,16 @@ export function Header({
   currentPage,
   theme,
   colorMode,
-  glassLevel: rawGlassLevel,
   onNavigate,
   onSelectTheme,
   onSelectColorMode,
   onToggleColorMode,
-  onChangeGlassLevel,
 }: HeaderProps) {
   const activeTab = currentPage === 'guide' ? 'cases' : currentPage;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuWrapRef = useRef<HTMLDivElement | null>(null);
 
   const themeDef = getThemeDefinition(theme);
-  const palette = themeDef.palettes[colorMode];
-  const glassLevel = isSolidTheme(theme) ? 0 : rawGlassLevel;
-  const glassLabel = getGlassLabel(glassLevel);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -145,15 +138,15 @@ export function Header({
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onToggleColorMode}
             aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={colorMode === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
-            className="t-btn-secondary w-10 h-10 min-w-[44px] min-h-[44px] inline-flex items-center justify-center shrink-0 cursor-pointer"
+            className="hdr-icon-btn w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center shrink-0 cursor-pointer"
           >
-            {colorMode === 'dark' ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
+            {colorMode === 'dark' ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
           </button>
 
           <div className="relative" ref={menuWrapRef}>
@@ -169,16 +162,11 @@ export function Header({
               }}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
-              aria-label={`Theme: ${themeDef.name} (${colorMode}, ${glassLabel}). Switch visual theme`}
+              aria-label={`Theme: ${themeDef.name} (${colorMode}). Switch visual theme`}
               title={`Theme: ${themeDef.name}`}
-              className="t-btn-secondary inline-flex items-center gap-1.5 px-2.5 h-10 min-w-[44px] min-h-[44px] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+              className="hdr-theme-btn inline-flex items-center justify-center gap-1.5 w-11 lg:w-auto lg:px-3 h-11 min-w-[44px] min-h-[44px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span
-                className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
-                style={{backgroundColor: palette.accent}}
-                aria-hidden="true"
-              />
-              <Palette className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
+              <Palette className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
               <span className="hidden lg:inline max-w-[100px] truncate">{themeDef.name}</span>
             </button>
 
@@ -186,10 +174,8 @@ export function Header({
               <DesktopThemeMenu
                 theme={theme}
                 colorMode={colorMode}
-                glassLevel={rawGlassLevel}
                 onSelectTheme={onSelectTheme}
                 onSelectColorMode={onSelectColorMode}
-                onChangeGlassLevel={onChangeGlassLevel}
                 onClose={() => setMenuOpen(false)}
               />
             )}
@@ -203,11 +189,11 @@ export function Header({
             aria-label="Settings"
             aria-current={currentPage === 'settings' ? 'page' : undefined}
             title="Settings"
-            className={`inline-flex items-center justify-center w-10 h-10 min-w-[44px] min-h-[44px] shrink-0 cursor-pointer ${
-              currentPage === 'settings' ? 't-btn-primary' : 't-btn-secondary'
+            className={`inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 cursor-pointer ${
+              currentPage === 'settings' ? 't-btn-primary' : 'hdr-icon-btn'
             }`}
           >
-            <Settings className="w-4 h-4" aria-hidden="true" />
+            <Settings className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>
         </div>
       </div>

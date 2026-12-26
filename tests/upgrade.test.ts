@@ -1,6 +1,12 @@
 import {describe, expect, it} from 'vitest';
 import {buildBackupPayload, parseBackupJson} from '../src/domain/backup';
-import {SORTED_THEMES, THEMES} from '../src/data/themes';
+import {
+  SORTED_THEMES,
+  THEMES,
+  getLockedColorMode,
+  resolveEffectiveColorMode,
+  resolveThemeAndMode,
+} from '../src/data/themes';
 import {countMoveMetrics, countMoves, tokenizeMoves} from '../src/domain/cube';
 import {
   checkLiveMovesSolveF2L,
@@ -52,11 +58,55 @@ describe('countMoves (simple move count)', () => {
 });
 
 describe('unified themes, compact layout persistence, and full reset', () => {
-  it('exposes all 22 themes in one alphabetically sorted list', () => {
+  it('exposes the 8 curated themes in order and keeps SORTED_THEMES alphabetical', () => {
+    expect(THEMES.map(t => t.id)).toEqual([
+      'studio',
+      'hardware',
+      'crimson-velvet',
+      'digital-nostalgia',
+      'pitch-obsidian',
+      'rpg-quest',
+      'sakura-ink',
+      'brick-studio',
+    ]);
     expect(SORTED_THEMES.length).toBe(THEMES.length);
     const names = SORTED_THEMES.map(t => t.name);
     const sorted = [...names].sort((a, b) => a.localeCompare(b));
     expect(names).toEqual(sorted);
+  });
+
+  it('falls back cleanly to Studio dark mode for removed or unknown theme IDs', () => {
+    expect(resolveThemeAndMode('comic-book', 'light')).toEqual({
+      theme: 'studio',
+      colorMode: 'dark',
+    });
+    expect(resolveThemeAndMode('pixel-cabin', 'light')).toEqual({
+      theme: 'studio',
+      colorMode: 'dark',
+    });
+    expect(resolveThemeAndMode('unknown-theme', 'light')).toEqual({
+      theme: 'studio',
+      colorMode: 'dark',
+    });
+    const normalized = normalizeState({theme: 'retro-os', colorMode: 'light'});
+    expect(normalized.theme).toBe('studio');
+    expect(normalized.colorMode).toBe('dark');
+  });
+
+  it('allows both light and dark modes on every theme and defaults cubeStyle to realistic', () => {
+    for (const item of THEMES) {
+      expect(getLockedColorMode(item.id)).toBeNull();
+      expect(resolveEffectiveColorMode(item.id, 'light')).toBe('light');
+      expect(resolveEffectiveColorMode(item.id, 'dark')).toBe('dark');
+      expect(resolveThemeAndMode(item.id, 'light')).toEqual({theme: item.id, colorMode: 'light'});
+      expect(resolveThemeAndMode(item.id, 'dark')).toEqual({theme: item.id, colorMode: 'dark'});
+    }
+    expect(normalizeState({theme: 'digital-nostalgia', colorMode: 'dark'}).colorMode).toBe('dark');
+    expect(normalizeState({theme: 'rpg-quest', colorMode: 'light'}).colorMode).toBe('light');
+    expect(normalizeState({theme: 'brick-studio', colorMode: 'dark'}).theme).toBe('brick-studio');
+    expect(getDefaultState().cubeStyle).toBe('realistic');
+    expect(normalizeState({}).cubeStyle).toBe('realistic');
+    expect(normalizeState({cubeStyle: 'flat'}).cubeStyle).toBe('flat');
   });
 
   it('persists compactLayout inside normalized viewState and resets it on default state', () => {
