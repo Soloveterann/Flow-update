@@ -11,6 +11,7 @@ import type {
   SlotName,
 } from '../types';
 import {clampDailyGoal, DEFAULT_DAILY_GOAL} from './activity';
+import {sanitizeDrillBestSpeeds} from './drill';
 import {getDefaultRecognitionStats, normalizeRecognitionStats} from './flashcard';
 import {normalizeSrsMap} from './srs';
 
@@ -127,6 +128,7 @@ export function getDefaultState(): AppState {
     crossColor: 'white',
     maskingMode: 'dim-ll',
     recentCases: [],
+    drillBestSpeeds: {},
   };
 }
 
@@ -388,6 +390,7 @@ export function normalizeState(raw: unknown): AppState {
     crossColor: (input.crossColor as AppState['crossColor']) || 'white',
     maskingMode: (input.maskingMode as AppState['maskingMode']) || 'dim-ll',
     recentCases: sanitizeRecentCases(input.recentCases),
+    drillBestSpeeds: sanitizeDrillBestSpeeds(input.drillBestSpeeds),
   };
 }
 

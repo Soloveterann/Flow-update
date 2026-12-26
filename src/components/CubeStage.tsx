@@ -34,6 +34,7 @@ export interface CubeStageProps {
   jumpRequest?: StageJumpRequest | null;
   togglePlayRequest?: number;
   speed: number;
+  speedUnit?: 'multiplier' | 'mps';
   heightClass?: string;
   onSelectSlot?: (slot: SlotName) => void;
   slotBadges?: Partial<Record<SlotName, SlotBadgeInfo>>;
@@ -87,6 +88,7 @@ export function CubeStage({
   jumpRequest,
   togglePlayRequest,
   speed,
+  speedUnit,
   heightClass = 'cd-stage-height',
   onSelectSlot,
   slotBadges,
@@ -213,6 +215,7 @@ export function CubeStage({
     jumpRequest,
     togglePlayRequest,
     speed,
+    speedUnit,
     enableKeyboardMoves,
     disableSpacePlay,
     resetCameraSignal,

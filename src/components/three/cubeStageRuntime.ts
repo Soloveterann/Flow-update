@@ -276,11 +276,12 @@ export function mountCubeStageRuntime({
     const nowMs = performance.now();
     let anim = animRef.current;
     let remainingOvershoot = 0;
-    // Allow chained turns to carry exact wall-clock overshoot and render already rotating on frame 1
+    // Allow chained turns to carry exact wall-clock overshoot without stealing duration at high speeds
     let safety = 0;
-    while (anim && safety < 4) {
+    const maxChainedTurns = 4;
+    while (anim && safety < maxChainedTurns) {
       safety += 1;
-      if (anim.startTs === undefined && remainingOvershoot > 0) {
+      if (anim.startTs === undefined) {
         anim.startTs = nowMs - remainingOvershoot;
       }
       const step = stepTurnAnimation(anim, safety === 1 ? dt * 1000 : 0, nowMs);
@@ -294,9 +295,17 @@ export function mountCubeStageRuntime({
         anim = nextAnim;
         if (nextAnim) {
           activeMotion = true;
-          // Ensure a chained move is visibly rotated on the very first frame its highlight appears
-          if (remainingOvershoot < 8) {
-            nextAnim.startTs = nowMs - Math.min(nextAnim.durationMs * 0.12, 12);
+          // If we hit the per-frame safety cap, reset backlog so cube angle & highlight stay locked cleanly
+          if (safety >= maxChainedTurns) {
+            nextAnim.startTs = nowMs;
+            const kick = stepTurnAnimation(nextAnim, 0, nowMs);
+            model.turnPivot.rotation[nextAnim.axis] = kick.rotationRad;
+            nextAnim.onProgress?.(nextAnim.token, kick.linearProgress);
+            break;
+          }
+          // Start the next turn immediately on this frame using exact carried overshoot
+          if (remainingOvershoot < nextAnim.durationMs) {
+            nextAnim.startTs = nowMs - remainingOvershoot;
             const kick = stepTurnAnimation(nextAnim, 0, nowMs);
             model.turnPivot.rotation[nextAnim.axis] = kick.rotationRad;
             nextAnim.onProgress?.(nextAnim.token, kick.linearProgress);

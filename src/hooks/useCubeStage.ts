@@ -25,7 +25,7 @@ import {
   mountCubeStageRuntime,
   type TurnAnimState,
 } from '../components/three/cubeStageRuntime';
-import {getDrillTokenDurationMs} from '../domain/drill';
+import {getDrillTokenDurationMs, getMultiplierTokenDurationMs} from '../domain/drill';
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -47,6 +47,8 @@ export interface UseCubeStageOptions {
   jumpRequest?: StageJumpRequest | null;
   togglePlayRequest?: number;
   speed: number;
+  /** 'mps' treats speed as moves per second (0.5–10); 'multiplier' preserves viewer scaling (default). */
+  speedUnit?: 'multiplier' | 'mps';
   enableKeyboardMoves: boolean;
   disableSpacePlay: boolean;
   resetCameraSignal?: string | number;
@@ -78,6 +80,7 @@ export function useCubeStage({
   jumpRequest,
   togglePlayRequest,
   speed,
+  speedUnit = 'multiplier',
   enableKeyboardMoves,
   disableSpacePlay,
   resetCameraSignal,
@@ -108,6 +111,7 @@ export function useCubeStage({
   const focusSlotsRef = useRef(focusSlots);
   const focusSlotsKey = focusSlots ? focusSlots.join('|') : '';
   const speedRef = useRef(speed);
+  const speedUnitRef = useRef(speedUnit);
   const wideRef = useRef(wideMoves);
   const disableSpaceRef = useRef(disableSpacePlay);
   const onIndexChangeRef = useRef(onIndexChange);
@@ -130,6 +134,7 @@ export function useCubeStage({
   learnStatusRef.current = learnStatus;
   focusSlotsRef.current = focusSlots;
   speedRef.current = speed;
+  speedUnitRef.current = speedUnit;
   wideRef.current = wideMoves;
   disableSpaceRef.current = disableSpacePlay;
   onIndexChangeRef.current = onIndexChange;
@@ -232,7 +237,11 @@ export function useCubeStage({
       if (parsed.layers.includes(coord)) model.turnPivot.attach(cubie.group);
     }
     const deg = reverse ? -parsed.degrees : parsed.degrees;
-    const durationMs = durationOverride ?? getDrillTokenDurationMs(token, speedRef.current);
+    const durationMs =
+      durationOverride ??
+      (speedUnitRef.current === 'mps'
+        ? getDrillTokenDurationMs(token, speedRef.current)
+        : getMultiplierTokenDurationMs(token, speedRef.current));
     animRef.current = {
       token,
       axis: parsed.axis,

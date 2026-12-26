@@ -48,6 +48,7 @@ export function BackupAboutSection({
     k => state.practice.mastered[k] && SLOTS.some(s => k.endsWith(`|${s}`)),
   ).length;
   const srsTracked = Object.keys(state.srs || {}).length;
+  const drillBestCount = Object.keys(state.drillBestSpeeds || {}).length;
 
   const handleExport = () => {
     try {
@@ -72,7 +73,7 @@ export function BackupAboutSection({
       onConfirmDialog({
         kind: 'confirm',
         title: 'Restore backup progress?',
-        message: `This will replace your current browser data with ${parsed.summary.casesLearned}/41 core learned, ${parsed.summary.advancedCasesLearned} advanced learned, ${parsed.summary.slotsMastered} mastered slot angles, ${parsed.summary.historyCount} graded reps, and ${parsed.summary.lessonsCompleted} completed lessons.`,
+        message: `This will replace your current browser data with ${parsed.summary.casesLearned}/41 core learned, ${parsed.summary.advancedCasesLearned} advanced learned, ${parsed.summary.slotsMastered} mastered slot angles, ${parsed.summary.historyCount} graded reps, ${parsed.summary.lessonsCompleted} completed lessons, and ${parsed.summary.drillBestSpeedCount} drill best speeds.`,
         confirmLabel: 'Restore Backup',
         tone: 'default',
         onConfirm: () => {
@@ -95,7 +96,7 @@ export function BackupAboutSection({
           </p>
         </div>
 
-        <div className="t-well p-3.5 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+        <div className="t-well p-3.5 grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
           <div>
             <div className="font-mono font-bold text-sm t-text tabular-nums">{learnedCount}/41</div>
             <div className="t-muted">Core learned</div>
@@ -115,6 +116,10 @@ export function BackupAboutSection({
           <div>
             <div className="font-mono font-bold text-sm t-text tabular-nums">{srsTracked}</div>
             <div className="t-muted">Tracked angles</div>
+          </div>
+          <div>
+            <div className="font-mono font-bold text-sm t-text tabular-nums">{drillBestCount}</div>
+            <div className="t-muted">Drill bests</div>
           </div>
         </div>
 

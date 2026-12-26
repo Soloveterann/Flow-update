@@ -15,12 +15,20 @@ export const DRILL_MAX_REPS = MAX_DRILL_CYCLE_REPS;
 export const DRILL_CYCLE_PRESET_MULTIPLES = [2, 3, 5] as const;
 
 export const DRILL_BASE_MOVE_MS = 580;
-export const DRILL_MIN_MOVE_MS = 110;
+export const DRILL_MPS_BASE_MS = 1000;
+export const DRILL_MIN_MOVE_MS = 100;
 
-export const DRILL_SPEED_MIN = 0.25;
-export const DRILL_SPEED_MAX = 2.5;
-export const DRILL_SPEED_STEP = 0.25;
-export const DRILL_DEFAULT_SPEED = 1;
+export const DRILL_SPEED_MIN = 0.5;
+export const DRILL_SPEED_MAX = 10;
+export const DRILL_SPEED_STEP = 0.5;
+export const DRILL_DEFAULT_SPEED = 2;
+
+export const DRILL_PUSH_LIMIT_STEP_RATIO = 0.1;
+export const DRILL_COUNTDOWN_SECONDS = 3;
+export const DRILL_AUTO_NEXT_BEAT_MS = 650;
+
+export const VIEWER_SPEED_MIN = 0.25;
+export const VIEWER_SPEED_MAX = 2.5;
 
 export type DrillStartState = 'solved' | 'case';
 
@@ -248,25 +256,56 @@ export function resolveDrillTargetReps(requestedReps: number | null, cycleReps: 
   return roundUpToCycleMultiple(requestedReps, safeCycle);
 }
 
+/** Clamps a drill speed in moves per second to [0.5, 10], rounded to 0.1 MPS. */
+export function clampDrillMps(raw: number): number {
+  if (!Number.isFinite(raw)) return DRILL_DEFAULT_SPEED;
+  const clamped = Math.max(DRILL_SPEED_MIN, Math.min(DRILL_SPEED_MAX, raw));
+  return Math.round(clamped * 10) / 10;
+}
+
 /**
- * Shared duration per cube turn in milliseconds at the chosen playback speed.
- * Used by both the 3D CubeStage animation loop and the hidden-cube fallback so
- * continuous playback matches identically in every view.
+ * Raises speed by 10% after a clean set or lowers it by 10% after an unclean set,
+ * rounded to 0.1 MPS and clamped to [0.5, 10].
  */
-export function getDrillMoveDurationMs(speed: number): number {
-  const clamped = Math.max(DRILL_SPEED_MIN, Math.min(DRILL_SPEED_MAX, speed));
-  return Math.max(DRILL_MIN_MOVE_MS, Math.round(DRILL_BASE_MOVE_MS / clamped));
+export function adjustDrillSpeedPercent(speed: number, clean: boolean): number {
+  const safe = clampDrillMps(speed);
+  const factor = clean ? 1 + DRILL_PUSH_LIMIT_STEP_RATIO : 1 - DRILL_PUSH_LIMIT_STEP_RATIO;
+  return clampDrillMps(safe * factor);
+}
+
+/**
+ * Duration per quarter-turn in milliseconds for a drill speed in moves per second (MPS).
+ * 0.5 MPS = 2000 ms, 1 MPS = 1000 ms, 10 MPS = 100 ms (matches `DRILL_MIN_MOVE_MS`).
+ */
+export function getDrillMoveDurationMs(mps: number): number {
+  const safe = Number.isFinite(mps) ? Math.max(DRILL_SPEED_MIN, Math.min(DRILL_SPEED_MAX, mps)) : DRILL_DEFAULT_SPEED;
+  return Math.max(DRILL_MIN_MOVE_MS, Math.round(DRILL_MPS_BASE_MS / safe));
 }
 
 /** Multiplier applied to 180° half-turns so constant-speed rotation stays visually readable. */
 export const DRILL_HALF_TURN_FACTOR = 1.45;
 
 /**
- * Returns the exact duration in milliseconds for a single move token at `speed`,
+ * Returns the exact duration in milliseconds for a single move token at `mps`,
  * scaling 180° half-turns proportionally so quarter- and half-turns move at a consistent feel.
  */
-export function getDrillTokenDurationMs(token: string, speed: number): number {
-  const base = getDrillMoveDurationMs(speed);
+export function getDrillTokenDurationMs(token: string, mps: number): number {
+  const base = getDrillMoveDurationMs(mps);
+  const isHalfTurn = /2'?$/.test(token.trim());
+  return isHalfTurn ? Math.round(base * DRILL_HALF_TURN_FACTOR) : base;
+}
+
+/** Duration per quarter-turn for multiplier-based viewers (Case Detail & Notation Guide). */
+export function getMultiplierMoveDurationMs(multiplier: number): number {
+  const safe = Number.isFinite(multiplier)
+    ? Math.max(VIEWER_SPEED_MIN, Math.min(VIEWER_SPEED_MAX, multiplier))
+    : 1;
+  return Math.max(DRILL_MIN_MOVE_MS, Math.round(DRILL_BASE_MOVE_MS / safe));
+}
+
+/** Token duration for multiplier-based viewers (Case Detail & Notation Guide). */
+export function getMultiplierTokenDurationMs(token: string, multiplier: number): number {
+  const base = getMultiplierMoveDurationMs(multiplier);
   const isHalfTurn = /2'?$/.test(token.trim());
   return isHalfTurn ? Math.round(base * DRILL_HALF_TURN_FACTOR) : base;
 }
@@ -355,7 +394,43 @@ export function playDrillTick(isRepStart: boolean): void {
   }
 }
 
-/** Formats playback speed cleanly for display (e.g. "1×", "1.5×"). */
+/** Formats drill speed cleanly in moves per second (e.g. "2 MPS", "4.5 MPS", "10 MPS"). */
 export function formatDrillSpeed(speed: number): string {
-  return `${speed.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')}×`;
+  const rounded = clampDrillMps(speed);
+  return `${rounded.toFixed(1).replace(/\.0$/, '')} MPS`;
+}
+
+/** Sanitizes a persisted map of exact algorithm string -> fastest clean speed (MPS). */
+export function sanitizeDrillBestSpeeds(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, number> = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    const algKey = key.trim();
+    if (!algKey || typeof val !== 'number' || !Number.isFinite(val) || val <= 0) continue;
+    result[algKey] = clampDrillMps(val);
+  }
+  return result;
+}
+
+/** Updates a best-speed map only when the new clean speed beats the existing record. */
+export function applyDrillBestSpeed(
+  prev: Record<string, number> | undefined,
+  alg: string,
+  mps: number,
+): {next: Record<string, number>; isNewBest: boolean; bestMps: number} {
+  const algKey = alg.trim();
+  const safeSpeed = clampDrillMps(mps);
+  const currentMap = prev ?? {};
+  if (!algKey) {
+    return {next: currentMap, isNewBest: false, bestMps: safeSpeed};
+  }
+  const existing = currentMap[algKey];
+  if (typeof existing === 'number' && Number.isFinite(existing) && existing >= safeSpeed) {
+    return {next: currentMap, isNewBest: false, bestMps: existing};
+  }
+  return {
+    next: {...currentMap, [algKey]: safeSpeed},
+    isNewBest: true,
+    bestMps: safeSpeed,
+  };
 }

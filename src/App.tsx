@@ -94,6 +94,7 @@ export function App() {
     setInspectionEnabled,
     updatePracticePrefs,
     recordPracticeAttempt,
+    recordDrillBestSpeed,
     importBackupState,
   } = useAppState();
 
@@ -683,6 +684,7 @@ export function App() {
               onChangeInspectionEnabled={setInspectionEnabled}
               onUpdatePracticePrefs={updatePracticePrefs}
               onRecordAttempt={recordPracticeAttempt}
+              onRecordDrillBestSpeed={recordDrillBestSpeed}
               onCopyText={handleCopyText}
               onToast={showToast}
             />

@@ -43,6 +43,7 @@ export interface PracticePageProps {
     durationMs: number | null;
     revealed: boolean;
   }) => void;
+  onRecordDrillBestSpeed: (alg: string, mps: number) => void;
   onCopyText: (text: string) => void;
   onToast: (text: string, tone?: 'neutral' | 'success' | 'error') => void;
 }
@@ -77,6 +78,7 @@ export function PracticePage({
   onChangeInspectionEnabled,
   onUpdatePracticePrefs,
   onRecordAttempt,
+  onRecordDrillBestSpeed,
   onCopyText,
   onToast,
 }: PracticePageProps) {
@@ -423,6 +425,7 @@ export function PracticePage({
       onUpdatePracticePrefs={handleUpdatePracticePrefs}
       onToggleRandomAuf={handleToggleRandomAuf}
       onToggleBlindRecall={handleToggleBlindRecall}
+      onRecordDrillBestSpeed={onRecordDrillBestSpeed}
       onCopyText={onCopyText}
       cardSerial={cardSerial}
     />

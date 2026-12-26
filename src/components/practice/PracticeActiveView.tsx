@@ -49,8 +49,11 @@ import type {
   SlotName,
 } from '../../types';
 import {
+  adjustDrillSpeedPercent,
   buildDrillBaseSequence,
   calculateCrossF2LCycle,
+  DRILL_AUTO_NEXT_BEAT_MS,
+  DRILL_COUNTDOWN_SECONDS,
   DRILL_DEFAULT_SPEED,
   getDrillTokenDurationMs,
   playDrillTick,
@@ -205,6 +208,7 @@ export interface PracticeActiveViewProps {
   ) => void;
   onToggleRandomAuf: (enabled: boolean) => void;
   onToggleBlindRecall: (enabled: boolean) => void;
+  onRecordDrillBestSpeed: (alg: string, mps: number) => void;
   onCopyText: (text: string) => void;
   cardSerial: number;
 }
@@ -238,6 +242,7 @@ export function PracticeActiveView({
   onUpdatePracticePrefs,
   onToggleRandomAuf,
   onToggleBlindRecall,
+  onRecordDrillBestSpeed,
   onCopyText,
   cardSerial,
 }: PracticeActiveViewProps) {
@@ -252,6 +257,7 @@ export function PracticeActiveView({
   const [selectedDrillAlg, setSelectedDrillAlg] = useState<string | null>(null);
   const [drillLoopSets, setDrillLoopSets] = useState(false);
   const [drillTickSound, setDrillTickSound] = useState(false);
+  const [drillPushMyLimit, setDrillPushMyLimit] = useState(false);
   const [drillPlaying, setDrillPlaying] = useState(false);
   const [drillAutoPlay, setDrillAutoPlay] = useState(false);
   const [drillSpeed, setDrillSpeed] = useState(DRILL_DEFAULT_SPEED);
@@ -262,6 +268,10 @@ export function PracticeActiveView({
   const [drillSeqId, setDrillSeqId] = useState(0);
   const [drillTogglePlayReq, setDrillTogglePlayReq] = useState(0);
   const [drillStageUnavailable, setDrillStageUnavailable] = useState(false);
+  const [drillCountdownLeft, setDrillCountdownLeft] = useState<number | null>(null);
+  const [drillAwaitingClean, setDrillAwaitingClean] = useState(false);
+  const [drillAutoNextPending, setDrillAutoNextPending] = useState(false);
+  const [drillNewBestFlash, setDrillNewBestFlash] = useState(false);
   const drillPanelRef = useRef<PracticeDrillPanelHandle | null>(null);
   const drillSpeedRef = useRef(DRILL_DEFAULT_SPEED);
   const drillDisplayIndexRef = useRef(0);
@@ -270,11 +280,18 @@ export function PracticeActiveView({
   const drillSetCompleteRef = useRef(false);
   const drillTickSoundRef = useRef(false);
   const drillLoopSetsRef = useRef(false);
+  const drillPushMyLimitRef = useRef(false);
+  const drillCountdownDoneAlgRef = useRef<string | null>(null);
+  const drillCountdownTimerRef = useRef<number | null>(null);
+  const drillAutoNextTimerRef = useRef<number | null>(null);
+  const drillNewBestTimerRef = useRef<number | null>(null);
+  const drillFallbackNextTsRef = useRef<number | null>(null);
   drillSpeedRef.current = drillSpeed;
   drillDisplayIndexRef.current = drillDisplayIndex;
   drillSetCompleteRef.current = drillSetComplete;
   drillTickSoundRef.current = drillTickSound;
   drillLoopSetsRef.current = drillLoopSets;
+  drillPushMyLimitRef.current = drillPushMyLimit;
   const metronome = useMetronome();
   const [fullScramble, setFullScramble] = useState<string>(() =>
     generateFullWcaScramble(metronome.prefs.scrambleLength),
@@ -611,7 +628,9 @@ export function PracticeActiveView({
             : origin === 'Alt'
               ? 'Alternate alg'
               : 'Default alg';
-      options.push({alg, origin, isFavorite, isPreferred, sourceLabel});
+      const bestVal = state.drillBestSpeeds?.[alg];
+      const bestMps = typeof bestVal === 'number' && Number.isFinite(bestVal) ? bestVal : null;
+      options.push({alg, origin, isFavorite, isPreferred, sourceLabel, bestMps});
     };
 
     defaultCandidates.forEach(a => pushAlg(a, 'Default'));
@@ -630,7 +649,7 @@ export function PracticeActiveView({
       return originRank[a.origin] - originRank[b.origin];
     });
     return options;
-  }, [item, archive, state.preferred, state.custom, state.algMeta, baseAlg]);
+  }, [item, archive, state.preferred, state.custom, state.algMeta, state.drillBestSpeeds, baseAlg]);
 
   const activeDrillOption = useMemo<DrillAlgOption | null>(() => {
     if (selectedDrillAlg) {
@@ -669,36 +688,126 @@ export function PracticeActiveView({
       ? (drillDisplayIndex - 1) % drillCycle.moves.length
       : -1;
 
+  const clearDrillPendingTimers = useCallback(() => {
+    if (drillCountdownTimerRef.current !== null) {
+      window.clearTimeout(drillCountdownTimerRef.current);
+      drillCountdownTimerRef.current = null;
+    }
+    if (drillAutoNextTimerRef.current !== null) {
+      window.clearTimeout(drillAutoNextTimerRef.current);
+      drillAutoNextTimerRef.current = null;
+    }
+    setDrillCountdownLeft(null);
+    setDrillAutoNextPending(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (drillCountdownTimerRef.current !== null) window.clearTimeout(drillCountdownTimerRef.current);
+      if (drillAutoNextTimerRef.current !== null) window.clearTimeout(drillAutoNextTimerRef.current);
+      if (drillNewBestTimerRef.current !== null) window.clearTimeout(drillNewBestTimerRef.current);
+    };
+  }, []);
+
   // Reset drill state whenever the active drilled algorithm changes
   useEffect(() => {
+    clearDrillPendingTimers();
+    drillCountdownDoneAlgRef.current = null;
+    drillFallbackNextTsRef.current = null;
+    setDrillAwaitingClean(false);
+    setDrillNewBestFlash(false);
     setDrillPlaying(false);
     setDrillAutoPlay(false);
     setDrillSetComplete(false);
     setDrillDisplayIndex(0);
     setDrillCompletedSets(0);
     setDrillSeqId(prev => prev + 1);
-  }, [activeDrillAlg]);
+  }, [activeDrillAlg, clearDrillPendingTimers]);
 
-  const handleDrillSelectAlg = useCallback((nextAlg: string) => {
-    setSelectedDrillAlg(nextAlg);
-    setDrillPlaying(false);
-    setDrillAutoPlay(false);
-    setDrillSetComplete(false);
-    setDrillDisplayIndex(0);
-    setDrillSeqId(prev => prev + 1);
-  }, []);
+  const activeDrillBestMps = useMemo(() => {
+    const val = state.drillBestSpeeds?.[activeDrillAlg.trim()];
+    return typeof val === 'number' && Number.isFinite(val) ? val : null;
+  }, [state.drillBestSpeeds, activeDrillAlg]);
+
+  const startDrillPlaybackNow = useCallback(
+    (restartSequence: boolean) => {
+      drillFallbackNextTsRef.current = null;
+      if (restartSequence) {
+        drillSetCompleteRef.current = false;
+        setDrillSetComplete(false);
+        setDrillDisplayIndex(0);
+        drillDisplayIndexRef.current = 0;
+        drillPanelRef.current?.syncDisplayIndex(0, false);
+        if (useCubeStageClock) {
+          setDrillAutoPlay(true);
+          setDrillSeqId(prev => prev + 1);
+        } else {
+          setDrillPlaying(true);
+        }
+        return;
+      }
+      if (useCubeStageClock) {
+        setDrillTogglePlayReq(prev => prev + 1);
+      } else {
+        setDrillPlaying(prev => !prev);
+      }
+    },
+    [useCubeStageClock],
+  );
+
+  const startFirstSetCountdown = useCallback(() => {
+    clearDrillPendingTimers();
+    setDrillAwaitingClean(false);
+    let remaining = DRILL_COUNTDOWN_SECONDS;
+    setDrillCountdownLeft(remaining);
+    if (drillTickSoundRef.current) playDrillTick(false);
+
+    const tick = () => {
+      remaining -= 1;
+      if (remaining > 0) {
+        setDrillCountdownLeft(remaining);
+        if (drillTickSoundRef.current) playDrillTick(false);
+        drillCountdownTimerRef.current = window.setTimeout(tick, 1000);
+      } else {
+        drillCountdownTimerRef.current = null;
+        drillCountdownDoneAlgRef.current = activeDrillAlg.trim();
+        setDrillCountdownLeft(null);
+        if (drillTickSoundRef.current) playDrillTick(true);
+        startDrillPlaybackNow(false);
+      }
+    };
+    drillCountdownTimerRef.current = window.setTimeout(tick, 1000);
+  }, [activeDrillAlg, clearDrillPendingTimers, startDrillPlaybackNow]);
+
+  const handleDrillSelectAlg = useCallback(
+    (nextAlg: string) => {
+      clearDrillPendingTimers();
+      setDrillAwaitingClean(false);
+      setSelectedDrillAlg(nextAlg);
+      setDrillPlaying(false);
+      setDrillAutoPlay(false);
+      setDrillSetComplete(false);
+      setDrillDisplayIndex(0);
+      setDrillSeqId(prev => prev + 1);
+    },
+    [clearDrillPendingTimers],
+  );
 
   const handleDrillSelectAutoReps = useCallback(() => {
+    clearDrillPendingTimers();
+    setDrillAwaitingClean(false);
     setDrillCustomReps(null);
     setDrillPlaying(false);
     setDrillAutoPlay(false);
     setDrillSetComplete(false);
     setDrillDisplayIndex(0);
     setDrillSeqId(prev => prev + 1);
-  }, []);
+  }, [clearDrillPendingTimers]);
 
   const handleDrillSelectCustomReps = useCallback(
     (reps: number) => {
+      clearDrillPendingTimers();
+      setDrillAwaitingClean(false);
       const adjusted = roundUpToCycleMultiple(reps, drillCycle.repsPerSet);
       setDrillCustomReps(adjusted);
       setDrillPlaying(false);
@@ -707,38 +816,86 @@ export function PracticeActiveView({
       setDrillDisplayIndex(0);
       setDrillSeqId(prev => prev + 1);
     },
-    [drillCycle.repsPerSet],
+    [clearDrillPendingTimers, drillCycle.repsPerSet],
   );
 
   const handleDrillRestart = useCallback(() => {
+    clearDrillPendingTimers();
+    drillFallbackNextTsRef.current = null;
+    setDrillAwaitingClean(false);
     setDrillPlaying(false);
     setDrillAutoPlay(false);
     setDrillSetComplete(false);
     setDrillDisplayIndex(0);
     setDrillSeqId(prev => prev + 1);
-  }, []);
+  }, [clearDrillPendingTimers]);
 
   const handleDrillTogglePlay = useCallback(() => {
     if (drillCycle.moves.length === 0) return;
-    if (drillSetComplete) {
-      setDrillSetComplete(false);
-      setDrillDisplayIndex(0);
-      drillDisplayIndexRef.current = 0;
-      drillPanelRef.current?.syncDisplayIndex(0, false);
-      if (useCubeStageClock) {
-        setDrillAutoPlay(true);
-        setDrillSeqId(prev => prev + 1);
-      } else {
-        setDrillPlaying(true);
-      }
+    if (drillAwaitingClean) return;
+    if (drillCountdownLeft !== null || drillAutoNextPending) {
+      clearDrillPendingTimers();
       return;
     }
-    if (useCubeStageClock) {
-      setDrillTogglePlayReq(prev => prev + 1);
-    } else {
-      setDrillPlaying(prev => !prev);
+    if (drillSetComplete) {
+      startDrillPlaybackNow(true);
+      return;
     }
-  }, [drillCycle.moves.length, drillSetComplete, useCubeStageClock]);
+    const algKey = activeDrillAlg.trim();
+    if (!drillPlaying && drillDisplayIndexRef.current === 0 && drillCountdownDoneAlgRef.current !== algKey) {
+      startFirstSetCountdown();
+      return;
+    }
+    startDrillPlaybackNow(false);
+  }, [
+    activeDrillAlg,
+    clearDrillPendingTimers,
+    drillAwaitingClean,
+    drillAutoNextPending,
+    drillCountdownLeft,
+    drillCycle.moves.length,
+    drillPlaying,
+    drillSetComplete,
+    startDrillPlaybackNow,
+    startFirstSetCountdown,
+  ]);
+
+  const handleDrillAnswerClean = useCallback(
+    (clean: boolean) => {
+      if (!drillAwaitingClean) return;
+      const currentSpeed = drillSpeedRef.current;
+      const algKey = activeDrillAlg.trim();
+      if (clean && algKey) {
+        const prevBest = state.drillBestSpeeds?.[algKey];
+        const isNewBest = typeof prevBest !== 'number' || !Number.isFinite(prevBest) || currentSpeed > prevBest;
+        onRecordDrillBestSpeed(algKey, currentSpeed);
+        if (isNewBest) {
+          setDrillNewBestFlash(true);
+          if (drillNewBestTimerRef.current !== null) window.clearTimeout(drillNewBestTimerRef.current);
+          drillNewBestTimerRef.current = window.setTimeout(() => {
+            drillNewBestTimerRef.current = null;
+            setDrillNewBestFlash(false);
+          }, 2200);
+        }
+      }
+
+      const nextSpeed = adjustDrillSpeedPercent(currentSpeed, clean);
+      drillSpeedRef.current = nextSpeed;
+      setDrillSpeed(nextSpeed);
+      setDrillAwaitingClean(false);
+      setDrillAutoNextPending(true);
+
+      if (drillAutoNextTimerRef.current !== null) {
+        window.clearTimeout(drillAutoNextTimerRef.current);
+      }
+      drillAutoNextTimerRef.current = window.setTimeout(() => {
+        drillAutoNextTimerRef.current = null;
+        setDrillAutoNextPending(false);
+        startDrillPlaybackNow(true);
+      }, DRILL_AUTO_NEXT_BEAT_MS);
+    },
+    [activeDrillAlg, drillAwaitingClean, onRecordDrillBestSpeed, startDrillPlaybackNow, state.drillBestSpeeds],
+  );
 
   const handleDrillMoveStartSync = useCallback((idx: number) => {
     drillPanelRef.current?.syncDisplayIndex(idx, false);
@@ -765,7 +922,7 @@ export function PracticeActiveView({
     setDrillPlaying(playing);
     if (
       !playing &&
-      !drillLoopSetsRef.current &&
+      (!drillLoopSetsRef.current || drillPushMyLimitRef.current) &&
       drillTotalMovesRef.current > 0 &&
       drillDisplayIndexRef.current >= drillTotalMovesRef.current &&
       !drillSetCompleteRef.current
@@ -775,26 +932,36 @@ export function PracticeActiveView({
       setDrillSetComplete(true);
       setDrillCompletedSets(prev => prev + 1);
       setDrillAutoPlay(false);
+      if (drillPushMyLimitRef.current) {
+        setDrillAwaitingClean(true);
+      }
     }
   }, []);
 
-  // Zero-gap fallback stepper used only when the 3D cube is hidden or WebGL is unavailable
+  // Drift-corrected wall-clock fallback stepper used only when the 3D cube is hidden or WebGL is unavailable
   useEffect(() => {
     if (!isDrillActive || useCubeStageClock || !drillPlaying || drillRepeatedMoves.length === 0) {
+      drillFallbackNextTsRef.current = null;
       return;
     }
 
     const activeToken =
       drillDisplayIndex > 0 ? drillRepeatedMoves[drillDisplayIndex - 1] ?? '' : '';
-    const delay =
+    const moveDurationMs =
       drillDisplayIndex === 0
         ? 16
         : getDrillTokenDurationMs(activeToken, drillSpeedRef.current);
-    const startTs = performance.now();
+    const nowStart = performance.now();
+    const plannedStart =
+      drillDisplayIndex > 0 && drillFallbackNextTsRef.current !== null
+        ? drillFallbackNextTsRef.current
+        : nowStart;
+    const targetEndTs = plannedStart + moveDurationMs;
+    const delay = Math.max(0, targetEndTs - nowStart);
     let sweepRafId: number | null = null;
     if (drillDisplayIndex > 0) {
       const tickSweep = (now: number) => {
-        const p = Math.max(0, Math.min(1, (now - startTs) / Math.max(1, delay)));
+        const p = Math.max(0, Math.min(1, (now - plannedStart) / Math.max(1, moveDurationMs)));
         drillPanelRef.current?.syncProgress(p);
         if (p < 1) {
           sweepRafId = window.requestAnimationFrame(tickSweep);
@@ -804,9 +971,10 @@ export function PracticeActiveView({
     }
 
     const timer = window.setTimeout(() => {
+      drillFallbackNextTsRef.current = targetEndTs;
       const nextIndex = drillDisplayIndex + 1;
       if (nextIndex > drillRepeatedMoves.length) {
-        if (drillLoopSetsRef.current) {
+        if (drillLoopSetsRef.current && !drillPushMyLimitRef.current) {
           setDrillCompletedSets(prev => prev + 1);
           drillPanelRef.current?.syncDisplayIndex(1, false);
           drillPanelRef.current?.syncProgress(0);
@@ -814,10 +982,14 @@ export function PracticeActiveView({
           setDrillDisplayIndex(1);
           return;
         }
+        drillFallbackNextTsRef.current = null;
         drillPanelRef.current?.syncDisplayIndex(drillRepeatedMoves.length, true);
         setDrillPlaying(false);
         setDrillSetComplete(true);
         setDrillCompletedSets(prev => prev + 1);
+        if (drillPushMyLimitRef.current) {
+          setDrillAwaitingClean(true);
+        }
         return;
       }
       drillPanelRef.current?.syncDisplayIndex(nextIndex, false);
@@ -898,6 +1070,18 @@ export function PracticeActiveView({
       }
 
       if (isDrillActive) {
+        if (drillAwaitingClean) {
+          if (ev.key === 'y' || ev.key === 'Y' || ev.key === 'Enter') {
+            ev.preventDefault();
+            handleDrillAnswerClean(true);
+            return;
+          }
+          if (ev.key === 'n' || ev.key === 'N') {
+            ev.preventDefault();
+            handleDrillAnswerClean(false);
+            return;
+          }
+        }
         if (ev.code === 'Space') {
           ev.preventDefault();
           handleDrillTogglePlay();
@@ -960,6 +1144,8 @@ export function PracticeActiveView({
     handleToggleReveal,
     handleDrillTogglePlay,
     handleDrillRestart,
+    drillAwaitingClean,
+    handleDrillAnswerClean,
     metronome.toggle,
     metronome.tapTempo,
     metronome.nudgeBpm,
@@ -1097,7 +1283,7 @@ export function PracticeActiveView({
                   ? 't-btn-accent-soft'
                   : 't-btn-secondary'
                 : isDrillActive
-                  ? hasActiveFilters || drillLoopSets || drillTickSound || hideCube
+                  ? hasActiveFilters || drillLoopSets || drillTickSound || drillPushMyLimit || hideCube
                     ? 't-btn-accent-soft'
                     : 't-btn-secondary'
                   : hasActiveFilters || randomAuf || strictBlind || hideCube
@@ -1226,6 +1412,11 @@ export function PracticeActiveView({
 
               {/* Drill-specific switches */}
               <div className="space-y-1.5">
+                <SwitchRow
+                  label="Push my limit"
+                  checked={drillPushMyLimit}
+                  onToggle={() => setDrillPushMyLimit(prev => !prev)}
+                />
                 <SwitchRow
                   label="Loop sets"
                   checked={drillLoopSets}
@@ -1721,7 +1912,7 @@ export function PracticeActiveView({
                 focusSlots={isMetronomeMode ? undefined : focusSlots}
                 sequence={cubeSequence}
                 continuous={isDrillActive}
-                loop={isDrillActive && drillLoopSets}
+                loop={isDrillActive && drillLoopSets && !drillPushMyLimit}
                 togglePlayRequest={isDrillActive ? drillTogglePlayReq : undefined}
                 onMoveStartSync={isDrillActive ? handleDrillMoveStartSync : undefined}
                 onAnimProgress={isDrillActive ? handleDrillAnimProgress : undefined}
@@ -1731,6 +1922,7 @@ export function PracticeActiveView({
                 onPlayingChange={isDrillActive ? handleDrillStagePlayingChange : undefined}
                 onGlUnavailable={setDrillStageUnavailable}
                 speed={isDrillActive ? drillSpeed : 1}
+                speedUnit={isDrillActive ? 'mps' : 'multiplier'}
                 heightClass="h-[132px] sm:h-[168px]"
                 hideControlsBar
                 showActiveSlotLabel={false}
@@ -1803,6 +1995,8 @@ export function PracticeActiveView({
               aria-selected={deckMode === 'trainer'}
               onClick={() => {
                 onChangeDeckMode('trainer');
+                clearDrillPendingTimers();
+                setDrillAwaitingClean(false);
                 setDrillPlaying(false);
                 setDrillAutoPlay(false);
               }}
@@ -1820,6 +2014,8 @@ export function PracticeActiveView({
               onClick={() => {
                 cancelRaf();
                 clearHold();
+                clearDrillPendingTimers();
+                setDrillAwaitingClean(false);
                 setTimerPhase('idle');
                 onChangeDeckMode('drill');
                 setDrillPlaying(false);
@@ -1841,6 +2037,8 @@ export function PracticeActiveView({
               aria-selected={deckMode === 'metronome'}
               onClick={() => {
                 onChangeDeckMode('metronome');
+                clearDrillPendingTimers();
+                setDrillAwaitingClean(false);
                 setDrillPlaying(false);
                 setDrillAutoPlay(false);
               }}
@@ -1879,6 +2077,15 @@ export function PracticeActiveView({
               isPlaying={drillPlaying}
               setComplete={drillSetComplete}
               loopSets={drillLoopSets}
+              pushMyLimit={drillPushMyLimit}
+              onTogglePushMyLimit={() => setDrillPushMyLimit(prev => !prev)}
+              bestMps={activeDrillBestMps}
+              newBestFlash={drillNewBestFlash}
+              countdownLeft={drillCountdownLeft}
+              awaitingCleanPrompt={drillAwaitingClean}
+              autoNextPending={drillAutoNextPending}
+              onAnswerClean={handleDrillAnswerClean}
+              onCancelPending={clearDrillPendingTimers}
               speed={drillSpeed}
               onSelectAutoReps={handleDrillSelectAutoReps}
               onSelectCustomReps={handleDrillSelectCustomReps}

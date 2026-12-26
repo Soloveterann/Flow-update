@@ -1,7 +1,8 @@
 import {forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react';
-import {Check, ChevronDown, Pause, Play, RotateCcw, Star} from 'lucide-react';
+import {Check, ChevronDown, Flame, Pause, Play, RotateCcw, Star, Trophy} from 'lucide-react';
 import {chunkMoveTriggers} from '../../domain/cube';
 import {
+  adjustDrillSpeedPercent,
   DRILL_MAX_REPS,
   DRILL_SPEED_MAX,
   DRILL_SPEED_MIN,
@@ -19,6 +20,7 @@ export interface DrillAlgOption {
   isFavorite: boolean;
   isPreferred: boolean;
   sourceLabel: string;
+  bestMps?: number | null;
 }
 
 export interface PracticeDrillPanelHandle {
@@ -44,6 +46,15 @@ export interface PracticeDrillPanelProps {
   isPlaying: boolean;
   setComplete: boolean;
   loopSets?: boolean;
+  pushMyLimit: boolean;
+  onTogglePushMyLimit: () => void;
+  bestMps: number | null;
+  newBestFlash?: boolean;
+  countdownLeft: number | null;
+  awaitingCleanPrompt: boolean;
+  autoNextPending: boolean;
+  onAnswerClean: (clean: boolean) => void;
+  onCancelPending: () => void;
   speed: number;
   onSelectAutoReps: () => void;
   onSelectCustomReps: (reps: number) => void;
@@ -76,6 +87,15 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
       isPlaying,
       setComplete,
       loopSets = false,
+      pushMyLimit,
+      onTogglePushMyLimit,
+      bestMps,
+      newBestFlash = false,
+      countdownLeft,
+      awaitingCleanPrompt,
+      autoNextPending,
+      onAnswerClean,
+      onCancelPending,
       speed,
       onSelectAutoReps,
       onSelectCustomReps,
@@ -239,8 +259,24 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
         ? Math.max(0, (currentRep - 1) * moves.length)
         : Math.min(totalSteps, (currentRep - 1) * moves.length + currentMoveIdx + 1);
     const progressPct = Math.round((completedSteps / totalSteps) * 100);
-    const hasStarted = completedSteps > 0 || isPlaying || completedSets > 0;
-    const playLabel = isPlaying ? 'Pause' : setComplete ? 'Replay' : 'Play';
+    const isCountingDown = countdownLeft !== null;
+    const isBusy = isPlaying || isCountingDown || autoNextPending;
+    const hasStarted = completedSteps > 0 || isBusy || completedSets > 0 || awaitingCleanPrompt;
+    const playLabel = isCountingDown
+      ? 'Cancel'
+      : autoNextPending
+        ? 'Pause'
+        : isPlaying
+          ? 'Pause'
+          : setComplete && !awaitingCleanPrompt
+            ? 'Replay'
+            : 'Play';
+    const nextYesMps = adjustDrillSpeedPercent(speed, true);
+    const nextNoMps = adjustDrillSpeedPercent(speed, false);
+    const sliderValue = Math.max(
+      DRILL_SPEED_MIN,
+      Math.min(DRILL_SPEED_MAX, Math.round(speed / DRILL_SPEED_STEP) * DRILL_SPEED_STEP),
+    );
 
     const commitDraftReps = (raw: string) => {
       const parsed = parseDrillRepsInput(raw);
@@ -287,11 +323,34 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
               <span className="t-muted" aria-hidden="true">·</span>
               <span className="t-muted">Sets {completedSets}</span>
             </div>
-            {setComplete ? (
-              <span className="text-[11px] font-semibold t-accent">Set complete</span>
-            ) : (
-              <span className="text-[11px] font-medium t-muted">{algSourceLabel}</span>
-            )}
+            <div className="flex items-center gap-2">
+              {bestMps !== null && (
+                <span
+                  className={`inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded-[var(--t-radius-btn)] transition-colors ${
+                    newBestFlash ? 't-btn-accent-soft' : 't-well t-accent'
+                  }`}
+                  title="Fastest clean speed for this exact algorithm"
+                >
+                  <Trophy className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{newBestFlash ? 'New best' : 'Best'} {formatDrillSpeed(bestMps)}</span>
+                </span>
+              )}
+              {awaitingCleanPrompt ? (
+                <span className="text-[11px] font-semibold t-accent">Clean?</span>
+              ) : autoNextPending ? (
+                <span className="text-[11px] font-semibold t-accent tabular-nums">
+                  Next · {formatDrillSpeed(speed)}
+                </span>
+              ) : isCountingDown ? (
+                <span className="text-[11px] font-semibold t-accent tabular-nums">
+                  Starting in {countdownLeft}…
+                </span>
+              ) : setComplete ? (
+                <span className="text-[11px] font-semibold t-accent">Set complete</span>
+              ) : (
+                <span className="text-[11px] font-medium t-muted">{algSourceLabel}</span>
+              )}
+            </div>
           </div>
 
           <div
@@ -310,7 +369,26 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
         </div>
 
         {/* Live zero-latency highlighted move token strip grouped by trigger */}
-        <div className="t-well px-3 py-3 sm:px-4 sm:py-3.5 rounded-[var(--t-radius-well)]">
+        <div className="t-well relative px-3 py-3 sm:px-4 sm:py-3.5 rounded-[var(--t-radius-well)] overflow-hidden">
+          {isCountingDown && (
+            <div
+              role="status"
+              aria-live="assertive"
+              aria-label={`Starting in ${countdownLeft}`}
+              className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-[inherit]"
+              style={{
+                background: 'color-mix(in srgb, var(--t-surface-solid, #0b0d12) 88%, transparent)',
+                backdropFilter: 'blur(8px)',
+              }}
+            >
+              <span className="font-mono text-4xl font-extrabold leading-none t-accent tabular-nums">
+                {countdownLeft}
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider t-muted">
+                Get ready
+              </span>
+            </div>
+          )}
           {moves.length === 0 ? (
             <p className="text-xs t-muted text-center">No moves available for this case.</p>
           ) : (
@@ -459,6 +537,12 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
                             <span className="text-[10px] font-semibold uppercase tracking-wide t-muted">
                               {tagParts.join(' · ')}
                             </span>
+                            {typeof opt.bestMps === 'number' && (
+                              <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold t-accent tabular-nums ml-auto">
+                                <Trophy className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                                <span>{formatDrillSpeed(opt.bestMps)}</span>
+                              </span>
+                            )}
                           </div>
                           <div className="font-mono text-xs font-bold t-text break-words leading-snug">
                             {opt.alg}
@@ -571,18 +655,80 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
           </div>
         </div>
 
+        {/* Post-set Push my limit prompt */}
+        {awaitingCleanPrompt && (
+          <div
+            role="group"
+            aria-label="Was that set clean?"
+            className="t-well p-3 space-y-2.5 border rounded-[var(--t-radius-well)]"
+            style={{borderColor: 'var(--t-accent)'}}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold t-text">
+                <Flame className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
+                <span>Clean?</span>
+              </div>
+              <span className="font-mono text-[11px] t-muted tabular-nums">
+                {formatDrillSpeed(speed)}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => onAnswerClean(true)}
+                className="t-btn-primary min-h-[44px] px-3 text-xs font-semibold inline-flex flex-col items-center justify-center leading-tight cursor-pointer"
+              >
+                <span>Yes</span>
+                <span className="font-mono text-[10px] opacity-85 tabular-nums">
+                  +10% · {formatDrillSpeed(nextYesMps)}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onAnswerClean(false)}
+                className="t-btn-secondary min-h-[44px] px-3 text-xs font-semibold inline-flex flex-col items-center justify-center leading-tight cursor-pointer"
+              >
+                <span>No</span>
+                <span className="font-mono text-[10px] t-muted tabular-nums">
+                  −10% · {formatDrillSpeed(nextNoMps)}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Brief beat banner before next Push my limit set auto-starts */}
+        {autoNextPending && !awaitingCleanPrompt && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="t-well px-3 py-2.5 flex items-center justify-between gap-2 rounded-[var(--t-radius-well)]"
+          >
+            <span className="text-xs font-semibold t-accent font-mono tabular-nums">
+              Starting next set at {formatDrillSpeed(speed)}…
+            </span>
+            <button
+              type="button"
+              onClick={onCancelPending}
+              className="t-btn-secondary min-h-[32px] px-2.5 text-[11px] font-semibold cursor-pointer"
+            >
+              Pause
+            </button>
+          </div>
+        )}
+
         {/* Play / Pause + Restart */}
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <button
             type="button"
-            disabled={moves.length === 0}
-            onClick={onTogglePlay}
-            aria-pressed={isPlaying}
+            disabled={moves.length === 0 || awaitingCleanPrompt}
+            onClick={isCountingDown || autoNextPending ? onCancelPending : onTogglePlay}
+            aria-pressed={isBusy}
             className={`min-h-[44px] px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-45 ${
-              isPlaying ? 't-btn-secondary' : 't-btn-primary'
+              isBusy ? 't-btn-secondary' : 't-btn-primary'
             }`}
           >
-            {isPlaying ? (
+            {isBusy ? (
               <Pause className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
             ) : (
               <Play className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
@@ -602,7 +748,7 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
           </button>
         </div>
 
-        {/* Smooth speed slider */}
+        {/* Speed slider (0.5–10 MPS, 0.5 step) */}
         <div className="flex items-center gap-3 px-0.5">
           <label
             htmlFor="drill-speed-slider"
@@ -616,21 +762,60 @@ export const PracticeDrillPanel = forwardRef<PracticeDrillPanelHandle, PracticeD
             min={DRILL_SPEED_MIN}
             max={DRILL_SPEED_MAX}
             step={DRILL_SPEED_STEP}
-            value={speed}
+            value={sliderValue}
             onChange={ev => onChangeSpeed(Number(ev.target.value))}
-            aria-label="Drill playback speed"
+            aria-label="Drill speed in moves per second"
             className="pr-bpm-slider flex-1 min-w-0 cursor-pointer"
           />
-          <span className="font-mono text-xs font-semibold t-text tabular-nums w-[4.5ch] text-right shrink-0">
+          <span className="font-mono text-xs font-semibold t-text tabular-nums w-[7.5ch] text-right shrink-0">
             {formatDrillSpeed(speed)}
           </span>
         </div>
+
+        {/* Push my limit adaptive coaching toggle */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={pushMyLimit}
+          onClick={onTogglePushMyLimit}
+          className={`w-full min-h-[40px] px-3 flex items-center justify-between gap-2 text-xs font-semibold rounded-[var(--t-radius-btn)] cursor-pointer transition-colors ${
+            pushMyLimit ? 't-btn-accent-soft' : 't-well t-text'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <Flame className={`w-3.5 h-3.5 shrink-0 ${pushMyLimit ? 't-accent' : 't-muted'}`} aria-hidden="true" />
+            <span className="truncate">Push my limit</span>
+            <span className="text-[10px] font-medium t-muted hidden sm:inline whitespace-nowrap">
+              · Ask &ldquo;Clean?&rdquo; after each set
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors motion-reduce:transition-none"
+            style={{
+              background: pushMyLimit
+                ? 'var(--t-accent)'
+                : 'color-mix(in srgb, var(--t-text-muted) 32%, transparent)',
+            }}
+          >
+            <span
+              className="h-3.5 w-3.5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none"
+              style={{transform: pushMyLimit ? 'translateX(19px)' : 'translateX(3px)'}}
+            />
+          </span>
+        </button>
 
         <p className="text-[11px] t-muted hidden sm:block text-center">
           Always ends back on case state
           {' · '}
           <kbd className="font-mono font-semibold">Space</kbd> play/pause ·{' '}
           <kbd className="font-mono font-semibold">R</kbd> restart
+          {awaitingCleanPrompt && (
+            <>
+              {' · '}
+              <kbd className="font-mono font-semibold">Y</kbd>/<kbd className="font-mono font-semibold">N</kbd> grade
+            </>
+          )}
         </p>
       </div>
     );

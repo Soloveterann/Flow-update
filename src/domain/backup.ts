@@ -17,6 +17,7 @@ export interface ParsedBackupSummary {
   historyCount: number;
   lessonsCompleted: number;
   coachingEntries: number;
+  drillBestSpeedCount: number;
 }
 
 export type ParseBackupResult =
@@ -67,6 +68,7 @@ const KNOWN_KEYS = [
   'operatingMode',
   'theme',
   'srs',
+  'drillBestSpeeds',
 ];
 
 export function parseBackupJson(rawText: string): ParseBackupResult {
@@ -114,6 +116,8 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
     k => nextState.practice.mastered[k] && SLOTS.some(s => k.endsWith(`|${s}`)),
   ).length;
 
+  const drillBestSpeedCount = Object.keys(nextState.drillBestSpeeds || {}).length;
+
   return {
     ok: true,
     state: nextState,
@@ -125,6 +129,7 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
       historyCount: nextState.history.length,
       lessonsCompleted: (nextState.completedLessons || []).length,
       coachingEntries: (nextState.coachingLog || []).length,
+      drillBestSpeedCount,
     },
   };
 }

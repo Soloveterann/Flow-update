@@ -276,6 +276,7 @@ export interface AppState {
   completedLessons?: string[];
   inspectionEnabled?: boolean;
   recentCases?: RecentCaseEntry[];
+  drillBestSpeeds?: Record<string, number>;
 }
 
 export interface RecentCaseEntry {

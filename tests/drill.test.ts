@@ -3,6 +3,8 @@ import {resolve} from 'node:path';
 import {describe, expect, it} from 'vitest';
 import {applyMoves, createSolvedCube, getF2LVerificationData, tokenizeMoves} from '../src/domain/cube';
 import {
+  adjustDrillSpeedPercent,
+  applyDrillBestSpeed,
   buildDrillBaseSequence,
   calculateCrossF2LCycle,
   clampDrillReps,
@@ -10,19 +12,28 @@ import {
   DRILL_HALF_TURN_FACTOR,
   DRILL_LEAD_FRACTION,
   DRILL_MAX_REPS,
+  DRILL_MIN_MOVE_MS,
+  DRILL_MPS_BASE_MS,
+  DRILL_SPEED_MAX,
+  DRILL_SPEED_MIN,
   easeContinuousTurn,
   easeSnapTurn,
   formatDrillSpeed,
   getDrillCyclePresets,
   getDrillMoveDurationMs,
   getDrillTokenDurationMs,
+  getMultiplierMoveDurationMs,
+  getMultiplierTokenDurationMs,
   getMoveFaceGroup,
   isCrossAndF2LAtStart,
   isCrossAndF2LPiecesAtStart,
   parseDrillRepsInput,
   resolveDrillTargetReps,
   roundUpToCycleMultiple,
+  sanitizeDrillBestSpeeds,
 } from '../src/domain/drill';
+import {exportBackupJson, parseBackupJson} from '../src/domain/backup';
+import {getDefaultState} from '../src/domain/storage';
 import {stepTurnAnimation} from '../src/components/three/cubeStageRuntime';
 import {
   buildPracticeDeckItems,
@@ -149,10 +160,22 @@ describe('muscle-memory drill cycle simulator', () => {
     expect(getDrillCyclePresets(500)).toEqual([{multiple: 2, reps: 1000}]);
   });
 
-  it('computes shared continuous turn durations, symmetric easing, and speed labels cleanly', () => {
-    expect(getDrillMoveDurationMs(1)).toBe(DRILL_BASE_MOVE_MS);
-    expect(getDrillMoveDurationMs(0.25)).toBeGreaterThan(getDrillMoveDurationMs(1));
-    expect(getDrillMoveDurationMs(1)).toBeGreaterThan(getDrillMoveDurationMs(2.5));
+  it('computes MPS turn durations (0.5–10 MPS), 100ms floor, symmetric easing, and MPS labels cleanly', () => {
+    expect(DRILL_SPEED_MIN).toBe(0.5);
+    expect(DRILL_SPEED_MAX).toBe(10);
+    expect(DRILL_MIN_MOVE_MS).toBe(100);
+    expect(getDrillMoveDurationMs(0.5)).toBe(2000);
+    expect(getDrillMoveDurationMs(1)).toBe(DRILL_MPS_BASE_MS);
+    expect(getDrillMoveDurationMs(2)).toBe(500);
+    expect(getDrillMoveDurationMs(5)).toBe(200);
+    expect(getDrillMoveDurationMs(10)).toBe(100);
+    // Out-of-range values clamp cleanly
+    expect(getDrillMoveDurationMs(0.1)).toBe(2000);
+    expect(getDrillMoveDurationMs(25)).toBe(100);
+
+    // Non-drill viewer multiplier helper preserves legacy pacing
+    expect(getMultiplierMoveDurationMs(1)).toBe(DRILL_BASE_MOVE_MS);
+    expect(getMultiplierTokenDurationMs('R2', 1)).toBe(Math.round(DRILL_BASE_MOVE_MS * DRILL_HALF_TURN_FACTOR));
 
     expect(easeContinuousTurn(-0.2)).toBe(0);
     expect(easeContinuousTurn(0)).toBe(0);
@@ -173,9 +196,53 @@ describe('muscle-memory drill cycle simulator', () => {
     expect(easeSnapTurn(0.25, 0.25)).toBe(0);
     expect(easeSnapTurn(0.625, 0.25)).toBeGreaterThan(0.9);
 
-    expect(formatDrillSpeed(1)).toBe('1×');
-    expect(formatDrillSpeed(1.5)).toBe('1.5×');
-    expect(formatDrillSpeed(0.25)).toBe('0.25×');
+    expect(formatDrillSpeed(1)).toBe('1 MPS');
+    expect(formatDrillSpeed(4.5)).toBe('4.5 MPS');
+    expect(formatDrillSpeed(10)).toBe('10 MPS');
+    expect(formatDrillSpeed(0.5)).toBe('0.5 MPS');
+  });
+
+  it('adjusts Push my limit speeds by ±10% clamped to [0.5, 10] and tracks monotonic bests', () => {
+    expect(adjustDrillSpeedPercent(2, true)).toBe(2.2);
+    expect(adjustDrillSpeedPercent(2, false)).toBe(1.8);
+    expect(adjustDrillSpeedPercent(0.5, true)).toBe(0.6);
+    expect(adjustDrillSpeedPercent(0.5, false)).toBe(0.5);
+    expect(adjustDrillSpeedPercent(9.5, true)).toBe(10);
+    expect(adjustDrillSpeedPercent(10, true)).toBe(10);
+
+    const first = applyDrillBestSpeed({}, "  R U R' U'  ", 4.5);
+    expect(first.isNewBest).toBe(true);
+    expect(first.next).toEqual({"R U R' U'": 4.5});
+
+    const slower = applyDrillBestSpeed(first.next, "R U R' U'", 3.0);
+    expect(slower.isNewBest).toBe(false);
+    expect(slower.bestMps).toBe(4.5);
+    expect(slower.next).toEqual({"R U R' U'": 4.5});
+
+    const faster = applyDrillBestSpeed(first.next, "R U R' U'", 6.2);
+    expect(faster.isNewBest).toBe(true);
+    expect(faster.next).toEqual({"R U R' U'": 6.2});
+
+    // Sanitization & JSON backup round-trip
+    expect(
+      sanitizeDrillBestSpeeds({
+        "R U R' U'": 6.24,
+        '': 3,
+        bad: 'fast',
+        neg: -2,
+        huge: 99,
+      }),
+    ).toEqual({"R U R' U'": 6.2, huge: 10});
+
+    const base = getDefaultState();
+    const withBests = {...base, drillBestSpeeds: {"R U R' U'": 6.2, "U R U' R'": 4.8}};
+    const rawJson = exportBackupJson(withBests);
+    const parsed = parseBackupJson(rawJson);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.state.drillBestSpeeds).toEqual({"R U R' U'": 6.2, "U R U' R'": 4.8});
+      expect(parsed.summary.drillBestSpeedCount).toBe(2);
+    }
   });
 
   it('advances linear turns at constant mechanical speed across the entire move duration', () => {
@@ -212,12 +279,12 @@ describe('muscle-memory drill cycle simulator', () => {
     expect(q4.overshootMs).toBe(0);
   });
 
-  it('scales half-turns proportionally and tracks exact wall-clock elapsed time and overshoot', () => {
-    const qDur = getDrillTokenDurationMs('R', 1);
-    const hDur = getDrillTokenDurationMs('R2', 1);
-    const hpDur = getDrillTokenDurationMs("U2'", 1);
-    expect(qDur).toBe(DRILL_BASE_MOVE_MS);
-    expect(hDur).toBe(Math.round(DRILL_BASE_MOVE_MS * DRILL_HALF_TURN_FACTOR));
+  it('scales half-turns proportionally at 10 MPS and tracks exact wall-clock elapsed time and overshoot', () => {
+    const qDur = getDrillTokenDurationMs('R', 10);
+    const hDur = getDrillTokenDurationMs('R2', 10);
+    const hpDur = getDrillTokenDurationMs("U2'", 10);
+    expect(qDur).toBe(100);
+    expect(hDur).toBe(Math.round(100 * DRILL_HALF_TURN_FACTOR));
     expect(hpDur).toBe(hDur);
 
     const anim = {

@@ -4,6 +4,7 @@ import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} fr
 import {getNewMilestones} from '../domain/milestones';
 import type {PracticeCaseItem} from '../domain/practiceScrambles';
 import {playFeedbackCue} from '../domain/sound';
+import {applyDrillBestSpeed} from '../domain/drill';
 import {qualityFromAttempt, updateSrsCard} from '../domain/srs';
 import {clearAllStoredData, getDefaultState, loadInitialState, recordRecentCase, saveState} from '../domain/storage';
 import type {
@@ -454,6 +455,13 @@ export function useAppState() {
     },
     [],
   );
+  const recordDrillBestSpeed = useCallback((alg: string, mps: number) => {
+    setState(prev => {
+      const {next, isNewBest} = applyDrillBestSpeed(prev.drillBestSpeeds, alg, mps);
+      if (!isNewBest) return prev;
+      return {...prev, drillBestSpeeds: next};
+    });
+  }, []);
   const importBackupState = useCallback((nextState: AppState) => setState(nextState), []);
   const dismissMilestone = useCallback(() => setPendingMilestone(null), []);
 
@@ -500,6 +508,7 @@ export function useAppState() {
     setInspectionEnabled,
     updatePracticePrefs,
     recordPracticeAttempt,
+    recordDrillBestSpeed,
     importBackupState,
   };
 }
