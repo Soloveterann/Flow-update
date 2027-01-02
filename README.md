@@ -7,9 +7,9 @@ A local-first CFOP F2L case reference and learning app.
 ## Features
 
 - **Home:** a suggested next case and a quick way to resume where you left off.
-- **Cases:** 41 Standard F2L cases across four slot positions. Advanced cases require a separate archive, which is absent from this build.
+- **Cases:** 41 Standard and 54 Advanced F2L cases across four slot positions. The archive contains 1,618 Standard and 677 Advanced algorithm entries.
 - **Case details:** 3D walkthroughs, move counts, algorithm alternatives, custom algorithms, favourites, comfort ratings, notes and learning status.
-- **Practice:** four rotation-free scrambles per Standard case and slot, optional 3D preview, built-in timer (on by default, with optional 15s inspection), blind recall, random AUF, and subgroup/status filters.
+- **Practice:** four rotation-free scrambles per case and slot, optional 3D preview, built-in timer (on by default, with optional 15s inspection), blind recall, random AUF, and subgroup/status filters.
 - **Notation Guide:** learn what each move means.
 - **Settings:** themes and light/dark mode, cross colour, sound and haptics, keyboard shortcuts, and JSON backup and restore.
 - **Smart cube (optional):** Web Bluetooth support, in browsers that offer it.
@@ -47,7 +47,7 @@ Run `npm run build` before `npm run test:e2e`. Playwright starts a local Vite pr
 
 ## Tests
 
-Run `node scripts/generate-prebaked-scrambles.mjs --standard` with Node 24 after changing the built-in setups to regenerate `src/data/standardScrambles.json`. Run `npm test` to verify all 656 scrambles. Archive-specific tests run when the optional archive is present.
+Keep the three JSON files in `public/assets/aistudio/` together. Run `npm test` to verify the full library and all 1,520 practice scrambles. If the practice deck is absent at build time, the app falls back to 656 Standard scrambles. Regenerate that fallback with `node scripts/generate-prebaked-scrambles.mjs --standard` on Node 24 after changing the built-in setups.
 
 `tests/` contains Vitest checks for case data, themes, algorithms, practice scrambles, coach helpers and saved-state handling.
 
