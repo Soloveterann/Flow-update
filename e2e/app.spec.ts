@@ -266,6 +266,7 @@ test.describe('F2L Flow current app', () => {
   });
 
   test('Practice timer updates Last/Best/Avg on stop, Hint keeps a clean label, and Drill repeats the same case', async ({page}) => {
+    await page.clock.install();
     await boot(page, errors);
     await page.getByRole('button', {name: 'Practice', exact: true}).last().click();
 
@@ -387,12 +388,19 @@ test.describe('F2L Flow current app', () => {
     // Switching into Drill must NOT auto-play
     await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
 
+    // Hold each countdown state until the browser has rendered it, even on slow CI runners.
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 5000)));
     await drillPanel.getByRole('button', {name: 'Play'}).click();
-    await expect(drillPanel.getByText(/Starting in \d…/)).toBeVisible();
-    await expect(drillPanel.getByRole('button', {name: 'Pause'})).toBeVisible({timeout: 6_000});
+    for (const seconds of [3, 2, 1]) {
+      await expect(drillPanel.getByText(`Starting in ${seconds}…`)).toBeVisible();
+      await page.clock.fastForward(1000);
+    }
+    await page.clock.runFor(64);
+    await expect(drillPanel.getByRole('button', {name: 'Pause'})).toBeVisible();
     await expect(drillPanel.locator('[aria-current="step"]')).toBeVisible({timeout: 5_000});
 
     await drillPanel.getByRole('button', {name: 'Pause'}).click();
+    await page.clock.resume();
     await expect(drillPanel.getByRole('button', {name: 'Play'})).toBeVisible();
 
     await drillPanel.getByRole('button', {name: 'Restart drill set'}).click();
