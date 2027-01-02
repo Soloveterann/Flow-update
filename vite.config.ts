@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -6,6 +7,9 @@ const disableHmr = process.env.DISABLE_HMR === 'true' || Boolean(process.env.CON
 
 export default defineConfig(({command}) => ({
   base: command === 'build' ? './' : '/',
+  define: {
+    'import.meta.env.FLOW_STANDARD_ONLY': JSON.stringify(!existsSync('public/assets/aistudio/f2l-case-scrambles_32dbcfff.json')),
+  },
   plugins: [react(), tailwindcss()],
   server: {
     host: '0.0.0.0',

@@ -1,5 +1,7 @@
+import {existsSync} from 'node:fs';
 import {expect, test, type Page} from '@playwright/test';
 
+const hasArchive = existsSync('public/assets/aistudio/f2l-algorithms_10f4da0c.json');
 const STATE_KEY = 'f2lTrainerState';
 
 async function boot(page: Page, errors: string[]) {
@@ -236,6 +238,9 @@ test.describe('F2L Flow current app', () => {
     const menu = page.getByRole('menu', {name: 'Trainer Options'});
     await expect(menu).toBeVisible();
     await expect(menu.getByText('Trainer Options', {exact: true})).toBeVisible();
+    if (!existsSync('public/assets/aistudio/f2l-case-scrambles_32dbcfff.json')) {
+      await expect(menu.getByRole('radio', {name: 'Advanced'})).toBeDisabled();
+    }
     const position = await menu.evaluate(el => window.getComputedStyle(el).position);
     expect(position).toBe('absolute');
 
@@ -591,7 +596,7 @@ test.describe('F2L Flow current app', () => {
     const weekly = page.getByRole('region', {name: 'This week'});
     await expect(weekly.getByRole('listitem')).toHaveCount(7);
     await expect(hero.getByText('0/164 slots learned')).toBeVisible();
-    await expect(hero.getByText('0/216 slots learned')).toBeVisible();
+    await expect(hero.getByText(hasArchive ? '0/216 slots learned' : 'Unavailable · Retry')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     await hero.getByRole('button', {name: /Standard F2L/}).click();
     await expect(page.getByRole('heading', {name: 'Cases', exact: true})).toBeVisible();
@@ -693,7 +698,8 @@ test.describe('F2L Flow current app', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(300);
     await page.getByRole('button', {name: 'Advanced F2L'}).evaluate(button => (button as HTMLButtonElement).click());
     await expect(page).toHaveURL(/#\/cases\/advanced$/);
-    await expect(page.locator('.lib-open:visible')).toHaveCount(54);
+    if (hasArchive) await expect(page.locator('.lib-open:visible')).toHaveCount(54);
+    else await expect(page.getByRole('button', {name: 'Retry'})).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(10);
     await page.goBack();
     await expect(page).toHaveURL(/#\/cases\/library$/);

@@ -231,8 +231,11 @@ function makeKey(rec) {
 async function main() {
   const start = Date.now();
   const rng = mulberry32(0xF2102026);
-  const raw = JSON.parse(await readFile(SOURCE_PATH, 'utf8'));
-  const records = raw.records || [];
+  const standard = process.argv.includes('--standard');
+  const records = standard
+    ? (await import('../src/data/cases.ts')).F2L_CASES.flatMap(c =>
+        Object.entries(c.slots).map(([slot, moves]) => ({case: c.case, slot, ...moves})))
+    : JSON.parse(await readFile(SOURCE_PATH, 'utf8')).records;
   const kpuzzle = await cube3x3x3.kpuzzle();
 
   const out = {};
@@ -285,6 +288,10 @@ async function main() {
     }
 
     // First scramble is the offline fallback, with three more for random practice.
+    if (standard) {
+      out[key] = variants;
+      continue;
+    }
     const {category, subgroup, slot, name, algorithm} = rec;
     deck.push({category, subgroup, case: rec.case, slot, name,
       scramble_setup: variants.shift(), solving_algorithm: algorithm});
@@ -292,6 +299,12 @@ async function main() {
     if ((idx + 1) % 50 === 0 || idx + 1 === records.length) {
       console.log(`Generated ${idx + 1}/${records.length} cases (${totalGenerated} scrambles, ${((Date.now() - start) / 1000).toFixed(1)}s)`);
     }
+  }
+
+  if (standard) {
+    if (Object.keys(out).length !== 164) throw Error('Incomplete Standard deck');
+    await writeFile(path.join(rootDir, 'src/data/standardScrambles.json'), JSON.stringify(out, null, 2) + '\n');
+    process.exit(0);
   }
 
   const payload = {

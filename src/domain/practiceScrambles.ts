@@ -413,6 +413,17 @@ export function loadPracticeScrambles(): Promise<PracticeCaseItem[]> {
   if (cachedItems && cachedPrebaked) return Promise.resolve(cachedItems);
   if (inflightPromise) return inflightPromise;
 
+  if (import.meta.env.FLOW_STANDARD_ONLY) {
+    inflightPromise = import('./standardPractice')
+      .then(({standardDeck, variants}) => {
+        cachedPrebaked = variants;
+        cachedItems = buildPracticeDeckItems(standardDeck);
+        return cachedItems;
+      })
+      .finally(() => { inflightPromise = null; });
+    return inflightPromise;
+  }
+
   inflightPromise = Promise.all([
     fetch(PRACTICE_SCRAMBLES_URL).then(async res => {
       if (!res.ok) {

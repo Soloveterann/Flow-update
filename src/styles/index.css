@@ -5343,7 +5343,7 @@ html[data-theme][data-mode="light"][data-glass] .ios-sheet-backdrop.theme-sheet-
 .dash-actions button {margin-top:10px;width:100%;padding:14px;gap:14px;text-align:left;border-radius:16px}
 .dash-actions small {display:block;color:var(--t-text-muted);font-weight:500;font-size:12px}
 .dash-actions svg {width:18px;color:var(--t-accent-text)}
-.dash-actions button svg:last-child {margin-left:auto;color:var(--t-text-muted)}
+.dash-actions button > svg:last-child {margin-left:auto;color:var(--t-text-muted)}
 .dash-week {align-self:start}
 .dash-week [title] {display:grid;justify-items:center;gap:6px;font-size:11px;color:var(--t-text-muted)}
 .dash-week [title] span {display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:var(--t-accent-contrast)}

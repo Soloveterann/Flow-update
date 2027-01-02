@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import {test, expect} from '@playwright/test';
 test.beforeEach(async ({page}) => {
   await page.goto('./');
@@ -133,7 +134,8 @@ test('heat maps distinguish weak and unseen slots and drill the filtered history
   await open();
   await expect(map.getByRole('button', {name: /Front Right/})).toContainText('Needs practice');
   await map.getByRole('button', {name: 'Cases'}).click();
-  await expect(map.locator('.hm-row button')).toHaveCount(380);
+  const hasDeck = existsSync('public/assets/aistudio/f2l-case-scrambles_32dbcfff.json');
+  await expect(map.locator('.hm-row button')).toHaveCount(hasDeck ? 380 : 164);
   const search = map.getByRole('searchbox');
   await search.fill('F2L-40');
   await expect(weak).toBeDisabled();
@@ -143,7 +145,7 @@ test('heat maps distinguish weak and unseen slots and drill the filtered history
   await expect(weak).toBeDisabled();
   await map.getByLabel('Heatmap metric').selectOption('Accuracy');
   await page.getByLabel('Library', {exact: true}).selectOption('advanced');
-  await expect(map.locator('.hm-row button')).toHaveCount(216);
+  await expect(map.locator('.hm-row button')).toHaveCount(hasDeck ? 216 : 0);
   await expect(weak).toBeDisabled();
   await page.getByLabel('Library', {exact: true}).selectOption('core');
   await map.getByRole('button', {name: 'Activity'}).click();

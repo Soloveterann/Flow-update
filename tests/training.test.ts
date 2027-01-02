@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {readFileSync} from 'node:fs';
+import {deck, hasDeck, mixedDeck} from './practiceData';
 import {buildPracticeDeckItems} from '../src/domain/practiceScrambles';
 import {getDefaultState, normalizeState} from '../src/domain/storage';
 import {fourPairs, mirror} from '../src/training/pairs';
@@ -18,14 +18,12 @@ import {targetKey} from '../src/domain/dashboard';
 import {verifyF2LStatus, isValidNotation} from '../src/domain/cube';
 import {SLOTS} from '../src/data/slots';
 
-const items = buildPracticeDeckItems(
-  JSON.parse(readFileSync('public/assets/aistudio/f2l-case-scrambles_32dbcfff.json', 'utf8')),
-);
+const items = buildPracticeDeckItems(deck);
 const state = getDefaultState();
 const good = {key: items[0].key, at: new Date().toISOString(), result: 'correct' as const, durationMs: 5500};
 describe('Flow training', () => {
-  it('checks each of the 380 solutions and its reflection', () => {
-    expect(new Set(items.map((i) => i.key)).size).toBe(380);
+  it('checks each of the available solutions and its reflection', () => {
+    expect(new Set(items.map((i) => i.key)).size).toBe(hasDeck ? 380 : 164);
     for (const item of items) {
       expect(targetKey(target(item.key))).toBe(item.key);
       const alg = item.solvingAlgorithm,
@@ -72,14 +70,15 @@ describe('Flow training', () => {
       {...state, practice: {...state.practice, mastered: Object.fromEntries(items.map((i) => [i.key, true]))}},
     ]) {
       const list = rank(s, items);
-      expect(list.length).toBe(380);
+      expect(list.length).toBe(hasDeck ? 380 : 164);
       expect(daily(list, s)).toEqual(daily(list, s));
       expect(new Set(daily(list, s).map((k) => k.split('|')[0])).size).toBe(10);
     }
   });
   it('prioritises misses and rejects malformed collections', () => {
-    const advanced = items.find((i) => i.kind === 'advanced')!;
-    const list = rank({...state, advancedHistory: [{...good, key: advanced.key, result: 'incorrect'}]}, items);
+    const pool = buildPracticeDeckItems(mixedDeck);
+    const advanced = pool.find((i) => i.kind === 'advanced')!;
+    const list = rank({...state, advancedHistory: [{...good, key: advanced.key, result: 'incorrect'}]}, pool);
     expect(list[0].key).toBe(advanced.key);
     expect(collection({name: 'Try', keys: [advanced.key, good.key]})).toBe(true);
     expect(collection({name: 'Try', keys: ['0|Bad Slot']})).toBe(false);

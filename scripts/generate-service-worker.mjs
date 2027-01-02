@@ -29,13 +29,20 @@ if (!distStats?.isDirectory()) {
 const PRECACHE_EXCLUDE_PATTERNS = [
   /^assets\/puzzles-dynamic-(?!3x3x3-)/,
   /^assets\/big-puzzle-orientation-/,
-  /^assets\/aistudio\/(?!.*\.json$)/,
   /^og-image\.jpg$/,
 ];
 
 const allFiles = await listFiles(distRoot);
 if (!allFiles.some(file => path.relative(distRoot, file) === 'index.html')) {
   throw new Error('dist/index.html is missing; cannot build the offline precache.');
+}
+
+// Vite publishes public/ verbatim, even files excluded from the offline cache.
+for (const file of allFiles) {
+  const relative = path.relative(distRoot, file).split(path.sep).join('/');
+  if (relative.startsWith('assets/aistudio/') && !relative.endsWith('.json')) {
+    throw new Error('Unexpected public training asset. Keep reference photos and notes outside public/.');
+  }
 }
 
 const files = allFiles.filter(file => {

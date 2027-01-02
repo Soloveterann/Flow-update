@@ -279,7 +279,7 @@ export function DrillCasePickerModal({
               options={[
                 {value: 'all', label: 'All'},
                 {value: 'core', label: 'Core 41'},
-                {value: 'advanced', label: 'Advanced'},
+                {value: 'advanced', label: 'Advanced', disabled: !allLibraryItems.some(item => item.kind === 'advanced')},
               ]}
             />
             <SlidingSegmentedBar<StatusFilter>

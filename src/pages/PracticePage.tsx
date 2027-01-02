@@ -483,7 +483,7 @@ export function PracticePage({
     return (
       <div className="t-card p-8 text-center space-y-2">
         <div className="text-base font-bold">Loading practice cases…</div>
-        <p className="text-xs t-muted">Preparing all 95 Core &amp; Advanced F2L setups.</p>
+        <p className="text-xs t-muted">Preparing practice scrambles…</p>
       </div>
     );
   }

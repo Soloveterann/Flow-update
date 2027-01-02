@@ -290,6 +290,12 @@ export function PracticeActiveView({
     onJumpToLibraryItem,
   });
 
+  const scopeOptions = useMemo(() => {
+    const hasAdvanced = allLibraryItems.some(item => item.kind === 'advanced');
+    return SCOPE_OPTIONS.map(({id, label}) => ({
+      value: id, label, disabled: id === 'advanced' && !hasAdvanced,
+    }));
+  }, [allLibraryItems]);
   const weakKeys = useMemo(() => drill.queueModalOpen ? weakDrillKeys(allLibraryItems, state) : [],
     [allLibraryItems, state, drill.queueModalOpen]);
 
@@ -1091,7 +1097,7 @@ export function PracticeActiveView({
                       subgroup: ALL_SUBGROUPS_LABEL,
                     })
                   }
-                  options={SCOPE_OPTIONS.map(opt => ({value: opt.id, label: opt.label}))}
+                  options={scopeOptions}
                 />
               </div>
 
@@ -1266,7 +1272,7 @@ export function PracticeActiveView({
                       subgroup: ALL_SUBGROUPS_LABEL,
                     })
                   }
-                  options={SCOPE_OPTIONS.map(opt => ({value: opt.id, label: opt.label}))}
+                  options={scopeOptions}
                 />
               </div>
 

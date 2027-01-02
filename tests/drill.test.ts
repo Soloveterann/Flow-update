@@ -1,5 +1,4 @@
-import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {deck} from './practiceData';
 import {describe, expect, it} from 'vitest';
 import {applyMoves, createSolvedCube, getF2LVerificationData, tokenizeMoves} from '../src/domain/cube';
 import {
@@ -46,12 +45,7 @@ import {
 import {exportBackupJson, parseBackupJson} from '../src/domain/backup';
 import {getDefaultState} from '../src/domain/storage';
 import {stepTurnAnimation} from '../src/components/three/cubeStageRuntime';
-import {
-  buildPracticeDeckItems,
-  type RawPracticeScramblePayload,
-} from '../src/domain/practiceScrambles';
-
-const SCRAMBLES_PATH = resolve(process.cwd(), 'public/assets/aistudio/f2l-case-scrambles_32dbcfff.json');
+import {buildPracticeDeckItems} from '../src/domain/practiceScrambles';
 
 describe('muscle-memory drill cycle simulator', () => {
   it('computes exact Cross+F2L cycle counts on classic triggers and rotated algs', () => {
@@ -84,9 +78,8 @@ describe('muscle-memory drill cycle simulator', () => {
     expect(calculateCrossF2LCycle('')).toEqual({moves: [], repsPerSet: 1, exact: true});
   });
 
-  it('calculates exact Cross+F2L return-to-start cycles for all 380 algorithms from Solved state', () => {
-    const payload = JSON.parse(readFileSync(SCRAMBLES_PATH, 'utf8')) as RawPracticeScramblePayload;
-    const items = buildPracticeDeckItems(payload);
+  it('calculates exact Cross+F2L return-to-start cycles for all available algorithms from Solved state', () => {
+    const items = buildPracticeDeckItems(deck);
     const {rotations, f2lKeys} = getF2LVerificationData();
 
     for (const item of items) {
@@ -112,9 +105,8 @@ describe('muscle-memory drill cycle simulator', () => {
     }
   });
 
-  it('calculates exact Cross+F2L return-to-start cycles for all 380 algorithms from Case state', () => {
-    const payload = JSON.parse(readFileSync(SCRAMBLES_PATH, 'utf8')) as RawPracticeScramblePayload;
-    const items = buildPracticeDeckItems(payload);
+  it('calculates exact Cross+F2L return-to-start cycles for all available algorithms from Case state', () => {
+    const items = buildPracticeDeckItems(deck);
     const {rotations, f2lKeys} = getF2LVerificationData();
     const f2lHomeSet = new Set(f2lKeys);
     const allKeys = Object.keys(createSolvedCube());

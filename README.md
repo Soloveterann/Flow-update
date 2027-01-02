@@ -7,9 +7,9 @@ A local-first CFOP F2L case reference and learning app.
 ## Features
 
 - **Home:** a suggested next case and a quick way to resume where you left off.
-- **Cases:** 41 core F2L cases across four slot positions, plus advanced cases.
+- **Cases:** 41 Standard F2L cases across four slot positions. Advanced cases require a separate archive, which is absent from this build.
 - **Case details:** 3D walkthroughs, move counts, algorithm alternatives, custom algorithms, favourites, comfort ratings, notes and learning status.
-- **Practice:** pre-baked rotationless scrambles across core and advanced cases, optional 3D preview, built-in timer (on by default, with optional 15s inspection), blind recall, random AUF, and subgroup/status filters.
+- **Practice:** four rotation-free scrambles per Standard case and slot, optional 3D preview, built-in timer (on by default, with optional 15s inspection), blind recall, random AUF, and subgroup/status filters.
 - **Notation Guide:** learn what each move means.
 - **Settings:** themes and light/dark mode, cross colour, sound and haptics, keyboard shortcuts, and JSON backup and restore.
 - **Smart cube (optional):** Web Bluetooth support, in browsers that offer it.
@@ -46,6 +46,8 @@ Run `npm run build` before `npm run test:e2e`. Playwright starts a local Vite pr
 - `scripts/generate-service-worker.mjs` creates a versioned service worker that precaches the production build (excluding unused non-3x3 puzzle chunks and the social share card) under the GitHub Pages project path.
 
 ## Tests
+
+Run `node scripts/generate-prebaked-scrambles.mjs --standard` with Node 24 after changing the built-in setups to regenerate `src/data/standardScrambles.json`. Run `npm test` to verify all 656 scrambles. Archive-specific tests run when the optional archive is present.
 
 `tests/` contains Vitest checks for case data, themes, algorithms, practice scrambles, coach helpers and saved-state handling.
 

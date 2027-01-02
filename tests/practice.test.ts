@@ -15,25 +15,21 @@ import {
   resolvePracticeSolution,
   type PracticeAttemptItem,
   type PrebakedScramblePayload,
-  type RawPracticeScramblePayload,
 } from '../src/domain/practiceScrambles';
 import {CURRENT_SCHEMA_VERSION, getDefaultState, normalizeState} from '../src/domain/storage';
 import {makeAdvancedSlotKey, makeSlotKey} from '../src/data/slots';
-
-const SCRAMBLES_PATH = resolve(process.cwd(), 'public/assets/aistudio/f2l-case-scrambles_32dbcfff.json');
-
-function loadDataset(): RawPracticeScramblePayload {
-  return JSON.parse(readFileSync(SCRAMBLES_PATH, 'utf8')) as RawPracticeScramblePayload;
-}
+import {deck, hasDeck, mixedDeck} from './practiceData';
+import {variants} from '../src/domain/standardPractice';
+import {F2L_CASES} from '../src/data/cases';
 
 describe('practiceScrambles dataset & helpers', () => {
-  it('parses all 380 records (164 standard + 216 advanced) verbatim', () => {
-    const payload = loadDataset();
+  it('parses Standard and Advanced records verbatim', () => {
+    const payload = mixedDeck;
     const items = buildPracticeDeckItems(payload);
 
-    expect(items).toHaveLength(380);
+    expect(items).toHaveLength(hasDeck ? 380 : 176);
     expect(items.filter(i => i.kind === 'core')).toHaveLength(164);
-    expect(items.filter(i => i.kind === 'advanced')).toHaveLength(216);
+    expect(items.filter(i => i.kind === 'advanced')).toHaveLength(hasDeck ? 216 : 12);
 
     const firstCore = items.find(i => i.kind === 'core' && i.caseNo === 1 && i.slot === 'Front Right');
     expect(firstCore).toBeDefined();
@@ -49,7 +45,7 @@ describe('practiceScrambles dataset & helpers', () => {
   });
 
   it('filters by scope, subgroup, slots, and status accurately', () => {
-    const items = buildPracticeDeckItems(loadDataset());
+    const items = buildPracticeDeckItems(mixedDeck);
     const state = getDefaultState();
     state.learnStatus = {1: 'Learning', 2: 'Learned'};
     state.advancedLearnStatus = {'1': 'Learning'};
@@ -74,7 +70,7 @@ describe('practiceScrambles dataset & helpers', () => {
 
     // Scope
     expect(filterPracticeItems(items, {...DEFAULT_PRACTICE_FILTER, scope: 'core'}, state)).toHaveLength(164);
-    expect(filterPracticeItems(items, {...DEFAULT_PRACTICE_FILTER, scope: 'advanced'}, state)).toHaveLength(216);
+    expect(filterPracticeItems(items, {...DEFAULT_PRACTICE_FILTER, scope: 'advanced'}, state)).toHaveLength(hasDeck ? 216 : 12);
 
     // Slots
     expect(
@@ -123,7 +119,7 @@ describe('practiceScrambles dataset & helpers', () => {
   });
 
   it('resolves favorite first, then preferred, then default solving_algorithm for Core and Advanced cases', () => {
-    const items = buildPracticeDeckItems(loadDataset());
+    const items = buildPracticeDeckItems(mixedDeck);
     const core = items.find(i => i.kind === 'core' && i.caseNo === 1 && i.slot === 'Front Right')!;
     const adv = items.find(i => i.kind === 'advanced' && i.caseId === '1' && i.slot === 'Front Right')!;
     const state = getDefaultState();
@@ -215,11 +211,11 @@ describe('disguisedScramble generator', () => {
     expect(isInverseSequence("R U' R' U2 F' U' F", "U R U' R'")).toBe(false);
   });
 
-  it('randomizes only free Last-Layer pieces while preserving F2L, cross, and solvability across all 380 setups', async () => {
+  it('randomizes only free Last-Layer pieces while preserving F2L, cross, and solvability across all available setups', async () => {
     const {cube3x3x3} = await import('cubing/puzzles');
     const {findCenterResetRotation, randomizeFreeLastLayer} = await import('../src/domain/disguisedScramble');
     const kp = await cube3x3x3.kpuzzle();
-    const items = buildPracticeDeckItems(loadDataset());
+    const items = buildPracticeDeckItems(deck);
 
     const invCount = (arr: number[]) => {
       let c = 0;
@@ -278,7 +274,7 @@ describe('disguisedScramble generator', () => {
   it('fallback disguise avoids direct inverses while preserving a valid F2L solve', async () => {
     const {buildFallbackDisguisedScramble, isInverseSequence} = await import('../src/domain/disguisedScramble');
     const {verifyF2LStatus} = await import('../src/domain/cube');
-    const items = buildPracticeDeckItems(loadDataset());
+    const items = buildPracticeDeckItems(deck);
     const sample = items.slice(0, 20);
 
     for (const item of sample) {
@@ -300,7 +296,7 @@ describe('disguisedScramble generator', () => {
 
     const kpuzzle = await cube3x3x3.kpuzzle();
     const solvedSnapshot = JSON.stringify(kpuzzle.defaultPattern().patternData);
-    const items = buildPracticeDeckItems(loadDataset()).slice(0, 12);
+    const items = buildPracticeDeckItems(deck).slice(0, 12);
 
     for (const item of items) {
       const base = kpuzzle.defaultPattern().applyAlg(item.scrambleSetup);
@@ -349,26 +345,26 @@ describe('pre-baked rotationless practice scrambles', () => {
     expect(pickPrebakedScramble(variants, "U R U' R'", 'U', 0)).toBe("F' U' F U2");
   });
 
-  it('ships 3 unique verified <U,R,F,D,L,B> scrambles with zero rotations for all 380 setups', async () => {
+  it('ships 3 unique verified <U,R,F,D,L,B> scrambles with zero rotations for all available setups', async () => {
     const {cube3x3x3} = await import('cubing/puzzles');
     const {findCenterResetRotation, isInverseSequence, preservesUnaffectedF2LAndCross} = await import(
       '../src/domain/disguisedScramble'
     );
 
-    const payload = JSON.parse(readFileSync(PREBAKED_PATH, 'utf8')) as PrebakedScramblePayload;
-    const items = buildPracticeDeckItems(loadDataset());
+    const payload = !hasDeck ? {scrambles: variants} : JSON.parse(readFileSync(PREBAKED_PATH, 'utf8')) as PrebakedScramblePayload;
+    const items = buildPracticeDeckItems(deck);
     const kpuzzle = await cube3x3x3.kpuzzle();
     const allowedRe = /^[URFDLB](?:2|')?$/;
 
-    const archive = JSON.parse(readFileSync('public/assets/aistudio/f2l-algorithms_10f4da0c.json', 'utf8'));
-    expect(Object.keys(payload.scrambles)).toHaveLength(380);
+    const archive = hasDeck && JSON.parse(readFileSync('public/assets/aistudio/f2l-algorithms_10f4da0c.json', 'utf8'));
+    expect(Object.keys(payload.scrambles)).toHaveLength(hasDeck ? 380 : 164);
 
     for (const item of items) {
       const variants = payload.scrambles[item.key];
       expect(variants, `missing variants for ${item.key}`).toBeDefined();
       expect(variants).toHaveLength(3);
       expect(new Set([...variants, item.scrambleSetup]).size).toBe(4);
-      const setup = archive.records.find((r: {category: string; case: string; slot: string}) =>
+      const setup = !hasDeck ? F2L_CASES[item.caseNo! - 1].slots[item.slot].setup : archive.records.find((r: {category: string; case: string; slot: string}) =>
         r.slot === item.slot && (item.kind === 'core'
           ? r.category === 'F2L' && Number(r.case) === item.caseNo
           : r.category === 'Advanced F2L' && r.case === item.caseId)).setup;

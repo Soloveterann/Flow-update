@@ -195,6 +195,9 @@ export function loadAlgorithmArchive(): Promise<AlgorithmArchiveData> {
 
   inflightPromise = fetch(ALGORITHM_ARCHIVE_URL)
     .then(async res => {
+      if (res.status === 404 || res.headers.get('content-type')?.includes('text/html')) {
+        throw new Error('The Advanced F2L library is unavailable. You can still train all 41 Standard cases.');
+      }
       if (!res.ok) {
         throw new Error(`Failed to load algorithm archive (${res.status}).`);
       }

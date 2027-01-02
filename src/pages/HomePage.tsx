@@ -55,9 +55,6 @@ export function HomePage({state, onOpenCase, onOpenAdvancedCase, onOpenCasesWith
       {today.streak.current > 0 && <strong className="dash-streak">
         <Flame size={17} className="text-orange-400"/>{today.streak.current} {today.streak.current === 1 ? 'day' : 'days'} in a row</strong>}
     </header>
-    {status === 'error' && <button className="t-btn-secondary p-3" onClick={retry}>
-      Advanced cases unavailable · Retry
-    </button>}
     <div className="dash-columns">
       <section className="dash-hero" aria-label="Next Up">
         <div className="dash-hero-body flex items-center flex-1">
@@ -96,6 +93,12 @@ export function HomePage({state, onOpenCase, onOpenAdvancedCase, onOpenCasesWith
         </div>
         <div className="dash-tracks">
           {tracks.map(t => {
+            if (t.name === 'Advanced' && status === 'error') {
+              return <button key={t.name} className="dash-track-btn" data-track="advanced" onClick={retry}>
+                <span className="dash-track-title">Advanced F2L</span>
+                <span className="dash-track-meta flex text-xs">Unavailable · Retry</span>
+              </button>;
+            }
             const n = Object.values(t.slots ?? {}).filter(Boolean).length;
             const masters=Object.keys(state.practice.mastered).filter(k=>!!state.practice.mastered[k]&&k.startsWith('adv:')===(t.name==='Advanced')).length;
             const count = Object.values(t.status).filter(v => v === 'Learned').length;
