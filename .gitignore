@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+test-results/
+playwright-report/
+
+# Keep raw reference photos and design notes out of web assets
+/public/assets/aistudio/*
+!/public/assets/aistudio/*.json

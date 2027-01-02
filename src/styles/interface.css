@@ -1,0 +1,437 @@
+/* Shared surfaces, typography and control states inherit the selected theme. */
+:root {
+  --ui-line: color-mix(in srgb, var(--t-text) 11%, transparent);
+  --ui-card: clamp(10px, var(--t-radius-card), 20px);
+  --ui-control: clamp(8px, var(--t-radius-btn), 13px);
+  --ui-elevation: 0 3px 12px rgb(0 0 0 / 5%);
+}
+:is(.dashboard, .ll-screen, .pr-active-screen, .flow-sheet, .settings-links) {
+  font-variant-numeric: tabular-nums;
+}
+:is(.dashboard, .ll-screen, .pr-active-screen, .flow-sheet, .settings-links) button:focus-visible {
+  outline: 2px solid var(--t-accent-text);
+  outline-offset: 2px;
+}
+:is(.dashboard, .ll-screen, .pr-active-screen, .flow-sheet, .settings-links) button:disabled {
+  cursor: default;
+}
+.app-top-chrome .hdr-action-capsule {
+  border-color: transparent;
+  background: transparent;
+  padding: 0;
+}
+.app-top-chrome .hdr-action-btn {
+  min-height: 42px;
+}
+.app-top-chrome .hdr-action-thumb {
+  top: 0;
+  bottom: 0;
+}
+@media (max-width: 767px) {
+  .mb-nav-wrap .mb-nav::before {
+    content: none;
+  }
+  html[data-theme][data-mode][data-glass] .mb-nav {
+    background: var(--t-surface-solid);
+    border-color: var(--ui-line);
+    box-shadow: 0 5px 24px rgb(0 0 0 / 18%);
+  }
+  html[data-theme][data-mode] .mb-nav .mb-nav-pill {
+    background: var(--t-accent-soft);
+    box-shadow: none;
+  }
+  .mb-nav-wrap .mb-nav-lbl {
+    font-size: 11px;
+    font-weight: 650;
+  }
+}
+.dashboard .dash-columns,
+.dashboard {
+  gap: 16px;
+}
+.dash-date {
+  font-size: 12px;
+  font-weight: 550;
+  margin-bottom: 4px;
+}
+.dash-streak,
+.dash-rotate,
+.dashboard .dash-progress .flow-link,
+.lib-collections,
+.settings-links .flow-link,
+.flow-toolbar .flow-link,
+.flow-sheet header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.dash-streak,
+.dash-rotate {
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--t-well);
+  color: var(--t-text);
+}
+.dash-streak {
+  text-align: center;
+  font-size: 11px;
+}
+.dash-streak svg {
+  flex: none;
+}
+.dash-rotate {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  gap: 4px;
+  color: var(--t-accent-text);
+  background: var(--t-surface-solid);
+}
+.dashboard :is(.dash-hero, .dash-progress, .dash-actions, .dash-week),
+.ll-screen .lib-card,
+.dashboard .dash-recent button {
+  border-radius: var(--ui-card);
+  box-shadow:
+    inset 0 0 0 1px var(--ui-line),
+    var(--ui-elevation);
+}
+.dashboard :is(.dash-progress, .dash-week, .dash-actions) h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.dashboard h2 svg,
+.settings-links svg,
+.lib-collections svg:first-child {
+  color: var(--t-accent-text);
+  flex: none;
+}
+.dashboard .dash-hero {
+  background:
+    radial-gradient(ellipse at 86% 32%, color-mix(in srgb, var(--t-accent) 15%, transparent), transparent 67%),
+    var(--t-surface-solid);
+  position: relative;
+}
+.dash-hero .dash-kicker {
+  color: var(--t-accent-text);
+  margin-bottom: 8px;
+}
+.dashboard .dash-hero h2 {
+  font-size: clamp(34px, 4.4vw, 48px);
+  line-height: 1.08;
+}
+.dash-hero :is(.t-btn-secondary, .t-btn-primary) {
+  border-radius: var(--ui-control);
+}
+.dashboard .dash-progress .flow-link {
+  background: var(--t-accent-soft);
+  color: var(--t-accent-soft-text);
+  padding: 6px 10px;
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: var(--ui-control);
+}
+.dashboard .dash-progress button:not(.flow-link) .t-progress-track,
+.dash-goal {
+  height: 6px;
+  margin-block: 10px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.dash-goal > div {
+  height: 100%;
+  border-radius: inherit;
+}
+.dash-week [aria-current='date'] span {
+  outline: 2px solid var(--t-accent-text);
+  outline-offset: 2px;
+}
+.dashboard .dash-actions {
+  background: var(--t-surface-solid);
+  color: var(--t-text);
+  padding: 18px 18px 6px;
+  align-self: start;
+}
+.dashboard .dash-actions button {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 13px 0;
+  margin: 0;
+  gap: 10px;
+}
+.dashboard .dash-actions button + button {
+  border-top: 1px solid var(--ui-line);
+}
+.dashboard .dash-actions button > svg:first-child {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  background: var(--t-accent-soft);
+  color: var(--t-accent-soft-text);
+  border-radius: 11px;
+  padding: 8px;
+}
+.dash-actions small {
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.dash-actions svg:last-child {
+  flex: none;
+}
+.dashboard .dash-week {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.dash-week [title] span {
+  width: 28px;
+  height: 28px;
+}
+@media (min-width: 768px) {
+  .dashboard .dash-columns,
+  .dashboard {
+    gap: 20px;
+  }
+  .dashboard .dash-actions {
+    padding: 22px 24px 8px;
+  }
+}
+.lib-heading .ll-h1,
+.dashboard .ll-h1 {
+  letter-spacing: -0.035em;
+}
+.lib-heading button:last-child,
+.lib-heading button[aria-pressed='true'],
+.settings-links button.flow-link,
+.ll-screen button.lib-collections {
+  border-radius: var(--ui-control);
+}
+.ll-screen button.lib-collections,
+.settings-links button.flow-link {
+  background: var(--t-surface-solid);
+  border-color: var(--ui-line);
+  color: var(--t-text);
+  min-height: 44px;
+}
+.lib-collections svg:last-child {
+  margin-left: auto;
+  color: var(--t-text-muted);
+}
+.ll-screen .lib-card {
+  border-radius: calc(var(--ui-card) - 3px);
+}
+.ll-screen .lib-card[data-selected='true'] {
+  box-shadow: inset 0 0 0 2px var(--t-accent);
+}
+.ll-screen .ll-section-title,
+.flow-sheet h3 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.lib-open strong {
+  letter-spacing: -0.02em;
+  font-size: 15px;
+}
+.lib-card .lib-open {
+  padding: 14px;
+}
+.lib-card .lib-star {
+  top: 5px;
+  right: 3px;
+}
+.lib-open .lib-cube {
+  margin-block: 4px;
+}
+.lib-tabs,
+.hm .hm-switch {
+  padding: 4px;
+  border-radius: calc(var(--ui-control) + 4px);
+  background: var(--t-surface-solid);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+}
+.hm .hm-switch {
+  background: var(--t-well);
+}
+.lib-tabs button,
+.hm .hm-switch button {
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: var(--ui-control);
+  min-height: 40px;
+}
+.lib-tabs button[aria-pressed='true'],
+.lib-tabs button[aria-selected='true'],
+.hm .hm-switch button[aria-pressed='true'] {
+  background: var(--t-accent-soft);
+  color: var(--t-accent-soft-text);
+}
+.pr-active-screen > .flow-toolbar {
+  gap: 0;
+  background: var(--t-surface-solid);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-card);
+  padding: 4px;
+}
+.flow-toolbar button.flow-link {
+  flex: 1 0 20%;
+  background: none;
+  border: 0;
+  font-size: 12px;
+  gap: 5px;
+  min-width: 0;
+  min-height: 42px;
+  color: var(--t-text);
+  border-radius: var(--ui-control);
+}
+.flow-toolbar button.flow-link:first-child {
+  color: var(--t-accent-text);
+}
+.flow-toolbar button.flow-link:hover {
+  background: var(--t-accent-soft);
+  color: var(--t-accent-soft-text);
+}
+.flow-stats {
+  margin: 2px 9px 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 0 0 calc(100% - 18px);
+  border-top: 1px solid var(--ui-line);
+  padding: 10px 0 6px;
+  font-size: 12px;
+  color: var(--t-text-muted);
+}
+.flow-stats span {
+  text-align: center;
+  line-height: 1.3;
+}
+.flow-stats span + span {
+  border-left: 1px solid var(--ui-line);
+}
+.flow-stats b {
+  color: var(--t-text);
+  margin-left: 3px;
+}
+.pr-active-screen > section.t-card {
+  border-color: var(--ui-line);
+  border-radius: var(--ui-card);
+  box-shadow: var(--ui-elevation);
+}
+.pr-active-screen .t-btn-secondary,
+.flow-sheet button:not([data-count]):not([data-level]),
+.flow-sheet select {
+  border-radius: var(--ui-control);
+}
+.flow-sheet {
+  border-radius: var(--ui-card);
+  border-color: var(--ui-line);
+}
+.flow-sheet header button {
+  padding: 0;
+  width: 40px;
+  min-height: 40px;
+}
+.flow-sheet .flow-tiles > div,
+.flow-sheet .flow-block {
+  border-radius: var(--ui-control);
+  padding: 14px;
+}
+.flow-sheet .flow-tiles strong {
+  display: block;
+  margin-top: 4px;
+}
+.flow-sheet > .flow-row:has(> select + select) {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+}
+@media (max-width: 520px) {
+  .flow-toolbar button.flow-link {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 52px;
+    font-size: 11px;
+    padding-inline: 0;
+  }
+  .flow-stats span {
+    display: grid;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .flow-stats b {
+    font-size: 13px;
+    margin: 0;
+  }
+  .flow-sheet > .flow-row:has(> select + select) select {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 359px) {
+  .dashboard .dash-hero,
+  .dashboard .dash-progress,
+  .dashboard .dash-week {
+    padding: 14px;
+  }
+  .dashboard .dash-hero button {
+    font-size: 12px;
+  }
+  .dashboard .dash-progress h2,
+  .dashboard .dash-week h2 {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .dashboard .dash-progress .flow-link {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .settings-links .flow-link {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .ll-screen .lib-card .lib-open {
+    padding: 10px;
+  }
+  .lib-tabs button,
+  .hm .hm-switch button {
+    font-size: 12px;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ll-screen .lib-card:not([data-selected='true']),
+  .dash-recent button {
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .ll-screen .lib-card:not([data-selected='true']):hover,
+  .dash-recent button:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px var(--t-accent),
+      var(--ui-elevation);
+  }
+}
+
+html[data-theme='studio'][data-mode='light'] :is(.app-top-chrome, .ll-toolbar .seg-track, .mb-nav) {
+  box-shadow: 0 4px 16px rgb(24 56 38 / 7%);
+}
+html[data-theme='studio'][data-mode='light'] .t-card:not(.t-card-interactive) {
+  box-shadow: var(--ui-elevation);
+  border-color: var(--ui-line);
+}
+.ll-screen .ll-toolbar :is(.t-input, .ll-filters-btn) {
+  background: var(--t-surface-solid);
+  border-color: var(--ui-line);
+  border-radius: var(--ui-control);
+}
+.ll-grid-compact .lib-card .lib-open {
+  padding: 10px 6px;
+}
+.ll-grid-compact .lib-card .lib-star {
+  right: 0;
+  top: 2px;
+}
