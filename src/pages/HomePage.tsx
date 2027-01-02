@@ -60,15 +60,18 @@ export function HomePage({state, onOpenCase, onOpenAdvancedCase, onOpenCasesWith
     </button>}
     <div className="dash-columns">
       <section className="dash-hero" aria-label="Next Up">
-        <div className="flex items-center flex-1">
-          <div className="w-1/2">
-            <div className="dash-kicker t-accent">{complete ? 'Speed review' : prioritizeReview ? 'Smart review' : continuing ? 'Continue learning' : 'Up next'}</div>
+        <div className="dash-hero-body flex items-center flex-1">
+          <div className="dash-hero-copy w-1/2 min-w-0">
+            <div className="dash-kicker">{complete ? 'Speed review' : prioritizeReview ? 'Smart review' : continuing ? 'Continue learning' : 'Up next'}</div>
             <h2>{info.name}</h2>
-            <p className="font-semibold">{info.group}</p>
-            <p className="t-muted text-sm mt-2">{slot}</p>
-            <p className="t-muted text-sm">{4-info.missing.length}/4 slots learned</p>
+            <p className="dash-hero-group">{info.group}</p>
+            <p className="dash-hero-meta dash-hero-slot">
+              <span>{slot}</span>
+              <ChevronRight size={13} aria-hidden="true" className="dash-hero-chev" />
+            </p>
+            <p className="dash-hero-meta">{4-info.missing.length}/4 slots learned</p>
           </div>
-          <div className="w-1/2">
+          <div className="dash-hero-cube w-1/2 min-w-0">
             {!state.onboardingCompleted?<div className="aspect-square"/>:!interactive&&isSoftwareGl()?
              <button className="relative w-full" aria-label="Enable interactive 3D cube" onClick={()=>activate(true)}>
               {preview}<small className="dash-rotate"><Rotate3d size={16} aria-hidden="true"/>3D</small></button>:
@@ -77,50 +80,81 @@ export function HomePage({state, onOpenCase, onOpenAdvancedCase, onOpenCasesWith
               colorMode={state.colorMode} theme={state.theme} cubeStyle={state.cubeStyle}/></Suspense>}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="dash-hero-actions flex gap-3">
           <button className="t-btn-primary grow" onClick={() => prioritizeReview ? mix('Smart Review', review) : open(info.id, slot)}>
-            <Play size={15} fill="currentColor"/>{prioritizeReview ? 'Review' : continuing ? 'Continue' : 'Start Learning'}
+            <Play size={16} fill="currentColor" aria-hidden="true"/><span>{prioritizeReview ? 'Review' : continuing ? 'Continue' : 'Start Learning'}</span>
           </button>
-          <button className="t-btn-secondary grow" onClick={() => onDrill({id: info.id, slot})}><Zap size={15}/>Quick Drill</button>
+          <button className="t-btn-secondary grow" onClick={() => onDrill({id: info.id, slot})}>
+            <Zap size={16} aria-hidden="true"/><span>Quick Drill</span>
+          </button>
         </div>
       </section>
       <section className="dash-progress">
-        <div className="flow-row"><h2><Layers size={17}/>Your progress</h2><Link name="Analytics"><ChartNoAxesColumn size={16}/>Analytics</Link></div>
-        {tracks.map(t => {
-          const n = Object.values(t.slots ?? {}).filter(Boolean).length;
-          const masters=Object.keys(state.practice.mastered).filter(k=>!!state.practice.mastered[k]&&k.startsWith('adv:')===(t.name==='Advanced')).length;
-          const count = Object.values(t.status).filter(v => v === 'Learned').length;
-          const pct = 100 * n / (4 * t.total);
-          return <button key={t.name} onClick={t.action}>
-            <span className="flex items-center gap-1">{t.name} F2L <ChevronRight size={15}/>
-              <span className="ml-auto">{count}/{t.total} cases</span></span>
-            <span className="block h-2 rounded-full t-progress-track my-2 overflow-hidden">
-              <span className="block h-full rounded-full t-progress-fill transition-all" style={{width: pct+'%'}}/>
-            </span>
-            <span className="flex justify-between t-muted text-xs"><span>{n}/{4*t.total} slots learned</span>
-              {masters>0&&<span>★ {masters} mastered</span>}<span>{Number(pct.toFixed(1))}%</span></span>
-          </button>;
-        })}
+        <div className="flow-row dash-card-head">
+          <h2><Layers size={19} aria-hidden="true" className="dash-ico-emerald"/><span>Your progress</span></h2>
+          <Link name="Analytics"><ChartNoAxesColumn size={16} aria-hidden="true"/><span>Analytics</span></Link>
+        </div>
+        <div className="dash-tracks">
+          {tracks.map(t => {
+            const n = Object.values(t.slots ?? {}).filter(Boolean).length;
+            const masters=Object.keys(state.practice.mastered).filter(k=>!!state.practice.mastered[k]&&k.startsWith('adv:')===(t.name==='Advanced')).length;
+            const count = Object.values(t.status).filter(v => v === 'Learned').length;
+            const pct = 100 * n / (4 * t.total);
+            return <button key={t.name} className="dash-track-btn" data-track={t.name.toLowerCase()} onClick={t.action}>
+              <span className="dash-track-top flex items-center gap-1.5">
+                <span className="dash-track-title">{t.name} F2L</span>
+                <ChevronRight size={15} aria-hidden="true" className="dash-track-chev"/>
+                <span className="dash-track-count ml-auto tabular-nums">{count}/{t.total} cases</span>
+              </span>
+              <span className="dash-track-bar block t-progress-track overflow-hidden">
+                <span className="block h-full rounded-full t-progress-fill transition-all" style={{width: pct+'%'}}/>
+              </span>
+              <span className="dash-track-meta flex justify-between text-xs tabular-nums">
+                <span>{n}/{4*t.total} slots learned</span>
+                {masters>0&&<span className="dash-track-masters">★ {masters} mastered</span>}
+                <span>{Number(pct.toFixed(1))}%</span>
+              </span>
+            </button>;
+          })}
+        </div>
       </section>
       <section className="dash-actions">
-        <h2><Dumbbell size={17}/>Today's practice</h2>
-        <Link name="Coach"><Aim/><span>Personal plan<small>5, 10 or 15 minutes · Daily challenge</small></span><ArrowRight/></Link>
-        {almost.length > 0 && <button onClick={() => mix('Almost There', almost)}><Zap/>
-          <span>Almost There<small>Finish the last slot in {almost.length} {almost.length === 1 ? 'case' : 'cases'}</small></span><ArrowRight/></button>}
-        {review.length > 0 && !prioritizeReview && <button onClick={() => mix('Smart Review', review)}><Aim/>
-          <span>Smart Review<small>{typeof review[0].id==='number'?'F2L':'AF2L'}-{review[0].id} · {SLOT_SHORT_LABELS[review[0].slot]} · {review[0].reason}</small></span><ArrowRight/></button>}
-        <button onClick={onOpenPractice}><Play/><span>Practice<small>Trainer, drill and metronome</small></span><ArrowRight/></button>
+        <h2><Dumbbell size={19} aria-hidden="true" className="dash-ico-lime dash-ico-tilt"/><span>Today&apos;s practice</span></h2>
+        <div className="dash-action-list">
+          <Link name="Coach">
+            <span className="dash-squircle" aria-hidden="true"><Aim size={20}/></span>
+            <span className="dash-action-copy"><strong>Personal plan</strong><small>5, 10 or 15 minutes · Daily challenge</small></span>
+            <ArrowRight size={18} aria-hidden="true" className="dash-action-arrow"/>
+          </Link>
+          {almost.length > 0 && <button onClick={() => mix('Almost There', almost)}>
+            <span className="dash-squircle" aria-hidden="true"><Zap size={20}/></span>
+            <span className="dash-action-copy"><strong>Almost There</strong><small>Finish the last slot in {almost.length} {almost.length === 1 ? 'case' : 'cases'}</small></span>
+            <ArrowRight size={18} aria-hidden="true" className="dash-action-arrow"/>
+          </button>}
+          {review.length > 0 && !prioritizeReview && <button onClick={() => mix('Smart Review', review)}>
+            <span className="dash-squircle" aria-hidden="true"><Aim size={20}/></span>
+            <span className="dash-action-copy"><strong>Smart Review</strong><small>{typeof review[0].id==='number'?'F2L':'AF2L'}-{review[0].id} · {SLOT_SHORT_LABELS[review[0].slot]} · {review[0].reason}</small></span>
+            <ArrowRight size={18} aria-hidden="true" className="dash-action-arrow"/>
+          </button>}
+          <button onClick={onOpenPractice}>
+            <span className="dash-squircle dash-squircle-subtle" aria-hidden="true"><Play size={19}/></span>
+            <span className="dash-action-copy"><strong>Practice</strong><small>Trainer, drill and metronome</small></span>
+            <ArrowRight size={18} aria-hidden="true" className="dash-action-arrow"/>
+          </button>
+        </div>
       </section>
       <section className="dash-week" aria-label="This week">
-        <div className="flex items-center justify-between"><h2><CalendarDays size={17}/>This week</h2>
-          <span className="text-xs t-muted">Today · {today.totalReps}/{today.goal} reps</span></div>
+        <div className="dash-week-head flex items-center justify-between gap-3">
+          <h2><CalendarDays size={19} aria-hidden="true" className="dash-ico-lime"/><span>This week</span></h2>
+          <span className="dash-week-today tabular-nums">Today · {today.totalReps}/{today.goal} reps</span>
+        </div>
         <div className="dash-goal t-progress-track" aria-label="Daily practice goal" role="progressbar" aria-valuenow={Math.min(today.totalReps,today.goal)} aria-valuemax={today.goal}>
           <div className="t-progress-fill" style={{width:Math.min(100,100*today.totalReps/today.goal)+'%'}}/>
         </div>
-        <div className="flex justify-between mt-4" role="list">
+        <div className="dash-days flex justify-between" role="list">
           {week.map((day,i) => <div role="listitem" aria-current={day.key === dayKey(now) ? "date" : undefined} key={day.key} aria-label={day.key+' · '+day.count+' reps'} title={day.count+' reps'}>
-            {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}
-            <span className={day.count ? 't-progress-fill' : 't-progress-track'}>{day.count > 0 && <Check size={15}/>}</span>
+            <span className="dash-day-lbl">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</span>
+            <span className={day.count ? 'dash-day-ring is-done t-progress-fill' : 'dash-day-ring t-progress-track'}>{day.count > 0 && <Check size={16} strokeWidth={2.8}/>}</span>
           </div>)}
         </div>
       </section>

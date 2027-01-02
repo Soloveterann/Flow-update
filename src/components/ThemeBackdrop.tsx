@@ -6,7 +6,7 @@ function getThemeGlow(theme: ThemeId, isLight: boolean): string {
     case 'studio':
       return isLight
         ? 'radial-gradient(ellipse 48% 38% at 6% 6%, rgba(84, 178, 18, 0.12), transparent 60%), radial-gradient(ellipse 52% 44% at 84% 16%, rgba(16, 148, 102, 0.09), transparent 60%), radial-gradient(ellipse 58% 44% at 50% 60%, rgba(120, 190, 38, 0.06), transparent 66%), radial-gradient(ellipse 68% 46% at 90% 94%, rgba(6, 95, 70, 0.09), transparent 68%)'
-        : 'radial-gradient(ellipse 40% 34% at 4% 8%, rgba(180, 247, 42, 0.22), transparent 58%), radial-gradient(ellipse 52% 40% at 76% 18%, rgba(34, 197, 94, 0.18), transparent 60%), radial-gradient(ellipse 58% 42% at 50% 56%, rgba(110, 190, 28, 0.11), transparent 66%), radial-gradient(ellipse 70% 45% at 88% 96%, rgba(6, 78, 59, 0.26), transparent 68%)';
+        : 'radial-gradient(ellipse 46% 36% at 52% 0%, rgba(28, 126, 72, 0.22), transparent 62%), radial-gradient(ellipse 42% 34% at 6% 12%, rgba(182, 248, 36, 0.12), transparent 58%), radial-gradient(ellipse 56% 44% at 82% 24%, rgba(20, 118, 70, 0.16), transparent 64%), radial-gradient(ellipse 72% 48% at 88% 94%, rgba(10, 68, 44, 0.24), transparent 70%)';
     case 'pitch-obsidian':
       return isLight
         ? 'radial-gradient(ellipse 48% 38% at 10% 8%, rgba(101, 163, 13, 0.28), transparent 58%), radial-gradient(ellipse 50% 42% at 82% 18%, rgba(30, 64, 110, 0.16), transparent 60%), radial-gradient(ellipse 60% 46% at 50% 62%, rgba(132, 204, 22, 0.1), transparent 66%), radial-gradient(ellipse 64% 46% at 88% 90%, rgba(51, 65, 85, 0.24), transparent 66%)'

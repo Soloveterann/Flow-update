@@ -42,14 +42,14 @@ function colorRgba(color: THREE.Color, alpha: number): string {
 
 function buildAccentPalette(theme: ThemeId, colorMode: ColorMode): AccentPalette {
   const palette = getThemeDefinition(theme).palettes[colorMode];
-  const raw = palette.accent || '#b8f729';
-  const base = new THREE.Color(raw);
   const isLight = colorMode === 'light';
+  const raw = theme === 'studio' && !isLight ? '#48e88c' : (palette.accent || '#b8f729');
+  const base = new THREE.Color(raw);
 
-  const bright = base.clone().lerp(_white, isLight ? 0.12 : 0.34);
-  const nodeCore = base.clone().lerp(_white, 0.86);
-  const mid = isLight ? base.clone().lerp(_black, 0.08) : base.clone().lerp(_white, 0.1);
-  const deep = isLight ? base.clone().lerp(_white, 0.68) : base.clone().lerp(_black, 0.52);
+  const bright = base.clone().lerp(_white, isLight ? 0.12 : theme === 'studio' ? 0.42 : 0.34);
+  const nodeCore = base.clone().lerp(_white, 0.9);
+  const mid = isLight ? base.clone().lerp(_black, 0.08) : base.clone().lerp(_white, 0.12);
+  const deep = isLight ? base.clone().lerp(_white, 0.68) : base.clone().lerp(_black, 0.56);
 
   return {
     base,
@@ -198,16 +198,16 @@ function buildGlassTurntable(accent: AccentPalette, isLight: boolean, isReal: bo
   const puckMat = new THREE.MeshPhysicalMaterial({
     color: glassTint,
     emissive: isLight ? accent.mid : accent.base,
-    emissiveIntensity: isLight ? 0.14 : 0.2,
-    roughness: 0.12,
-    metalness: 0.08,
+    emissiveIntensity: isLight ? 0.14 : 0.28,
+    roughness: 0.1,
+    metalness: 0.1,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
-    ior: 1.5,
-    reflectivity: 0.9,
+    clearcoatRoughness: 0.05,
+    ior: 1.52,
+    reflectivity: 0.95,
     transparent: true,
-    opacity: isLight ? 0.44 : 0.46,
-    envMapIntensity: isReal ? 1.35 : 0.9,
+    opacity: isLight ? 0.44 : 0.52,
+    envMapIntensity: isReal ? 1.45 : 0.95,
     depthWrite: false,
   });
   const puckMesh = new THREE.Mesh(puckGeo, puckMat);
@@ -499,14 +499,14 @@ export function HeroOrbitCube({label, algorithm, setup, appearance: {slot, cross
     nodeMesh.add(nodeGlow);
 
     // Interaction state (drag to orbit)
-    let yaw = 0.62;
-    let pitch = 0.28;
+    let yaw = 0.66;
+    let pitch = 0.3;
     let velYaw = 0;
     let velPitch = 0;
     let isDragging = false;
     let lastX = 0;
     let lastY = 0;
-    let orbitAngle = 0.36;
+    let orbitAngle = 0.08;
 
     const resize = () => {
       const rect = mount.getBoundingClientRect();
@@ -618,7 +618,7 @@ export function HeroOrbitCube({label, algorithm, setup, appearance: {slot, cross
         cubePivot.position.y = 0;
       }
 
-      cubePivot.rotation.set(pitch, yaw, -0.14);
+      cubePivot.rotation.set(pitch, yaw, -0.04);
       turntable.dialMesh.rotation.z = prefersReduced ? 0 : elapsed * 0.08;
 
       _nodePos.set(Math.cos(orbitAngle) * orbitRadiusX, 0, Math.sin(orbitAngle) * orbitRadiusZ);
