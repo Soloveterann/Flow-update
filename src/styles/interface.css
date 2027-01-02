@@ -493,7 +493,7 @@ html[data-theme='studio'][data-mode='dark'] {
 /* Global glass surfaces across every page */
 html[data-theme='studio'][data-mode='dark']:not([data-glass='off']) :is(
   .t-card,
-  .t-card-solid,
+  .t-card-solid:where(:not(.theme-menu-desktop)),
   .flow-sheet,
   .pr-active-screen > .flow-toolbar,
   .lib-tabs,
@@ -599,8 +599,6 @@ html[data-theme='studio'][data-mode='dark']:not([data-glass='off']) .app-top-chr
     box-shadow:
       inset 0 1px 0 rgba(220, 255, 232, 0.24),
       0 12px 32px rgba(0, 0, 0, 0.72);
-    -webkit-backdrop-filter: blur(22px) saturate(1.5);
-    backdrop-filter: blur(22px) saturate(1.5);
   }
 }
 
